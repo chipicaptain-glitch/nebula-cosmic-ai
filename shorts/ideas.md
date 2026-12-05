@@ -27,3 +27,4 @@
 - 2026-12-06 swap-day: once a year, whoever you bump into, you swap jobs with
 - 2026-12-06 hug-town: nobody uses money, you pay with hugs
 - 2026-12-06 float-town: every Tuesday, gravity turns off
+- 2026-12-06 lost-town: anything you lose walks back to you

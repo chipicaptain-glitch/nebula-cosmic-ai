@@ -1,5 +1,17 @@
 [
  {
+  "id": "lost-town",
+  "title": "Lost Town",
+  "logline": "ในเมืองนี้ ของหายจะเดินกลับมาหาเจ้าของเอง Captain Story พยายามทิ้งนาฬิกาปลุก การบ้าน และนัดหมอฟัน จนตัวเองหลงทาง แล้วเดินกลับไปหาคุณยาย",
+  "date": "2026-12-06",
+  "time": "21:57",
+  "length": "1:37",
+  "voice": true,
+  "file": "lost-town.mp4",
+  "poster": "lost-town.jpg",
+  "download": "Lost Town.mp4"
+ },
+ {
   "id": "float-town",
   "title": "Float Town",
   "logline": "ในเมืองนี้ ทุกวันอังคาร แรงโน้มถ่วงจะหายไป Captain Story ลอยสูงกว่าใครแล้วเผลอหลับ จนเที่ยงคืนแรงโน้มถ่วงกลับมา ร่วงลงน้ำพุ",
