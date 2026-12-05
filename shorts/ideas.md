@@ -24,3 +24,4 @@
 - 2026-12-05 rain-town: it rains whatever the weatherman says
 - 2026-12-05 noob-town: whoever loses any game turns into a noob
 - 2026-12-06 copy-town: whatever Captain wears, everyone copies
+- 2026-12-06 swap-day: once a year, whoever you bump into, you swap jobs with
