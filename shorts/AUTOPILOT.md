@@ -38,6 +38,10 @@ questions, never stop for approval, never send files in chat.
 11. Publish: `get_artifact` on the gallery slug for its version, then `publish_files` with slug, base_version,
     files `<slug>.mp4`, `<slug>.jpg`, `clips.json` (paths under shorts/site/), and `remove` for dropped files.
     Do not touch index.html. If refused with a conflict, re-read and retry once.
+    **No artifact tools in this session** (no `publish_files`/`get_artifact`): skip publishing and instead
+    `git add -f shorts/site/<slug>.mp4 shorts/site/<slug>.jpg` in step 12 and add `<slug>` to `shorts/pending-publish.txt`,
+    so the next session that has the artifact tools publishes it (and removes the line).
+    Any session that has the artifact tools first publishes every slug listed in shorts/pending-publish.txt.
 12. Append `- YYYY-MM-DD <slug>: <rule in one line>` to `shorts/ideas.md`. Commit make_story.py, clips.json and
     ideas.md (videos are git-ignored) and push to the branch (retry network errors up to 4 times).
 13. End with a two-line summary: the clip title and whether it has a voice-over.
