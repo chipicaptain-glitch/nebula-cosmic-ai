@@ -17,3 +17,4 @@
 - 2026-12-05 mine-town: when you say "mine", whatever you point at becomes two
 - 2026-12-05 snap-town: when you snap your fingers, day turns into night
 - 2026-12-05 hiccup-town: when you hiccup, you swap places with the nearest person
+- 2026-12-05 thanks-town: every time someone thanks you, you grow taller
