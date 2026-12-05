@@ -48,3 +48,7 @@ Add a line every time you fix something you never want to fix again. Ask Claude:
 - Don't repeat the same skeleton every clip (business → mayor bans it → grandma). Mix in other shapes: costume montages, chaos chains, role swaps, a twist where the rule hits someone unexpected.
 - Change costumes: hats (`police` `chef` `crown` `cowboy` `bunny` `party` `top` `hard`), shirtDesigns (`police` `chef` `suit` `coat` `overalls`), `cape`, a grandma outfit on Captain with his yellow skin + shades so he still reads as Captain, Captain's hoodie+beanie on someone else.
 - Use more places: farm, clinic, office, bedroom, studio with a colored backdrop for "TV"/"space"/"stage", night and sunset moods.
+
+## Gallery (user request, 2026-12-05)
+- Keep every clip in the Blocky Shorts Studio gallery. Never remove old clips from clips.json or the artifact.
+- The gallery artifact holds at most 256 MiB in total, so encode gallery copies with `-preset medium -crf 31 -b:a 96k` (about 7.5 MB per clip). When it nears the limit, start a second gallery page and tell the user; do not delete clips.
