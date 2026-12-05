@@ -30,3 +30,4 @@
 - 2026-12-06 lost-town: anything you lose walks back to you
 - 2026-12-06 grownup-day: once a year, kids do the jobs and adults go to school
 - 2026-12-06 icecream-town: every ice cream flavor gives you a power
+- 2026-12-06 sleepwalk-town: at midnight everyone sleepwalks into their dream job
