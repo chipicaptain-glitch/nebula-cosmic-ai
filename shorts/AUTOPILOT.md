@@ -16,7 +16,7 @@ questions, never stop for approval, never send files in chat.
 3. Read: SKILL.md, references/story-formula.md, references/quick.md, references/my-style.md, and
    `shorts/examples/bye_town_make_story.py` (a complete, proven ~1:50 story generator: copy its patterns).
 4. Invent a NEW absurd town rule ("In this town, when you X... Y") not listed in shorts/ideas.md.
-   Main character: Vyrse Zcript (look in my-style.md). Full 9-beat formula, about 45 shots, about 1:50.
+   Main character: Captain Story (look in my-style.md). Full 9-beat formula, about 45 shots, about 1:50.
    Original content only: no real brands, people or existing shows.
 5. Pick a slug (lowercase-hyphens). Write `shorts/clips/<slug>/make_story.py` modelled on the example,
    run it to `~/blocky/<slug>/story.json` (after `python3 scripts/bs.py init ~/blocky/<slug>`),

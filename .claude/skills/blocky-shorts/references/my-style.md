@@ -20,7 +20,7 @@ Add a line every time you fix something you never want to fix again. Ask Claude:
 ## Fixes I don't want to repeat
 - (example) Check that every character has both hands before rendering.
 
-- Main character: Vyrse Zcript. Purple hoodie printed VYRSE / ZCRIPT (shirtDesign hoodname:VYRSE|ZCRIPT), black beanie, white headphones, shades. Lighting: faceFill 6, sunScale 0.8, contrast 1.0.
+- Main character: Captain Story (renamed from Vyrse Zcript on 2026-12-05; never use the old name). Purple hoodie printed CAPTAIN / STORY (shirtDesign hoodname:CAPTAIN|STORY), black beanie, white headphones, shades. Lighting: faceFill 6, sunScale 0.8, contrast 1.0.
 
 - Sky: use the painted golden-hour skybox (assets/vyrse-skybox.jpg) on every video. Put it in story.json style as skyData (base64 data URI), skyHorizon 0.2, skySpan 2.4. Engine supports style.skyData. Do not render until the user says to generate.
 
@@ -42,4 +42,4 @@ Add a line every time you fix something you never want to fix again. Ask Claude:
 - Close-ups of grandma-sized characters crop the head: use `medium`.
 - Music: shorts/music.mp3 (roblox-story-bg, free to use) on EVERY clip.
 - Delivery: compress to ~14 MB (libx264 crf 27, aac 128k 48 kHz, +faststart) and add it to the "Blocky Shorts Studio" gallery artifact (see shorts/AUTOPILOT.md).
-- Creative Claw voice: "Vyrse Zcript" is spoken as "Verse Script". Pad 0.12 s into each pause to keep ~1:50, then align with ElevenLabs word timings (split hyphenated words like "Bye-bye" into two).
+- Creative Claw voice: "Captain Story" is spoken as written. Pad 0.12 s into each pause to keep ~1:50, then align with ElevenLabs word timings (split hyphenated words like "Bye-bye" into two).
