@@ -29,3 +29,4 @@
 - 2026-12-06 float-town: every Tuesday, gravity turns off
 - 2026-12-06 lost-town: anything you lose walks back to you
 - 2026-12-06 grownup-day: once a year, kids do the jobs and adults go to school
+- 2026-12-06 icecream-town: every ice cream flavor gives you a power
