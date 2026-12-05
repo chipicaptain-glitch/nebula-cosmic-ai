@@ -2,7 +2,7 @@ import json, base64, sys
 SK = sys.argv[1]; OUT = sys.argv[2]
 sky = 'data:image/jpeg;base64,' + base64.b64encode(open(SK + '/assets/vyrse-skybox.jpg', 'rb').read()).decode()
 
-VY = {'preset': 'gamer', 'shirt': '#7b3fc4', 'shirtDesign': 'hoodname:VYRSE|ZCRIPT', 'accent': '#ffffff',
+VY = {'preset': 'gamer', 'shirt': '#7b3fc4', 'shirtDesign': 'hoodname:CAPTAIN|STORY', 'accent': '#ffffff',
       'hat': 'beanie', 'hatColor': '#141418', 'headphones': '#f4f4f4', 'extras': ['shades']}
 S = 0.4  # street people scale (door height)
 cast = {
@@ -60,7 +60,7 @@ shot('street', ['Cashiers say', '"have a *day.*"'],
      {'cashier': {'at': [-6.5, .3, -4.6], 'face': 'front', 'expr': 'smile', 'do': [{'do': 'talk', 'at': 'have a day.', 'dur': 0.8}]}},
      {'on': 'cashier', 'shot': 'medium', 'move': 'push'},
      [{'say': 'Have a day.', 'on': 'cashier', 'at': 'have a day.', 'dur': 1.0}])
-shot('street', ['But Vyrse Zcript', 'found a', '*cheat code.*'],
+shot('street', ['But Captain Story', 'found a', '*cheat code.*'],
      {'hero': {'at': [0, .3, 6.2], 'face': 15, 'expr': 'surprised',
                'do': [{'expr': 'smirk', 'at': 'found a'}, {'do': 'point', 'dir': 'up', 'at': 'found a', 'dur': 0.9}]}},
      {'on': 'hero', 'shot': 'medium', 'move': 'push', 'look': [0, 0.2, 0]},
@@ -209,7 +209,7 @@ shot('plaza', ['The crowd', 'watched him', '*fly.*'], {},
      {'on': 'crowd', 'shot': 'wide', 'angle': 'worm', 'move': 'crane-up'},
      [{'icon': 'exclaim', 'pos': [0.5, 0.3], 'at': 'fly.', 'dur': 1.0}],
      setOpts={'stage': True}, extras={'crowd': {'n': 24, 'rows': 3, 'expr': 'shock', 'do': [{'do': 'look', 'dir': 'up', 'at': 0}]}})
-shot('street', ['Vyrse', "didn't say", 'a *word.*'],
+shot('street', ['Captain', "didn't say", 'a *word.*'],
      {'hero': {'at': [0, .3, 6.2], 'face': 'front', 'expr': 'blank'}},
      {'on': 'hero', 'shot': 'close', 'move': 'push'},
      [{'icon': 'dots', 'on': 'hero', 'at': 'a word.', 'dur': 1.2}])
@@ -262,7 +262,7 @@ shot('living_room', ['Grandma?', 'Still on', 'the *cat.*'],
      [{'say': '...and then\nMittens...', 'on': 'gma', 'at': 0.2, 'dur': 1.8}, {'fade': 'out', 'at': 'end-0.6', 'dur': 0.6}], hold=1.6,
      props=[{'type': 'cat', 'at': [3.0, 0, 2.2], 'yaw': -30}])
 
-story = {'title': 'Bye Town', 'logline': "In a town where saying bye makes you fly away forever, Vyrse abuses it until grandma calls.",
+story = {'title': 'Bye Town', 'logline': "In a town where saying bye makes you fly away forever, Captain abuses it until grandma calls.",
          'fps': 30, 'speed': 0.76,
          'style': {'caption': {'size': 50, 'y': 0.725}, 'maleBody': 'mix', 'skyData': sky, 'skyHorizon': 0.2, 'skySpan': 2.4,
                    'faceFill': 6, 'sunScale': 0.8, 'contrast': 1.0},
