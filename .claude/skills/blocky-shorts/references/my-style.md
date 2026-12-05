@@ -43,3 +43,8 @@ Add a line every time you fix something you never want to fix again. Ask Claude:
 - Music: shorts/music.mp3 (roblox-story-bg, free to use) on EVERY clip.
 - Delivery: compress to ~14 MB (libx264 crf 27, aac 128k 48 kHz, +faststart) and add it to the "Blocky Shorts Studio" gallery artifact (see shorts/AUTOPILOT.md).
 - Creative Claw voice: "Captain Story" is spoken as written. Pad 0.12 s into each pause to keep ~1:50, then align with ElevenLabs word timings (split hyphenated words like "Bye-bye" into two).
+
+## Variety (user request, 2026-12-05)
+- Don't repeat the same skeleton every clip (business → mayor bans it → grandma). Mix in other shapes: costume montages, chaos chains, role swaps, a twist where the rule hits someone unexpected.
+- Change costumes: hats (`police` `chef` `crown` `cowboy` `bunny` `party` `top` `hard`), shirtDesigns (`police` `chef` `suit` `coat` `overalls`), `cape`, a grandma outfit on Captain with his yellow skin + shades so he still reads as Captain, Captain's hoodie+beanie on someone else.
+- Use more places: farm, clinic, office, bedroom, studio with a colored backdrop for "TV"/"space"/"stage", night and sunset moods.
