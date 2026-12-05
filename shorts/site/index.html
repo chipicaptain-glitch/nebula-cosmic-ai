@@ -37,6 +37,11 @@ button.save[disabled]{opacity:.6;cursor:default}
 .box small{color:var(--mut);font-size:13px}
 .empty{background:var(--card);border-radius:16px;padding:22px;color:var(--mut)}
 .all{margin:0 0 24px}
+.days{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.days button{font:700 15px/1 Sarabun,system-ui,sans-serif;background:var(--card);color:#fff;border:2px solid transparent;border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer}
+.days button[aria-pressed=true]{background:var(--acc);color:#2a1200}
+.days button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.days small{font-weight:600;opacity:.75;margin-left:4px}
 button.zip{font:700 17px/1 Sarabun,system-ui,sans-serif;background:#fff;color:#3b1784;border:0;border-radius:14px;padding:13px 20px;min-height:50px;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.3)}
 button.zip:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
 button.zip:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
@@ -47,7 +52,8 @@ button.zip[disabled]{opacity:.6;cursor:default}
 </style></head><body>
 <main class="band">
 <h1>Blocky <span>Shorts</span> Studio</h1>
-<p class="sub">คลิปใหม่จาก Claude วันละ 2 คลิป กดดูได้เลย หรือกด “บันทึกคลิป” เพื่อเก็บลงเครื่อง</p>
+<p class="sub">กดเลือกวันเพื่อดูคลิปของวันนั้น กด “บันทึกคลิป” ทีละคลิป หรือโหลดทั้งวันเป็นไฟล์ .zip</p>
+<nav class="days" id="days" aria-label="เลือกวัน"></nav>
 <div class="all"><button class="zip" id="zipAll" hidden>⬇ โหลดทุกคลิป (.zip)</button><div class="status" id="zipSt" aria-live="polite"></div></div>
 <section id="latest"><div class="empty">กำลังโหลดคลิป…</div></section>
 <h2 id="moreTitle" hidden>คลิปก่อนหน้า</h2>
@@ -59,7 +65,9 @@ button.zip[disabled]{opacity:.6;cursor:default}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeFile=f=>/^[\w.-]+\.(mp4|jpg)$/.test(f||'')?f:'';
-let dl=null,clips=[];
+let dl=null,clips=[],day='';
+const dayName=d=>{try{const [y,m,dd]=String(d).split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('th-TH',{day:'numeric',month:'short'})}catch{return esc(d)}};
+const shown=()=>day?clips.filter(c=>c.date===day):clips;
 const fmtDate=d=>{try{const [y,m,dd]=String(d).split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'})}catch{return esc(d)}};
 function card(c,big){
   const v=safeFile(c.file),p=safeFile(c.poster);
@@ -93,7 +101,7 @@ const DOSD=((new Date().getFullYear()-1980)<<9)|((new Date().getMonth()+1)<<5)|n
 async function zipAll(){
   const btn=$('#zipAll'),st=$('#zipSt');
   if(!dl){st.textContent='ปุ่มบันทึกใช้ไม่ได้ในหน้าจอนี้ ลองเปิดหน้านี้ใน claude.ai';return}
-  const list=clips.filter(c=>safeFile(c.file));if(!list.length)return;
+  const list=shown().filter(c=>safeFile(c.file));if(!list.length)return;
   btn.disabled=true;
   try{
     const enc=new TextEncoder(),parts=[],cen=[],used=new Set();let off=0;
@@ -119,7 +127,7 @@ async function zipAll(){
     e.setUint32(0,0x06054b50,true);e.setUint16(8,list.length,true);e.setUint16(10,list.length,true);e.setUint32(12,cenSize,true);e.setUint32(16,off,true);
     const zip=new Blob([...parts,...cen,e.buffer],{type:'application/zip'});
     st.textContent=`พร้อมแล้ว ${list.length} คลิป (${Math.round(zip.size/1048576)} MB) เลือกบันทึกในหน้าต่างที่ขึ้นมา`;
-    await dl.save({filename:`Blocky Shorts (${list.length} clips).zip`,data:zip});
+    await dl.save({filename:`Blocky Shorts ${day||'all'} (${list.length} clips).zip`,data:zip});
     st.textContent='บันทึกแล้ว ✓';
   }catch(err){
     const c=err&&err.code;
@@ -127,12 +135,23 @@ async function zipAll(){
   }finally{btn.disabled=false}
 }
 $('#zipAll').addEventListener('click',zipAll);
+function render(){
+  const dates=[...new Set(clips.map(c=>c.date))].sort().reverse();
+  const btn=(v,t,n)=>`<button type="button" data-day="${esc(v)}" aria-pressed="${v===day}">${t}<small>${n}</small></button>`;
+  $('#days').innerHTML=btn('','ทั้งหมด',clips.length)+dates.map(d=>btn(d,'วันที่ '+esc(dayName(d)),clips.filter(c=>c.date===d).length)).join('');
+  const list=shown();
+  $('#zipAll').textContent=day?`⬇ โหลดทุกคลิปวันที่ ${dayName(day)} (.zip)`:'⬇ โหลดทุกคลิป (.zip)';
+  $('#zipSt').textContent='';
+  $('#latest').innerHTML=list.length?card(list[0],true):'<div class="empty">ไม่มีคลิปในวันนี้</div>';
+  $('#moreTitle').hidden=list.length<2;
+  $('#moreTitle').textContent=day?'คลิปอื่นของวันนี้':'คลิปก่อนหน้า';
+  $('#shelf').innerHTML=list.slice(1).map(c=>card(c,false)).join('');
+}
+$('#days').addEventListener('click',e=>{const b=e.target.closest('button[data-day]');if(!b)return;day=b.dataset.day;render();b.blur();const f=$(`#days button[data-day="${day}"]`);if(f)f.focus()});
 fetch('clips.json').then(r=>r.json()).then(list=>{
   list=(Array.isArray(list)?list:[]).sort((a,b)=>String(b.date+b.time).localeCompare(String(a.date+a.time)));
   if(!list.length){$('#latest').innerHTML='<div class="empty">ยังไม่มีคลิป</div>';return}
-  clips=list;
-  $('#latest').innerHTML=card(list[0],true);
-  if(list.length>1){$('#moreTitle').hidden=false;$('#shelf').innerHTML=list.slice(1).map(c=>card(c,false)).join('')}
+  clips=list;render();
 }).catch(()=>{$('#latest').innerHTML='<div class="empty">โหลดรายการคลิปไม่ได้</div>'});
 if(window.claude&&claude.use)claude.use('downloads').then(d=>{dl=d;if(d)$('#zipAll').hidden=false}).catch(()=>{});
 }
