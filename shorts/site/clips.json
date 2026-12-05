@@ -1,5 +1,17 @@
 [
  {
+  "id": "wish-town",
+  "title": "Wish Town",
+  "logline": "ในเมืองนี้ คำอธิษฐานวันเกิดเป็นจริงตรงตามคำพูดเป๊ะ Captain Story เลยฉลองวันเกิดทุกวัน จนคุณยายอายุครบ 100 ปีอธิษฐานให้หลานตัวเล็กตลอดไป",
+  "date": "2026-12-05",
+  "time": "17:40",
+  "length": "1:43",
+  "voice": true,
+  "file": "wish-town.mp4",
+  "poster": "wish-town.jpg",
+  "download": "Wish Town.mp4"
+ },
+ {
   "id": "chair-town",
   "title": "Chair Town",
   "logline": "ในเมืองนี้ ถ้านั่งเก้าอี้ของใคร จะกลายเป็นคนนั้น Captain Story เป็นครู หมอฟัน เจ้านาย จนไปนั่งเก้าอี้ของคุณยาย",
@@ -130,17 +142,5 @@
   "file": "laugh-town.mp4",
   "poster": "laugh-town.jpg",
   "download": "Laugh Town.mp4"
- },
- {
-  "id": "yawn-town",
-  "title": "Yawn Town",
-  "logline": "ในเมืองนี้ ถ้าหาว ทุกคนที่เห็นจะหลับทันที Captain Story เลยเปิดคลินิกหมอนอน จนคุณยายอ่านนิทานที่น่าเบื่อที่สุดในโลก",
-  "date": "2026-12-05",
-  "time": "15:57",
-  "length": "1:52",
-  "voice": true,
-  "file": "yawn-town.mp4",
-  "poster": "yawn-town.jpg",
-  "download": "Yawn Town.mp4"
  }
 ]
