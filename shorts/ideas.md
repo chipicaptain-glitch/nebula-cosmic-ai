@@ -21,3 +21,4 @@
 - 2026-12-05 hat-town: whatever hat you put on, you become that job
 - 2026-12-05 chair-town: if you sit in someone's chair, you become them
 - 2026-12-05 wish-town: birthday wishes come true exactly as you say them
+- 2026-12-05 rain-town: it rains whatever the weatherman says

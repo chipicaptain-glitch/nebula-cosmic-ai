@@ -1,5 +1,17 @@
 [
  {
+  "id": "rain-town",
+  "title": "Rain Town",
+  "logline": "ในเมืองนี้ ฝนจะตกเป็นอะไรก็ได้ตามที่ผู้ประกาศอากาศพูด Captain Story ใส่สูทมาพยากรณ์ ฝนเลยตกเป็นหมาแมว พิซซ่า ไก่ เงิน ครู จนเผลอพูดชื่อตัวเอง",
+  "date": "2026-12-05",
+  "time": "17:48",
+  "length": "1:43",
+  "voice": true,
+  "file": "rain-town.mp4",
+  "poster": "rain-town.jpg",
+  "download": "Rain Town.mp4"
+ },
+ {
   "id": "wish-town",
   "title": "Wish Town",
   "logline": "ในเมืองนี้ คำอธิษฐานวันเกิดเป็นจริงตรงตามคำพูดเป๊ะ Captain Story เลยฉลองวันเกิดทุกวัน จนคุณยายอายุครบ 100 ปีอธิษฐานให้หลานตัวเล็กตลอดไป",
@@ -130,17 +142,5 @@
   "file": "phone-town.mp4",
   "poster": "phone-town.jpg",
   "download": "Phone Town.mp4"
- },
- {
-  "id": "laugh-town",
-  "title": "Laugh Town",
-  "logline": "ในเมืองนี้ ถ้าหัวเราะ ตัวจะลอยขึ้นฟ้า Captain Story เลยเปิดแท็กซี่มุกตลก จนคุณยายขำมุกตัวเองจนลอยทะลุหลังคา",
-  "date": "2026-12-05",
-  "time": "16:05",
-  "length": "1:46",
-  "voice": true,
-  "file": "laugh-town.mp4",
-  "poster": "laugh-town.jpg",
-  "download": "Laugh Town.mp4"
  }
 ]
