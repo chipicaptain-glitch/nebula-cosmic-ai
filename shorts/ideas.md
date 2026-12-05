@@ -10,3 +10,4 @@
 - 2026-12-05 pizza-town: when you say "pizza", a pizza falls from the sky
 - 2026-12-05 yawn-town: when you yawn, everyone who sees it falls asleep
 - 2026-12-05 laugh-town: when you laugh, you float
+- 2026-12-05 phone-town: every time you check your phone, you get a year older
