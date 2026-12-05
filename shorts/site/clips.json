@@ -1,5 +1,17 @@
 [
  {
+  "id": "grownup-day",
+  "title": "Grown-up Day",
+  "logline": "ในเมืองนี้ ปีละครั้ง เด็กๆ ได้ทำงานแทนผู้ใหญ่ ส่วนผู้ใหญ่ต้องไปโรงเรียน Captain Story ได้เป็นเจ้านาย จนไม่ไหวต้องวิ่งกลับไปขอการบ้าน",
+  "date": "2026-12-06",
+  "time": "22:04",
+  "length": "1:37",
+  "voice": true,
+  "file": "grownup-day.mp4",
+  "poster": "grownup-day.jpg",
+  "download": "Grown-up Day.mp4"
+ },
+ {
   "id": "lost-town",
   "title": "Lost Town",
   "logline": "ในเมืองนี้ ของหายจะเดินกลับมาหาเจ้าของเอง Captain Story พยายามทิ้งนาฬิกาปลุก การบ้าน และนัดหมอฟัน จนตัวเองหลงทาง แล้วเดินกลับไปหาคุณยาย",

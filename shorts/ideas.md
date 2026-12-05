@@ -28,3 +28,4 @@
 - 2026-12-06 hug-town: nobody uses money, you pay with hugs
 - 2026-12-06 float-town: every Tuesday, gravity turns off
 - 2026-12-06 lost-town: anything you lose walks back to you
+- 2026-12-06 grownup-day: once a year, kids do the jobs and adults go to school
