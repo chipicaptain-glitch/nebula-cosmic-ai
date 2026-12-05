@@ -1,5 +1,17 @@
 [
  {
+  "id": "noob-town",
+  "title": "Noob Town",
+  "logline": "ในเมืองนี้ ใครแพ้เกมอะไรก็ตาม จะกลายเป็น noob Captain Story ชนะทุกคนทั้งพ่อ เจ้านาย นายกเทศมนตรี เชฟ จนไปแข่งจ้องตากับไก่",
+  "date": "2026-12-05",
+  "time": "18:07",
+  "length": "1:42",
+  "voice": true,
+  "file": "noob-town.mp4",
+  "poster": "noob-town.jpg",
+  "download": "Noob Town.mp4"
+ },
+ {
   "id": "rain-town",
   "title": "Rain Town",
   "logline": "ในเมืองนี้ ฝนจะตกเป็นอะไรก็ได้ตามที่ผู้ประกาศอากาศพูด Captain Story ใส่สูทมาพยากรณ์ ฝนเลยตกเป็นหมาแมว พิซซ่า ไก่ เงิน ครู จนเผลอพูดชื่อตัวเอง",
