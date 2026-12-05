@@ -1,5 +1,17 @@
 [
  {
+  "id": "chair-town",
+  "title": "Chair Town",
+  "logline": "ในเมืองนี้ ถ้านั่งเก้าอี้ของใคร จะกลายเป็นคนนั้น Captain Story เป็นครู หมอฟัน เจ้านาย จนไปนั่งเก้าอี้ของคุณยาย",
+  "date": "2026-12-05",
+  "time": "17:32",
+  "length": "1:44",
+  "voice": true,
+  "file": "chair-town.mp4",
+  "poster": "chair-town.jpg",
+  "download": "Chair Town.mp4"
+ },
+ {
   "id": "hat-town",
   "title": "Hat Town",
   "logline": "ในเมืองนี้ ใส่หมวกอะไร จะกลายเป็นอาชีพนั้นทันที Captain Story เป็นตำรวจ เชฟ ราชา คาวบอย จนลมพัดหมวกบีนนี่ไปให้คุณยาย",
@@ -130,17 +142,5 @@
   "file": "yawn-town.mp4",
   "poster": "yawn-town.jpg",
   "download": "Yawn Town.mp4"
- },
- {
-  "id": "pizza-town",
-  "title": "Pizza Town",
-  "logline": "ในเมืองนี้ ถ้าพูดว่า pizza จะมีพิซซ่าตกลงมาจากฟ้า Captain Story เลยเปิดร้านพิซซ่าฟรี จนคุณยายตั้งชื่อแมวว่า Pizza",
-  "date": "2026-12-05",
-  "time": "15:47",
-  "length": "1:52",
-  "voice": true,
-  "file": "pizza-town.mp4",
-  "poster": "pizza-town.jpg",
-  "download": "Pizza Town.mp4"
  }
 ]
