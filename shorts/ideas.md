@@ -9,3 +9,4 @@
 - 2026-12-05 sing-town: when you sing, trees pop out of the ground
 - 2026-12-05 pizza-town: when you say "pizza", a pizza falls from the sky
 - 2026-12-05 yawn-town: when you yawn, everyone who sees it falls asleep
+- 2026-12-05 laugh-town: when you laugh, you float
