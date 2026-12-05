@@ -18,3 +18,4 @@
 - 2026-12-05 snap-town: when you snap your fingers, day turns into night
 - 2026-12-05 hiccup-town: when you hiccup, you swap places with the nearest person
 - 2026-12-05 thanks-town: every time someone thanks you, you grow taller
+- 2026-12-05 hat-town: whatever hat you put on, you become that job
