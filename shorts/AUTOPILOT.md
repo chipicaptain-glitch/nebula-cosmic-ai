@@ -1,6 +1,6 @@
 # Blocky Shorts autopilot
 
-A scheduled session follows this file to make ONE new clip on its own and add it to the
+This chat follows this file back to back (no fixed times: when one clip is published, start the next) to make ONE new clip on its own and add it to the
 "Blocky Shorts Studio" gallery. The owner approved this: invent the idea yourself, never ask
 questions, never stop for approval, never send files in chat.
 
@@ -23,10 +23,15 @@ questions, never stop for approval, never send files in chat.
    `bs.py estimate` (aim 108–120 s), `render.mjs check` (fix all warnings).
 6. `render.mjs preview`, split the sheet into pages with ffmpeg crop (rows are 427 px, 2 shots per row),
    look at every page, fix framing problems listed in SKILL.md "Test pictures", re-preview. At most 3 rounds.
-7. Voice-over (optional): only if Creative Claw tools are available AND the account has at least 24 credits.
-   Follow the creativeclaw voiceover workflow (ElevenLabs v4, voice "Mark" UgBBYS2sOqTuMpoF3BR0, stability 0.5).
-   Download the result URL with curl. If the download is refused (network) or anything fails, skip the voice:
-   captions + music + sound effects is the approved fallback. With a voice, follow my-style.md (padding + alignment).
+7. Voice-over (always try; captions + music + sound effects is the last fallback):
+   a. Creative Claw if its tools are available AND the account has at least 24 credits: ElevenLabs v4, voice "Mark"
+      UgBBYS2sOqTuMpoF3BR0, stability 0.5, timestamps true, text = build/vo_script.txt. curl the result URL to a raw mp3,
+      save its wordTimings as {"words":[{"text","start","end"}]} (startSeconds->start, endSeconds->end).
+   b. Otherwise the free Edge TTS voice (host speech.platform.bing.com is allowed; `pip install -q edge-tts` if missing):
+      `SSL_CERT_FILE=/root/.ccr/ca-bundle.crt python3 -I shorts/tools/edge_vo.py ~/blocky/<slug>/build/vo_script.txt raw.mp3 words.json en-US-GuyNeural`
+   Then for either: `python3 -I shorts/tools/pad_align.py ~/blocky/<slug> raw.mp3 words.json 111` (writes audio/vo.mp3 and
+   audio/el_align.json) and `python3 scripts/bs.py align ~/blocky/<slug> --alignment ~/blocky/<slug>/audio/el_align.json`.
+   If both fail, skip the voice. Set "voice" true in clips.json whenever a voice was used.
 8. `cp shorts/music.mp3 ~/blocky/<slug>/audio/music.mp3`, then `render.mjs frames ... --budget 560`
    (repeat until DONE), then `bs.py finish`. Open build/check/final_sheet.jpg once.
 9. Compress for the gallery:
