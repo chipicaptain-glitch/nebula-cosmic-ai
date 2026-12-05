@@ -5,3 +5,4 @@
 - 2026-12-05 clap-town: when you clap, everyone who hears it has to dance
 - 2026-12-05 blink-town: when you blink, you teleport somewhere random
 - 2026-12-05 sneeze-town: when you sneeze, you shrink
+- 2026-12-05 whistle-town: when you whistle, every dog in town comes running
