@@ -4,3 +4,4 @@
 - 2026-12-05 chicken-lies: every lie makes a chicken pop out of the ground
 - 2026-12-05 clap-town: when you clap, everyone who hears it has to dance
 - 2026-12-05 blink-town: when you blink, you teleport somewhere random
+- 2026-12-05 sneeze-town: when you sneeze, you shrink
