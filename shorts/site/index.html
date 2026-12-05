@@ -36,12 +36,19 @@ button.save[disabled]{opacity:.6;cursor:default}
 .box b{font-size:15px;line-height:1.25}
 .box small{color:var(--mut);font-size:13px}
 .empty{background:var(--card);border-radius:16px;padding:22px;color:var(--mut)}
+.all{margin:0 0 24px}
+button.zip{font:700 17px/1 Sarabun,system-ui,sans-serif;background:#fff;color:#3b1784;border:0;border-radius:14px;padding:13px 20px;min-height:50px;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.3)}
+button.zip:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
+button.zip:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+button.zip[disabled]{opacity:.6;cursor:default}
+@media(max-width:600px){button.zip{width:100%}}
 .note{font-size:14px;color:var(--mut);margin-top:28px;max-width:40em}
 @media(max-width:600px){.hero{grid-template-columns:minmax(0,1fr)}button.save{width:100%;justify-content:center}}
 </style></head><body>
 <main class="band">
 <h1>Blocky <span>Shorts</span> Studio</h1>
 <p class="sub">คลิปใหม่จาก Claude วันละ 2 คลิป กดดูได้เลย หรือกด “บันทึกคลิป” เพื่อเก็บลงเครื่อง</p>
+<div class="all"><button class="zip" id="zipAll" hidden>⬇ โหลดทุกคลิป (.zip)</button><div class="status" id="zipSt" aria-live="polite"></div></div>
 <section id="latest"><div class="empty">กำลังโหลดคลิป…</div></section>
 <h2 id="moreTitle" hidden>คลิปก่อนหน้า</h2>
 <section class="shelf" id="shelf"></section>
@@ -52,7 +59,7 @@ button.save[disabled]{opacity:.6;cursor:default}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeFile=f=>/^[\w.-]+\.(mp4|jpg)$/.test(f||'')?f:'';
-let dl=null;
+let dl=null,clips=[];
 const fmtDate=d=>{try{const [y,m,dd]=String(d).split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'})}catch{return esc(d)}};
 function card(c,big){
   const v=safeFile(c.file),p=safeFile(c.poster);
@@ -80,13 +87,54 @@ async function save(btn){
   }finally{btn.disabled=false}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button.save');if(b)save(b)});
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+const DOSD=((new Date().getFullYear()-1980)<<9)|((new Date().getMonth()+1)<<5)|new Date().getDate();
+async function zipAll(){
+  const btn=$('#zipAll'),st=$('#zipSt');
+  if(!dl){st.textContent='ปุ่มบันทึกใช้ไม่ได้ในหน้าจอนี้ ลองเปิดหน้านี้ใน claude.ai';return}
+  const list=clips.filter(c=>safeFile(c.file));if(!list.length)return;
+  btn.disabled=true;
+  try{
+    const enc=new TextEncoder(),parts=[],cen=[],used=new Set();let off=0;
+    for(let i=0;i<list.length;i++){
+      const c=list[i];st.textContent=`กำลังรวมคลิป ${i+1}/${list.length}…`;
+      const r=await fetch(safeFile(c.file));if(!r.ok)throw new Error('fetch');
+      const blob=await r.blob();const crc=crc32(new Uint8Array(await blob.arrayBuffer()));
+      let n=String(c.download||c.file).replace(/[\\/:*?"<>|]/g,'_');if(!/\.mp4$/i.test(n))n+='.mp4';
+      while(used.has(n))n=n.replace(/\.mp4$/i,'_.mp4');used.add(n);
+      const nb=enc.encode(n),sz=blob.size;
+      const h=new DataView(new ArrayBuffer(30));
+      h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);
+      h.setUint16(10,0,true);h.setUint16(12,DOSD,true);h.setUint32(14,crc,true);h.setUint32(18,sz,true);h.setUint32(22,sz,true);h.setUint16(26,nb.length,true);h.setUint16(28,0,true);
+      parts.push(h.buffer,nb,blob);
+      const d=new DataView(new ArrayBuffer(46));
+      d.setUint32(0,0x02014b50,true);d.setUint16(4,20,true);d.setUint16(6,20,true);d.setUint16(8,0x0800,true);d.setUint16(10,0,true);
+      d.setUint16(12,0,true);d.setUint16(14,DOSD,true);d.setUint32(16,crc,true);d.setUint32(20,sz,true);d.setUint32(24,sz,true);d.setUint16(28,nb.length,true);
+      d.setUint16(30,0,true);d.setUint16(32,0,true);d.setUint16(34,0,true);d.setUint16(36,0,true);d.setUint32(38,0,true);d.setUint32(42,off,true);
+      cen.push(d.buffer,nb);off+=30+nb.length+sz;
+    }
+    const cenSize=cen.reduce((a,b)=>a+b.byteLength,0);
+    const e=new DataView(new ArrayBuffer(22));
+    e.setUint32(0,0x06054b50,true);e.setUint16(8,list.length,true);e.setUint16(10,list.length,true);e.setUint32(12,cenSize,true);e.setUint32(16,off,true);
+    const zip=new Blob([...parts,...cen,e.buffer],{type:'application/zip'});
+    st.textContent=`พร้อมแล้ว ${list.length} คลิป (${Math.round(zip.size/1048576)} MB) เลือกบันทึกในหน้าต่างที่ขึ้นมา`;
+    await dl.save({filename:`Blocky Shorts (${list.length} clips).zip`,data:zip});
+    st.textContent='บันทึกแล้ว ✓';
+  }catch(err){
+    const c=err&&err.code;
+    st.textContent=c==='declined'?'ยกเลิกการบันทึก':c==='rate_limited'?'รอสักครู่แล้วกดอีกครั้ง':c==='too_large'?'ไฟล์รวมใหญ่เกินสำหรับแอปนี้ ลองเปิดในเบราว์เซอร์บนคอม หรือกดบันทึกทีละคลิป':c==='host_unavailable'?'แอปนี้บันทึกไฟล์ไม่ได้ ลองเปิดหน้านี้ในเบราว์เซอร์':'รวมไฟล์ไม่สำเร็จ ลองอีกครั้ง';
+  }finally{btn.disabled=false}
+}
+$('#zipAll').addEventListener('click',zipAll);
 fetch('clips.json').then(r=>r.json()).then(list=>{
   list=(Array.isArray(list)?list:[]).sort((a,b)=>String(b.date+b.time).localeCompare(String(a.date+a.time)));
   if(!list.length){$('#latest').innerHTML='<div class="empty">ยังไม่มีคลิป</div>';return}
+  clips=list;
   $('#latest').innerHTML=card(list[0],true);
   if(list.length>1){$('#moreTitle').hidden=false;$('#shelf').innerHTML=list.slice(1).map(c=>card(c,false)).join('')}
 }).catch(()=>{$('#latest').innerHTML='<div class="empty">โหลดรายการคลิปไม่ได้</div>'});
-if(window.claude&&claude.use)claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
+if(window.claude&&claude.use)claude.use('downloads').then(d=>{dl=d;if(d)$('#zipAll').hidden=false}).catch(()=>{});
 }
 </script>
 </body></html>
