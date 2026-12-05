@@ -23,3 +23,4 @@
 - 2026-12-05 wish-town: birthday wishes come true exactly as you say them
 - 2026-12-05 rain-town: it rains whatever the weatherman says
 - 2026-12-05 noob-town: whoever loses any game turns into a noob
+- 2026-12-06 copy-town: whatever Captain wears, everyone copies

@@ -1,5 +1,17 @@
 [
  {
+  "id": "copy-town",
+  "title": "Copy Town",
+  "logline": "ในเมืองนี้ Captain Story ใส่อะไร ทุกคนจะแต่งตามหมด ทั้งเครา ผ้าคลุม ชุดนอน จนเขายืมชุดคุณยาย ทั้งเมืองเลยกลายเป็นคุณยาย",
+  "date": "2026-12-06",
+  "time": "19:18",
+  "length": "1:42",
+  "voice": true,
+  "file": "copy-town.mp4",
+  "poster": "copy-town.jpg",
+  "download": "Copy Town.mp4"
+ },
+ {
   "id": "noob-town",
   "title": "Noob Town",
   "logline": "ในเมืองนี้ ใครแพ้เกมอะไรก็ตาม จะกลายเป็น noob Captain Story ชนะทุกคนทั้งพ่อ เจ้านาย นายกเทศมนตรี เชฟ จนไปแข่งจ้องตากับไก่",
