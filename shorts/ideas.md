@@ -7,3 +7,4 @@
 - 2026-12-05 sneeze-town: when you sneeze, you shrink
 - 2026-12-05 whistle-town: when you whistle, every dog in town comes running
 - 2026-12-05 sing-town: when you sing, trees pop out of the ground
+- 2026-12-05 pizza-town: when you say "pizza", a pizza falls from the sky
