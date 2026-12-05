@@ -14,3 +14,4 @@
 - 2026-12-05 sorry-town: when you say "sorry", you turn invisible
 - 2026-12-05 burp-town: when you burp, everyone in front of you gets blown over
 - 2026-12-05 cheese-town: when you say "cheese", you freeze into a statue
+- 2026-12-05 mine-town: when you say "mine", whatever you point at becomes two
