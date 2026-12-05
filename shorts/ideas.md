@@ -1,3 +1,4 @@
 # Ideas already used
 
 - 2026-12-04 bye-town: if you say "bye", you fly away and never come back
+- 2026-12-05 chicken-lies: every lie makes a chicken pop out of the ground
