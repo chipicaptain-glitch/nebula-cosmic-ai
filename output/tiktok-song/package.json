@@ -1,0 +1,23 @@
+{
+  "name": "tiktok-song",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "preview": "node scripts/render-stills.mjs out/preview_ 90,260,540,900 0.5",
+    "render": "node scripts/render-video.mjs out/final_video.mp4"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "4.0.355"
+  },
+  "devDependencies": {
+    "@remotion/bundler": "4.0.355",
+    "@remotion/cli": "4.0.355",
+    "@remotion/renderer": "4.0.355",
+    "@types/react": "^19.0.0",
+    "typescript": "^5.7.0"
+  }
+}
