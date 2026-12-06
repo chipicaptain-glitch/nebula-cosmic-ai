@@ -60,6 +60,12 @@ def word_t(word,line=None): # time of the first word containing `word` (optional
         if line and i!=line-1: continue
         for w in l['words']:
             if word in w['w']: return w['t']
+    for i,l in enumerate(L):  # word split across tokens: find it in the joined line text
+        if line and i!=line-1: continue
+        txt,pos='',[]
+        for w in l['words']: pos.append(len(txt)); txt+=w['w']
+        k=txt.find(word)
+        if k>=0: return [w['t'] for w,p in zip(l['words'],pos) if p<=k][-1]
     raise KeyError(word)
 # ---- sfx
 sfx=np.zeros(N)
