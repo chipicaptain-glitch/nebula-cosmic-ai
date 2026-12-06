@@ -124,10 +124,10 @@ export function hangStar(len, r = .2, col = '#fff1c2') {
   const g = new THREE.Group(); const st = new THREE.Mesh(new THREE.BoxGeometry(.014, len, .008), new THREE.MeshBasicMaterial({ color: '#cfd6ff' })); st.position.y = -len / 2; g.add(st);
   piece(star(r), col, { d: .03, y: -len - r * .8, to: g, em: .9, noShadow: true }); const gl = glow('#fff3c8', r * 5, .35); gl.position.set(0, -len - r * .8, .1); g.add(gl); return g;
 }
-// ---------- animal puppets (flat felt layers). kinds: fox rabbit beaver bear owl turtle mouse frog hedgehog squirrel deer duck elephant monkey cat sheep penguin pig panda
+// ---------- animal puppets (flat felt layers). kinds: fox rabbit beaver bear owl turtle mouse frog hedgehog squirrel deer duck elephant monkey cat sheep penguin pig panda giraffe
 export function animal(kind, o = {}) {
-  const K = { fox: { c: '#e8782e', c2: '#fdf0dc', hr: .36, bw: .3, bh: .4 }, rabbit: { c: '#f1e7dc', c2: '#ffffff', hr: .33, bw: .29, bh: .38 }, beaver: { c: '#b0763f', c2: '#f0d2a0', hr: .33, bw: .36, bh: .38 }, bear: { c: '#4f3628', c2: '#c9a47a', hr: .4, bw: .4, bh: .46 }, owl: { c: '#8d6e9c', c2: '#efe2c9', hr: .44, bw: .46, bh: .5 }, turtle: { c: '#6fae63', c2: '#efe0a8', hr: .34, bw: .34, bh: .4 }, mouse: { c: '#b4aac8', c2: '#f6f0fa', hr: .32, bw: .28, bh: .36 }, frog: { c: '#5fb85a', c2: '#e6f2a8', hr: .4, bw: .34, bh: .36 }, hedgehog: { c: '#a07a56', c2: '#f3dcc0', hr: .32, bw: .32, bh: .38 }, squirrel: { c: '#c9733a', c2: '#f6dcb8', hr: .31, bw: .27, bh: .36 }, deer: { c: '#b77a4a', c2: '#f3dcc0', hr: .33, bw: .3, bh: .44 }, duck: { c: '#ffd75a', c2: '#fff3c0', hr: .34, bw: .36, bh: .36 }, elephant: { c: '#9aa6c8', c2: '#c9d0e6', hr: .46, bw: .5, bh: .55 }, monkey: { c: '#9a6a44', c2: '#f3d6b0', hr: .32, bw: .27, bh: .36 }, cat: { c: '#f0a050', c2: '#fff3e0', hr: .34, bw: .28, bh: .36 }, sheep: { c: '#f6f1e6', c2: '#f2ddd2', f: '#e8cfc4', hr: .32, bw: .36, bh: .4 }, penguin: { c: '#2b3550', c2: '#fbf7ee', hr: .34, bw: .33, bh: .42 }, pig: { c: '#f4a8b8', c2: '#ffd8e0', hr: .36, bw: .36, bh: .4 }, panda: { c: '#f8f5ee', c2: '#ffffff', k: '#2e2a36', hr: .38, bw: .38, bh: .44 } }[kind]; if (o.c) K.c = o.c; if (o.c2) K.c2 = o.c2;
-  const R0 = {}, g = new THREE.Group(), F = { felt: true, d: .03 }, Z = .034, by = K.bh + .16, hy = by + K.bh * .72 + K.hr * .78, stc = '#fff3da', sto = { in: .045, dash: .05, gap: .05, w: .013 };
+  const K = { fox: { c: '#e8782e', c2: '#fdf0dc', hr: .36, bw: .3, bh: .4 }, rabbit: { c: '#f1e7dc', c2: '#ffffff', hr: .33, bw: .29, bh: .38 }, beaver: { c: '#b0763f', c2: '#f0d2a0', hr: .33, bw: .36, bh: .38 }, bear: { c: '#4f3628', c2: '#c9a47a', hr: .4, bw: .4, bh: .46 }, owl: { c: '#8d6e9c', c2: '#efe2c9', hr: .44, bw: .46, bh: .5 }, turtle: { c: '#6fae63', c2: '#efe0a8', hr: .34, bw: .34, bh: .4 }, mouse: { c: '#b4aac8', c2: '#f6f0fa', hr: .32, bw: .28, bh: .36 }, frog: { c: '#5fb85a', c2: '#e6f2a8', hr: .4, bw: .34, bh: .36 }, hedgehog: { c: '#a07a56', c2: '#f3dcc0', hr: .32, bw: .32, bh: .38 }, squirrel: { c: '#c9733a', c2: '#f6dcb8', hr: .31, bw: .27, bh: .36 }, deer: { c: '#b77a4a', c2: '#f3dcc0', hr: .33, bw: .3, bh: .44 }, duck: { c: '#ffd75a', c2: '#fff3c0', hr: .34, bw: .36, bh: .36 }, elephant: { c: '#9aa6c8', c2: '#c9d0e6', hr: .46, bw: .5, bh: .55 }, monkey: { c: '#9a6a44', c2: '#f3d6b0', hr: .32, bw: .27, bh: .36 }, cat: { c: '#f0a050', c2: '#fff3e0', hr: .34, bw: .28, bh: .36 }, sheep: { c: '#f6f1e6', c2: '#f2ddd2', f: '#e8cfc4', hr: .32, bw: .36, bh: .4 }, penguin: { c: '#2b3550', c2: '#fbf7ee', hr: .34, bw: .33, bh: .42 }, pig: { c: '#f4a8b8', c2: '#ffd8e0', hr: .36, bw: .36, bh: .4 }, panda: { c: '#f8f5ee', c2: '#ffffff', k: '#2e2a36', hr: .38, bw: .38, bh: .44 }, giraffe: { c: '#f0c060', c2: '#fbecc8', hr: .3, bw: .32, bh: .4, neck: .75 } }[kind]; if (o.c) K.c = o.c; if (o.c2) K.c2 = o.c2;
+  const R0 = {}, g = new THREE.Group(), F = { felt: true, d: .03 }, Z = .034, by = K.bh + .16, hy = by + K.bh * .72 + K.hr * .78 + (K.neck || 0), stc = '#fff3da', sto = { in: .045, dash: .05, gap: .05, w: .013 };
   const P = (sh, c, zi, x = 0, y = 0, op = {}) => piece(sh, c, { ...F, z: zi * Z, x, y, to: op.to || g, ...op });
   // tail
   const tail = new THREE.Group(); tail.position.set(K.bw * .7, by - K.bh * .5, -2 * Z); g.add(tail);
@@ -157,6 +157,9 @@ export function animal(kind, o = {}) {
   // arms
   const arm = sx => { const a = new THREE.Group(); a.position.set(sx * K.bw * .78, by + K.bh * .42, sx > 0 ? 2.2 * Z : -Z); const m = P(kind === 'penguin' ? ell(.1, .3, 0, -.17) : rr(.15, .42, .075, 0, -.17), kind === 'owl' ? '#7a5c8a' : K.k || K.c, 0, 0, 0, { to: a }); const hand = new THREE.Group(); hand.position.set(0, -.36, Z * 1.2); a.add(hand); a.rotation.z = sx * .25; g.add(a); a.userData.hand = hand; return a; };
   const armL = arm(-1), armR = arm(1);
+  // giraffe neck (head is re-parented into it below so the neck can bend/stretch)
+  let neckG = null; if (K.neck) { neckG = new THREE.Group(); neckG.position.set(0, by + K.bh * .45, 1.2 * Z); g.add(neckG); const nh = hy - neckG.position.y; P(rr(.24, nh + .05, .1, 0, nh / 2), K.c, 0, 0, 0, { to: neckG, st: stc, sto }); P(rr(.07, nh - .1, .035, .12, nh / 2), '#a8642e', -.3, 0, 0, { to: neckG }); for (const [x, y] of [[-.04, .25], [.05, .5], [-.05, .75]]) P(circ(.055, x, y * nh), '#c9843a', .4, 0, 0, { to: neckG }); }
+  if (kind === 'giraffe') for (const [x, y] of [[-.15, .15], [.14, .2], [-.05, -.12], [.18, -.15], [-.2, -.2]]) P(circ(.06, x, y), '#c9843a', 1.5, 0, 0, { to: body });
   // head
   const head = new THREE.Group(); head.position.set(0, hy, 3.2 * Z); g.add(head); const hr = K.hr;
   if (kind === 'fox') { for (const s of [-1, 1]) { P(tri(.3, .36, .1), K.c, -1, s * hr * .62, hr * .55, { to: head, rot: -s * .35 }); P(tri(.15, .2, .1), '#4a2c2a', 0, s * hr * .62, hr * .62, { to: head, rot: -s * .35, z: -.2 * Z }); }
@@ -172,6 +175,7 @@ export function animal(kind, o = {}) {
       else if (kind === 'monkey') { P(circ(.13, s * hr * 1.0, hr * .05), K.c, -1, 0, 0, { to: head, st: stc, sto }); P(circ(.075, s * hr * 1.0, hr * .05), K.c2, -.5, 0, 0, { to: head }); }
       else if (kind === 'sheep') { P(ell(.17, .075, s * hr * 1.02, hr * .22), K.f, -1, 0, 0, { to: head, rot: -s * .35, st: stc, sto }); P(ell(.1, .035, s * hr * 1.02, hr * .22), '#f4b8b8', -.5, 0, 0, { to: head, rot: -s * .35 }); }
       else if (kind === 'penguin') { }
+      else if (kind === 'giraffe') { P(ell(.14, .06, s * hr * 1.05, hr * .35), K.c, -1, 0, 0, { to: head, rot: s * .3, st: stc, sto }); const o = new THREE.Group(); o.position.set(s * hr * .35, hr * .7, -1.2 * Z); head.add(o); P(rr(.05, .24, .02, 0, .12), '#c9843a', 0, 0, 0, { to: o, rot: -s * .15 }); P(circ(.055, -s * .02, .26), '#8a5a2a', .3, 0, 0, { to: o }); }
       else if (kind === 'panda') { P(circ(.15), K.k, -1, s * hr * .72, hr * .7, { to: head, st: '#8a8498', sto }); P(ell(.1, .13, s * hr * .44, hr * .06), '#4a4256', 1.5, 0, 0, { to: head, rot: s * .5 }); }
       else if (kind === 'pig') { P(tri(.24, .28, .15), K.c, -1, s * hr * .62, hr * .7, { to: head, rot: -s * .55, st: stc, sto }); P(tri(.12, .16, .15), '#e88a9a', -.5, s * hr * .62, hr * .72, { to: head, rot: -s * .55 }); }
       else if (kind === 'duck') { if (s > 0) P(ell(.05, .13, .02, hr * .98), K.c, -1, 0, 0, { to: head, rot: -.35 }); }
@@ -183,6 +187,7 @@ export function animal(kind, o = {}) {
     else if (kind === 'penguin') { for (const s of [-1, 1]) P(circ(hr * .5, s * hr * .36, -hr * .02), K.c2, .5, 0, 0, { to: head }); P(ell(hr * .5, hr * .4, 0, -hr * .38), K.c2, .5, 0, 0, { to: head }); P(poly([[-.08, -hr * .12], [.08, -hr * .12], [0, -hr * .42]]), '#f08a2a', 1.5, 0, 0, { to: head, st: '#ffe0b8', sto }); }
     else if (kind === 'duck') { P(ell(hr * .62, hr * .2, 0, -hr * .26), '#f08a2a', 1, 0, 0, { to: head, st: '#ffe0b8', sto }); P(ell(hr * .5, hr * .12, 0, -hr * .4), '#d9702a', 1.5, 0, 0, { to: head }); P(rr(hr * .9, .012, .006, 0, -hr * .3), '#a04a1a', 2, 0, 0, { to: head }); } else { P(ell(hr * .46, hr * .34, 0, -hr * .3), K.c2, 1, 0, 0, { to: head }); P(ell(.06, .045, 0, -hr * .16), kind === 'rabbit' ? '#e88a8a' : '#3a2622', 2, 0, 0, { to: head }); }
     if (kind === 'beaver') P(rr(.15, .14, .02, 0, -hr * .56), '#fff', 2, 0, 0, { to: head }); }
+  if (neckG) { neckG.add(head); head.position.set(0, hy - neckG.position.y, 2 * Z); } head.userData.y0 = head.position.y;
   // eyes + cheeks
   const ex = kind === 'owl' ? hr * .42 : kind === 'frog' ? hr * .55 : hr * .44, ey = kind === 'owl' ? 0 : kind === 'frog' ? hr * .74 : hr * .12, eo = new THREE.Group(), es = new THREE.Group(); head.add(eo); head.add(es);
   for (const s of [-1, 1]) { P(circ(kind === 'owl' ? .085 : .06, s * ex, ey), '#2b1d1c', 2, 0, 0, { to: eo }); P(circ(.02, s * ex + .02, ey + .022), '#fff', 3, 0, 0, { to: eo, noShadow: true });
@@ -191,7 +196,7 @@ export function animal(kind, o = {}) {
   es.visible = false;
   if (kind === 'owl') { for (const s of [-1, 1]) P(ring(.15, .125), '#f0d27a', 3, s * ex, ey, { to: head }); P(rr(.2, .025, .01, 0, ey), '#f0d27a', 3, 0, 0, { to: head });
     P(poly([[-K.bw * 1.05, by - .05], [K.bw * 1.05, by - .05], [K.bw * .7, by + K.bh * .78], [-K.bw * .7, by + K.bh * .78]]), '#b84a62', 2.1, 0, 0, { st: '#ffd9c7', sto }); }
-  const R = { ...R0, g, kind, head, body, armL, armR, legL, legR, tail, eo, es, handR: armR.userData.hand, handL: armL.userData.hand, hy, by, hr, Z, P };
+  const R = { ...R0, neck: neckG, g, kind, head, body, armL, armR, legL, legR, tail, eo, es, handR: armR.userData.hand, handL: armL.userData.hand, hy, by, hr, Z, P };
   R.smile = v => { eo.visible = !v; es.visible = !!v; };
   R.trunk = head.userData.trunk || null;
   // pose: bob/walk helpers

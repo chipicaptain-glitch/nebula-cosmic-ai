@@ -34,7 +34,7 @@ const STEP = TM.step || .1; // seconds per pose: .1 = 10 poses/s (paper stop-mot
 let EP = null;
 function draw(t) {
   const SH = EP.shots; let i = 0; while (i < SH.length - 1 && t >= CUT[i + 1]) i++; const d = CUT[i + 1] - CUT[i], lt = t - CUT[i], u = cl(lt / d);
-  const reset = () => { EP.sets.forEach(s => s.visible = false); EP.chars.forEach(c => { c.g.visible = false; c.smile(false); c.head.position.y = c.hy; }); EP.reset && EP.reset(); SKY.visible = true; };
+  const reset = () => { EP.sets.forEach(s => s.visible = false); EP.chars.forEach(c => { c.g.visible = false; c.smile(false); c.head.position.y = c.head.userData.y0 ?? c.hy; }); EP.reset && EP.reset(); SKY.visible = true; };
   reset(); const c = SH[i](u, t, d, lt).c; // smooth camera from true time
   let tq = Math.floor(t / STEP + 1e-6) * STEP; if (tq < CUT[i]) tq = t; const ltq = tq - CUT[i];
   reset(); const m = SH[i](cl(ltq / d), tq, d, ltq).m, pf = Math.round(tq / STEP);
