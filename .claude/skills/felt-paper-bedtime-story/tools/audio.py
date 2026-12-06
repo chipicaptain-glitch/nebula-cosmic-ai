@@ -42,6 +42,25 @@ env=np.ones(N); tt=np.arange(N)/SR
 duck=lambda a,b,g:np.clip(np.minimum((tt-a)/1.2,(b-tt)/2.0),0,1)*(1-g)
 env-=duck(CUT[3]-.3,CUT[6]+1.0,.38)
 env*=np.clip(tt/1.0,0,1)*np.clip((END-tt)/2.5,0,1); music*=env
+# ---- generic SFX helpers (use them in the EPISODE cue block below; all times in seconds)
+def _nb(d,k1,k2,dec): x=rs.randn(int(d*SR)); x=lp(x,k1)-lp(x,k2); return x*np.exp(-np.arange(len(x))/SR*dec)
+def _env(a,b,fi=1.5,fo=2.5): return np.clip(np.minimum((tt-a)/fi,(b-tt)/fo),0,1)
+def wind_bed(buf,a,b,g=.5): w=rs.randn(N); w=lp(w,60)-lp(w,400); lfo=.55+.3*np.sin(2*np.pi*.23*tt)+.15*np.sin(2*np.pi*.61*tt+1); buf+=w*lfo*9*_env(a,b)*g
+def rain_bed(buf,a,b,g=.5): w=rs.randn(N); w=lp(w,3)-lp(w,30); d=np.zeros(N); idx=rs.randint(0,N,int((b-a)*90)); d[idx]=rs.rand(len(idx)); d=lp(d,8)*30; buf+=(w*2.2+d)*_env(a,b)*g
+def waves_bed(buf,a,b,g=.5): w=rs.randn(N); w=lp(w,40)-lp(w,300); sw=(.5+.5*np.sin(2*np.pi*tt/5.5))**2; buf+=w*sw*7*_env(a,b,1,2)*g
+def chime(buf,t,n=84,g=.12): put(buf,t,tone(note(n),1.4,3.5),g); put(buf,t,tone(note(n+12),1.0,4.5),g*.4)
+def knock(buf,t,f=180,g=.5): t_=np.arange(int(.18*SR))/SR; put(buf,t,(np.sin(2*np.pi*f*t_)*np.exp(-t_*38)+.5*np.sin(2*np.pi*f*2.7*t_)*np.exp(-t_*60))+_nb(.18,4,40,90)*2,g)
+def rustle(buf,t,g=1.0): put(buf,t,_nb(.45,2,14,7)*np.abs(np.sin(np.linspace(0,9,int(.45*SR)))),g)
+def bell(buf,t,f=2100,g=.1): put(buf,t,tone(f,1.4,4.5,((1,1),(2.76,.5),(5.4,.25),(8.9,.1))),g)
+def sparkle(buf,t,g=.09): [put(buf,t+k*.07,tone(note(n),1.0,5),g) for k,n in enumerate((88,91,96))]
+def pop(buf,t,k=0,g=.5): knock(buf,t,210+k*30,g*.9); put(buf,t,tone(note(72+[0,2,4,7,12,14,16][k%7]),.7,6),g*.13)
+def whoosh_soft(buf,t,g=1.2): put(buf,t,_nb(.35,3,30,9)*np.sin(np.linspace(0,np.pi,int(.35*SR)))**2,g)
+def word_t(word,line=None): # time of the first word containing `word` (optionally inside script line `line`, 1-based)
+    for i,l in enumerate(L):
+        if line and i!=line-1: continue
+        for w in l['words']:
+            if word in w['w']: return w['t']
+    raise KeyError(word)
 # ---- sfx
 sfx=np.zeros(N)
 # wind storm

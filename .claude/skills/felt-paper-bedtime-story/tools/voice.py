@@ -3,7 +3,7 @@
 # Reads the script (first line "[ผู้เล่า: ...]" is skipped, blank lines separate shots), speaks each line, joins them
 # with --gap seconds of silence and writes vo.mp3. Prints each line's start-end so you can fill P in tools/timing.py
 # (still run tools/silences.sh to split phrases inside a line). Needs: pip install edge-tts, ffmpeg.
-import asyncio, os, subprocess, sys, tempfile, time
+import asyncio, hashlib, os, subprocess, sys, tempfile, time
 # Cloud sessions re-sign TLS behind a proxy: trust its CA and route through it (no effect on a normal computer).
 CA = os.environ.get('SSL_CERT_FILE') or ('/root/.ccr/ca-bundle.crt' if os.path.exists('/root/.ccr/ca-bundle.crt') else None)
 if CA:
@@ -24,14 +24,16 @@ GAP = float(opt.get('gap', '0.6'))
 
 lines = [l.strip() for l in open(SRC, encoding='utf-8') if l.strip() and not l.strip().startswith('[')]
 tmp = tempfile.mkdtemp()
+CACHE = os.path.splitext(OUT)[0] + '_lines'; os.makedirs(CACHE, exist_ok=True)
 
 async def speak(text, path):
     for v in [x for x in (VOICE, BACKUP) if x]:
-        for k in range(30):  # Edge often drops a request: retry with a pause
-            if k: time.sleep(3)
+        for k in range(60):  # Edge often drops a request: retry with a pause (finished lines are cached, so a rerun resumes)
+            if k: time.sleep(min(3 + k // 5, 12))
             try:
-                await edge_tts.Communicate(text, v, rate=RATE, pitch=PITCH, proxy=PROXY).save(path)
-                if os.path.getsize(path) > 0:
+                await edge_tts.Communicate(text, v, rate=RATE, pitch=PITCH, proxy=PROXY).save(path + '.part')
+                if os.path.getsize(path + '.part') > 0:
+                    os.replace(path + '.part', path)
                     if v != VOICE: print(f'  ! used backup voice {v}')
                     return
             except Exception as e:
@@ -48,8 +50,9 @@ head = os.path.join(tmp, 'head.wav')
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=mono', '-t', '0.3', head], check=True)
 parts.append(head)
 for i, text in enumerate(lines):
-    mp3 = os.path.join(tmp, f'l{i:02d}.mp3'); wav = mp3[:-4] + '.wav'
-    asyncio.run(speak(text, mp3))
+    key = hashlib.md5(f'{text}|{VOICE}|{RATE}|{PITCH}'.encode()).hexdigest()[:10]
+    mp3 = os.path.join(CACHE, f'l{i:02d}-{key}.mp3'); wav = os.path.join(tmp, f'l{i:02d}.wav')
+    if not (os.path.exists(mp3) and os.path.getsize(mp3) > 0): asyncio.run(speak(text, mp3))
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', mp3, '-ar', '44100', '-ac', '1', wav], check=True)
     d = dur(wav); print(f'{i+1:2d}  {t:6.2f}-{t+d:6.2f}  {text}'); t += d + GAP
     parts += [wav, sil]

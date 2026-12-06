@@ -126,20 +126,26 @@ export function hangStar(len, r = .2, col = '#fff1c2') {
 }
 // ---------- animal puppets (flat felt layers). kinds: fox rabbit beaver bear owl
 export function animal(kind, o = {}) {
-  const K = { fox: { c: '#e8782e', c2: '#fdf0dc', hr: .36, bw: .3, bh: .4 }, rabbit: { c: '#f1e7dc', c2: '#ffffff', hr: .33, bw: .29, bh: .38 }, beaver: { c: '#b0763f', c2: '#f0d2a0', hr: .33, bw: .36, bh: .38 }, bear: { c: '#4f3628', c2: '#c9a47a', hr: .4, bw: .4, bh: .46 }, owl: { c: '#8d6e9c', c2: '#efe2c9', hr: .44, bw: .46, bh: .5 } }[kind];
-  const g = new THREE.Group(), F = { felt: true, d: .03 }, Z = .034, by = K.bh + .16, hy = by + K.bh * .72 + K.hr * .78, stc = '#fff3da', sto = { in: .045, dash: .05, gap: .05, w: .013 };
+  const K = { fox: { c: '#e8782e', c2: '#fdf0dc', hr: .36, bw: .3, bh: .4 }, rabbit: { c: '#f1e7dc', c2: '#ffffff', hr: .33, bw: .29, bh: .38 }, beaver: { c: '#b0763f', c2: '#f0d2a0', hr: .33, bw: .36, bh: .38 }, bear: { c: '#4f3628', c2: '#c9a47a', hr: .4, bw: .4, bh: .46 }, owl: { c: '#8d6e9c', c2: '#efe2c9', hr: .44, bw: .46, bh: .5 }, turtle: { c: '#6fae63', c2: '#efe0a8', hr: .34, bw: .34, bh: .4 }, mouse: { c: '#b4aac8', c2: '#f6f0fa', hr: .32, bw: .28, bh: .36 }, frog: { c: '#5fb85a', c2: '#e6f2a8', hr: .4, bw: .34, bh: .36 }, hedgehog: { c: '#a07a56', c2: '#f3dcc0', hr: .32, bw: .32, bh: .38 }, squirrel: { c: '#c9733a', c2: '#f6dcb8', hr: .31, bw: .27, bh: .36 }, deer: { c: '#b77a4a', c2: '#f3dcc0', hr: .33, bw: .3, bh: .44 } }[kind];
+  const R0 = {}, g = new THREE.Group(), F = { felt: true, d: .03 }, Z = .034, by = K.bh + .16, hy = by + K.bh * .72 + K.hr * .78, stc = '#fff3da', sto = { in: .045, dash: .05, gap: .05, w: .013 };
   const P = (sh, c, zi, x = 0, y = 0, op = {}) => piece(sh, c, { ...F, z: zi * Z, x, y, to: op.to || g, ...op });
   // tail
   const tail = new THREE.Group(); tail.position.set(K.bw * .7, by - K.bh * .5, -2 * Z); g.add(tail);
   if (kind === 'fox') { P(ell(.34, .17, .3, .05), K.c, 0, 0, 0, { to: tail, rot: .5 }); P(ell(.13, .12, .52, .06), K.c2, 1, 0, 0, { to: tail, rot: .5 }); }
   if (kind === 'beaver') P(ell(.38, .2, .36, 0), '#5a3a2a', 0, 0, 0, { to: tail, rot: .75, st: '#c9a47a', sto });
   if (kind === 'rabbit') P(circ(.11, .08, 0), '#fff', 0, 0, 0, { to: tail });
+  if (kind === 'squirrel') { P(ell(.27, .5, .2, .45), K.c, 0, 0, 0, { to: tail, rot: -.35, st: stc, sto }); P(ell(.12, .34, .22, .47), K.c2, 1, 0, 0, { to: tail, rot: -.35 }); }
+  if (kind === 'deer') P(ell(.08, .12, .05, .05), '#fff3da', 0, 0, 0, { to: tail });
+  if (kind === 'mouse') { P(rr(.045, .62, .022, .22, .12), '#d7a9bf', 0, 0, 0, { to: tail, rot: 1.05 }); P(rr(.045, .3, .022, .5, .42), '#d7a9bf', 0, 0, 0, { to: tail, rot: .2 }); }
+  if (kind === 'hedgehog') { const sp = new THREE.Group(); g.add(sp); sp.position.z = -1.5 * Z; const ring_ = (cx, cy, rx, ry, a0, a1, n, sz) => { for (let i = 0; i < n; i++) { const a = lerp(a0, a1, i / (n - 1)); P(tri(sz * .55, sz, .15), i % 2 ? '#3a2618' : '#5a3a26', 0, cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, { to: sp, rot: a - Math.PI / 2, st: '#c9a777', sto: { in: .03, dash: .03, gap: .03, w: .008 } }); } }; ring_(0, by, K.bw * 1.0, K.bh * .98, -.5, Math.PI + .5, 15, .5); ring_(0, hy, K.hr * 1.0, K.hr * .92, .15, Math.PI - .15, 11, .44); R0.spines = sp; }
+  if (kind === 'turtle') { const sh = new THREE.Group(); sh.position.set(0, by, -1.5 * Z); g.add(sh); P(ell(K.bw * 1.32, K.bh * 1.12), '#7a5a2e', 0, 0, 0, { to: sh, st: '#f1d9a8', sto }); for (const [x, y] of [[-.24, .2], [.24, .2], [-.3, -.14], [.3, -.14], [0, .36], [0, -.34]]) P(circ(.08, x * K.bw * 2.4, y * K.bh * 2), '#5d4322', .4, 0, 0, { to: sh }); R0.shell = sh; }
   // legs
   const leg = sx => { const l = new THREE.Group(); l.position.set(sx * K.bw * .5, .2, -Z); P(ell(.13, .2, 0, -.06), K.c, 0, 0, 0, { to: l }); P(ell(.16, .08, sx * .03, -.2), kind === 'owl' ? '#e8a13a' : K.c, 1, 0, 0, { to: l }); g.add(l); return l; };
   const legL = leg(-1), legR = leg(1);
   // body
   const body = new THREE.Group(); body.position.y = by; g.add(body);
   P(ell(K.bw, K.bh), K.c, 0, 0, 0, { to: body, st: stc, sto }); P(ell(K.bw * .62, K.bh * .7, 0, -K.bh * .12), K.c2, 1, 0, 0, { to: body });
+  if (kind === 'deer') for (const [x, y] of [[-.14, .2], [.12, .26], [.02, .08], [-.18, -.05]]) P(circ(.035, x, y), '#fff3da', 1.5, 0, 0, { to: body });
   if (kind === 'owl') for (let i = 0; i < 3; i++) for (let j = 0; j < 3 - i % 2; j++) P(cloud(.13, .06, 1), '#d9c7a4', 2, (j - (2 - i % 2) / 2) * .16, -.25 + i * .14, { to: body, rot: Math.PI });
   // arms
   const arm = sx => { const a = new THREE.Group(); a.position.set(sx * K.bw * .78, by + K.bh * .42, sx > 0 ? 2.2 * Z : -Z); const m = P(rr(.15, .42, .075, 0, -.17), kind === 'owl' ? '#7a5c8a' : K.c, 0, 0, 0, { to: a }); const hand = new THREE.Group(); hand.position.set(0, -.36, Z * 1.2); a.add(hand); a.rotation.z = sx * .25; g.add(a); a.userData.hand = hand; return a; };
@@ -152,7 +158,10 @@ export function animal(kind, o = {}) {
     P(ell(.055, .045, 0, -hr * .62), '#3a2622', 2, 0, 0, { to: head }); }
   else if (kind === 'owl') { P(ell(hr * 1.05, hr * .92), K.c, 0, 0, 0, { to: head, st: stc, sto }); for (const s of [-1, 1]) { P(tri(.2, .26, .1), K.c, -1, s * hr * .72, hr * .55, { to: head, rot: -s * .5 }); P(circ(hr * .44, s * hr * .42, 0), K.c2, 1, 0, 0, { to: head }); }
     P(poly([[-.06, -.08], [.06, -.08], [0, -.22]]), '#e8a13a', 2, 0, 0, { to: head }); }
-  else { const eh = kind === 'rabbit'; for (const s of [-1, 1]) { if (eh) { const e = new THREE.Group(); e.position.set(s * hr * .42, hr * .7, -Z); e.rotation.z = -s * .16; P(ell(.11, .36, 0, .3), K.c, 0, 0, 0, { to: e }); P(ell(.05, .26, 0, .3), '#f4b8b8', 1, 0, 0, { to: e }); head.add(e); (head.userData.ears = head.userData.ears || []).push(e); } else { P(circ(kind === 'bear' ? .15 : .1), K.c, -1, s * hr * .74, hr * .68, { to: head }); P(circ(kind === 'bear' ? .08 : .05), kind === 'bear' ? '#e3c39a' : '#5a3a28', 0, s * hr * .74, hr * .68, { to: head, z: -.2 * Z }); } }
+  else { const eh = kind === 'rabbit'; for (const s of [-1, 1]) { if (eh) { const e = new THREE.Group(); e.position.set(s * hr * .42, hr * .7, -Z); e.rotation.z = -s * .16; P(ell(.11, .36, 0, .3), K.c, 0, 0, 0, { to: e }); P(ell(.05, .26, 0, .3), '#f4b8b8', 1, 0, 0, { to: e }); head.add(e); (head.userData.ears = head.userData.ears || []).push(e); } else if (kind === 'squirrel') { P(tri(.18, .26, .1), K.c, -1, s * hr * .55, hr * .7, { to: head, rot: -s * .25 }); P(tri(.08, .14, .1), '#f4b8a8', 0, s * hr * .55, hr * .74, { to: head, rot: -s * .25, z: -.2 * Z }); }
+      else if (kind === 'deer') { P(ell(.2, .08, s * hr * 1.05, hr * .45), K.c, -1, 0, 0, { to: head, rot: s * .35 }); P(ell(.12, .045, s * hr * 1.05, hr * .45), '#f4c8b0', 0, 0, 0, { to: head, rot: s * .35, z: -.2 * Z }); const an = new THREE.Group(); an.position.set(s * hr * .38, hr * .78, -1.2 * Z); an.rotation.z = -s * .25; head.add(an); P(rr(.055, .42, .025, 0, .2), '#6b4a2a', 0, 0, 0, { to: an }); P(rr(.05, .22, .025, s * .09, .3), '#6b4a2a', 0, 0, 0, { to: an, rot: -s * .7 }); P(rr(.05, .18, .025, -s * .07, .38), '#6b4a2a', 0, 0, 0, { to: an, rot: s * .6 }); }
+      else if (kind === 'frog') { P(circ(.15, s * hr * .52, hr * .72), K.c, -1, 0, 0, { to: head, st: '#fff3da', sto }); P(circ(.09, s * hr * .52, hr * .76), '#fffbe8', 0, 0, 0, { to: head, z: -.2 * Z }); P(circ(.045, s * hr * .52, hr * .76), '#2b1d1c', 1, 0, 0, { to: head, z: -.2 * Z }); }
+      else if (kind !== 'turtle') { const er = kind === 'bear' ? .15 : kind === 'mouse' ? .23 : .1, ei = kind === 'bear' ? .08 : kind === 'mouse' ? .14 : .05; P(circ(er), K.c, -1, s * hr * (kind === 'mouse' ? .8 : .74), hr * (kind === 'mouse' ? .62 : .68), { to: head }); P(circ(ei), kind === 'bear' ? '#e3c39a' : kind === 'mouse' ? '#f4b8c8' : '#5a3a28', 0, s * hr * (kind === 'mouse' ? .8 : .74), hr * (kind === 'mouse' ? .62 : .68), { to: head, z: -.2 * Z }); } }
     P(ell(hr * 1.04, hr * .92), K.c, 0, 0, 0, { to: head, st: stc, sto }); P(ell(hr * .46, hr * .34, 0, -hr * .3), K.c2, 1, 0, 0, { to: head }); P(ell(.06, .045, 0, -hr * .16), kind === 'rabbit' ? '#e88a8a' : '#3a2622', 2, 0, 0, { to: head });
     if (kind === 'beaver') P(rr(.15, .14, .02, 0, -hr * .56), '#fff', 2, 0, 0, { to: head }); }
   // eyes + cheeks
@@ -163,7 +172,7 @@ export function animal(kind, o = {}) {
   es.visible = false;
   if (kind === 'owl') { for (const s of [-1, 1]) P(ring(.15, .125), '#f0d27a', 3, s * ex, ey, { to: head }); P(rr(.2, .025, .01, 0, ey), '#f0d27a', 3, 0, 0, { to: head });
     P(poly([[-K.bw * 1.05, by - .05], [K.bw * 1.05, by - .05], [K.bw * .7, by + K.bh * .78], [-K.bw * .7, by + K.bh * .78]]), '#b84a62', 2.1, 0, 0, { st: '#ffd9c7', sto }); }
-  const R = { g, kind, head, body, armL, armR, legL, legR, tail, eo, es, handR: armR.userData.hand, handL: armL.userData.hand, hy, by, hr, Z, P };
+  const R = { ...R0, g, kind, head, body, armL, armR, legL, legR, tail, eo, es, handR: armR.userData.hand, handL: armL.userData.hand, hy, by, hr, Z, P };
   R.smile = v => { eo.visible = !v; es.visible = !!v; };
   // pose: bob/walk helpers
   R.idle = (t, ph = 0) => { head.rotation.z = Math.sin(t * 1.3 + ph) * .05; body.scale.y = 1 + Math.sin(t * 2.2 + ph) * .015; tail.rotation.z = Math.sin(t * 2 + ph) * .18; if (head.userData.ears) head.userData.ears.forEach((e, i) => e.rotation.z = (i ? -1 : 1) * (.16 + Math.sin(t * 1.7 + ph + i) * .05)); };

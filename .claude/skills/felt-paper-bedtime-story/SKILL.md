@@ -40,7 +40,7 @@ example clip "จดหมายฉบับสุดท้ายของถั
 - VO: make it yourself, free, with Edge TTS (no key, no ElevenLabs): save the script as `script.txt` and run
   `python3 tools/voice.py script.txt vo.mp3` (female `th-TH-PremwadeeNeural`, `--rate=-12%` for a slow bedtime pace,
   0.6 s gap between lines; options `--voice= --rate= --pitch= --gap=`). It skips the `[ผู้เล่า: ...]` tag line and
-  prints each line's start-end. Edge often drops a request: the script retries up to 30 times on the same voice so
+  prints each line's start-end. Edge often drops a request: the script retries up to 60 times on the same voice (finished lines are cached in `<out>_lines/`, so a rerun resumes) so
   every line keeps one voice (`--backup=<voice>` allows a second voice); `th-TH-NiwatNeural` (male) is the most reliable if the female voice keeps failing.
   If the user sends their own vo.mp3 instead, use that.
 - You give back the two mp4 files (and the script). Make the characters, sets and props yourself in code; do not hand
@@ -60,15 +60,16 @@ example clip "จดหมายฉบับสุดท้ายของถั
   `(u, t, d, lt) => ({ c:[camX,camY,camZ,lookX,lookY], m:M({...}) })`, then
   `run({ sets, chars, shots, reset, anim })`. `u` is 0..1 inside the shot, `lt` seconds inside it.
 - `src/timing.json` : made by `tools/timing.py` (line times, words, gold flags, `end`, `step`).
-- `tools/` : `voice.py` (Edge TTS VO), `silences.sh`, `timing.py`, `render_all.sh`, `audio.py`, `finish.sh`, `sheet.sh`.
+- `tools/` : `voice.py` (Edge TTS VO), `autotime.py` (timing.json from the VO), `silences.sh`, `timing.py`, `render_all.sh`, `audio.py`, `finish.sh`, `sheet.sh`.
 - `studio/index.html` : the studio web page (player + save buttons with/without music + zip).
 - `style-ref/` : six frames of the user's own finished clip. `example/fox-postman/` : script, timing, episode copy.
 
 ## Workflow
 1. Read `SETUP.md` once on a new machine. Copy the skill folder to a work folder, write `script.txt` and make
    `vo.mp3` with `python3 tools/voice.py` (or use the user's own vo.mp3).
-2. `bash tools/silences.sh vo.mp3`, then fill `P`, `GOLD`, `END` in `tools/timing.py` (one entry per script line,
-   one phrase per stretch of speech, words split with `|`) and run `python3 tools/timing.py`.
+2. `python3 tools/autotime.py script.txt vo.mp3 --gold=<names>` writes `src/timing.json` straight from the VO (needs
+   `pip install pythainlp`) and prints every word's time for timing actions and sound cues. Hand timing with
+   `tools/silences.sh` + `tools/timing.py` still works for a VO not made by voice.py.
 3. Rewrite `src/episode.js` for the story: 3-4 sets reused with different light and weather, the puppets, one shot
    per line. Time actions to the words (for example each friend arrives on the phrase that names them).
 4. Check stills before any full render: `cd src && node render.js stills ../out/s 2 7 12.5 ...` (one time per shot,
