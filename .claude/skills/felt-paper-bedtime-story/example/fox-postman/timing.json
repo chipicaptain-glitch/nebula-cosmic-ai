@@ -1,0 +1,749 @@
+{
+"end": 61.0,
+"step": 0.1,
+"lines": [
+{
+"t0": 0.0,
+"t1": 4.6,
+"words": [
+{
+"w": "บน",
+"t": 0.0,
+"sp": false,
+"gold": false
+},
+{
+"w": "ยอดเขา",
+"t": 0.279,
+"sp": false,
+"gold": false
+},
+{
+"w": "ที่",
+"t": 1.116,
+"sp": false,
+"gold": false
+},
+{
+"w": "หิมะ",
+"t": 1.255,
+"sp": false,
+"gold": false
+},
+{
+"w": "ตก",
+"t": 1.673,
+"sp": false,
+"gold": false
+},
+{
+"w": "ทุกคืน",
+"t": 1.952,
+"sp": false,
+"gold": false
+},
+{
+"w": "มี",
+"t": 2.88,
+"sp": true,
+"gold": false
+},
+{
+"w": "หมู่บ้าน",
+"t": 2.995,
+"sp": false,
+"gold": false
+},
+{
+"w": "เล็กๆ",
+"t": 3.568,
+"sp": false,
+"gold": false
+},
+{
+"w": "ซ่อนอยู่",
+"t": 4.027,
+"sp": true,
+"gold": false
+}
+]
+},
+{
+"t0": 5.28,
+"t1": 9.35,
+"words": [
+{
+"w": "และ",
+"t": 5.28,
+"sp": false,
+"gold": false
+},
+{
+"w": "มี",
+"t": 5.578,
+"sp": false,
+"gold": false
+},
+{
+"w": "จิ้งจอก",
+"t": 5.677,
+"sp": false,
+"gold": false
+},
+{
+"w": "น้อย",
+"t": 6.173,
+"sp": false,
+"gold": false
+},
+{
+"w": "ชื่อ",
+"t": 6.471,
+"sp": false,
+"gold": false
+},
+{
+"w": "ถั่วแดง",
+"t": 6.67,
+"sp": true,
+"gold": true
+},
+{
+"w": "เป็น",
+"t": 7.166,
+"sp": true,
+"gold": false
+},
+{
+"w": "บุรุษ",
+"t": 7.464,
+"sp": false,
+"gold": false
+},
+{
+"w": "ไปรษณีย์",
+"t": 7.762,
+"sp": false,
+"gold": false
+},
+{
+"w": "ประจำ",
+"t": 8.357,
+"sp": false,
+"gold": false
+},
+{
+"w": "หมู่บ้าน",
+"t": 8.854,
+"sp": false,
+"gold": false
+}
+]
+},
+{
+"t0": 10.34,
+"t1": 14.83,
+"words": [
+{
+"w": "ทุกเย็น",
+"t": 10.34,
+"sp": false,
+"gold": false
+},
+{
+"w": "เขา",
+"t": 11.21,
+"sp": true,
+"gold": false
+},
+{
+"w": "จะ",
+"t": 11.52,
+"sp": false,
+"gold": false
+},
+{
+"w": "ปั่น",
+"t": 11.727,
+"sp": false,
+"gold": false
+},
+{
+"w": "จักรยาน",
+"t": 11.934,
+"sp": false,
+"gold": false
+},
+{
+"w": "คันจิ๋ว",
+"t": 12.555,
+"sp": false,
+"gold": false
+},
+{
+"w": "ส่ง",
+"t": 12.968,
+"sp": true,
+"gold": false
+},
+{
+"w": "จดหมาย",
+"t": 13.175,
+"sp": false,
+"gold": false
+},
+{
+"w": "ให้",
+"t": 13.796,
+"sp": false,
+"gold": false
+},
+{
+"w": "ครบ",
+"t": 14.003,
+"sp": false,
+"gold": false
+},
+{
+"w": "ทุกบ้าน",
+"t": 14.313,
+"sp": false,
+"gold": false
+}
+]
+},
+{
+"t0": 15.86,
+"t1": 20.26,
+"words": [
+{
+"w": "แต่",
+"t": 15.86,
+"sp": false,
+"gold": false
+},
+{
+"w": "คืนหนึ่ง",
+"t": 16.083,
+"sp": false,
+"gold": false
+},
+{
+"w": "พายุ",
+"t": 16.93,
+"sp": true,
+"gold": false
+},
+{
+"w": "หิมะ",
+"t": 17.374,
+"sp": false,
+"gold": false
+},
+{
+"w": "พัดมา",
+"t": 17.818,
+"sp": false,
+"gold": false
+},
+{
+"w": "สะพานไม้",
+"t": 18.68,
+"sp": true,
+"gold": false
+},
+{
+"w": "ก็",
+"t": 19.531,
+"sp": false,
+"gold": false
+},
+{
+"w": "ขาดลง",
+"t": 19.652,
+"sp": false,
+"gold": false
+}
+]
+},
+{
+"t0": 21.12,
+"t1": 25.46,
+"words": [
+{
+"w": "ใน",
+"t": 21.12,
+"sp": false,
+"gold": false
+},
+{
+"w": "กระเป๋า",
+"t": 21.271,
+"sp": false,
+"gold": false
+},
+{
+"w": "ยัง",
+"t": 21.726,
+"sp": false,
+"gold": false
+},
+{
+"w": "เหลือ",
+"t": 21.877,
+"sp": false,
+"gold": false
+},
+{
+"w": "จดหมาย",
+"t": 22.18,
+"sp": false,
+"gold": false
+},
+{
+"w": "อีก",
+"t": 22.634,
+"sp": false,
+"gold": false
+},
+{
+"w": "หนึ่งฉบับ",
+"t": 22.786,
+"sp": false,
+"gold": false
+},
+{
+"w": "ถึง",
+"t": 23.57,
+"sp": true,
+"gold": false
+},
+{
+"w": "คุณยาย",
+"t": 23.769,
+"sp": false,
+"gold": false
+},
+{
+"w": "นกฮูก",
+"t": 24.266,
+"sp": false,
+"gold": false
+},
+{
+"w": "บน",
+"t": 24.664,
+"sp": false,
+"gold": false
+},
+{
+"w": "ยอดเขา",
+"t": 24.863,
+"sp": false,
+"gold": false
+}
+]
+},
+{
+"t0": 26.34,
+"t1": 29.56,
+"words": [
+{
+"w": "ถั่วแดง",
+"t": 26.34,
+"sp": false,
+"gold": true
+},
+{
+"w": "ตัวเล็ก",
+"t": 26.8,
+"sp": false,
+"gold": false
+},
+{
+"w": "เกินกว่า",
+"t": 27.26,
+"sp": false,
+"gold": false
+},
+{
+"w": "จะ",
+"t": 27.812,
+"sp": false,
+"gold": false
+},
+{
+"w": "ข้ามเหว",
+"t": 27.996,
+"sp": false,
+"gold": false
+},
+{
+"w": "ไปได้",
+"t": 28.548,
+"sp": false,
+"gold": false
+},
+{
+"w": "ตามลำพัง",
+"t": 28.916,
+"sp": false,
+"gold": false
+}
+]
+},
+{
+"t0": 30.27,
+"t1": 35.75,
+"words": [
+{
+"w": "แล้ว",
+"t": 30.27,
+"sp": false,
+"gold": false
+},
+{
+"w": "เพื่อนๆ",
+"t": 30.592,
+"sp": false,
+"gold": false
+},
+{
+"w": "ก็มา",
+"t": 31.128,
+"sp": false,
+"gold": false
+},
+{
+"w": "กระต่าย",
+"t": 31.86,
+"sp": true,
+"gold": false
+},
+{
+"w": "เอา",
+"t": 32.312,
+"sp": false,
+"gold": false
+},
+{
+"w": "เชือก",
+"t": 32.538,
+"sp": false,
+"gold": false
+},
+{
+"w": "บีเวอร์",
+"t": 33.09,
+"sp": true,
+"gold": false
+},
+{
+"w": "เอา",
+"t": 33.6,
+"sp": false,
+"gold": false
+},
+{
+"w": "ไม้",
+"t": 33.906,
+"sp": false,
+"gold": false
+},
+{
+"w": "หมีน้อย",
+"t": 34.38,
+"sp": true,
+"gold": false
+},
+{
+"w": "เอา",
+"t": 34.907,
+"sp": false,
+"gold": false
+},
+{
+"w": "โคมไฟ",
+"t": 35.223,
+"sp": false,
+"gold": false
+}
+]
+},
+{
+"t0": 36.42,
+"t1": 40.0,
+"words": [
+{
+"w": "ทุกคน",
+"t": 36.42,
+"sp": false,
+"gold": false
+},
+{
+"w": "ช่วยกัน",
+"t": 36.838,
+"sp": false,
+"gold": false
+},
+{
+"w": "ต่อ",
+"t": 37.359,
+"sp": false,
+"gold": false
+},
+{
+"w": "สะพาน",
+"t": 37.568,
+"sp": false,
+"gold": false
+},
+{
+"w": "ทีละแผ่น",
+"t": 38.36,
+"sp": true,
+"gold": false
+},
+{
+"w": "ทีละแผ่น",
+"t": 39.18,
+"sp": true,
+"gold": false
+}
+]
+},
+{
+"t0": 40.61,
+"t1": 43.3,
+"words": [
+{
+"w": "จน",
+"t": 40.61,
+"sp": false,
+"gold": false
+},
+{
+"w": "จดหมาย",
+"t": 40.809,
+"sp": false,
+"gold": false
+},
+{
+"w": "ฉบับ",
+"t": 41.407,
+"sp": false,
+"gold": false
+},
+{
+"w": "สุดท้าย",
+"t": 41.706,
+"sp": false,
+"gold": false
+},
+{
+"w": "ไป",
+"t": 42.204,
+"sp": true,
+"gold": false
+},
+{
+"w": "ถึง",
+"t": 42.403,
+"sp": false,
+"gold": false
+},
+{
+"w": "มือ",
+"t": 42.603,
+"sp": false,
+"gold": false
+},
+{
+"w": "คุณยาย",
+"t": 42.802,
+"sp": false,
+"gold": false
+}
+]
+},
+{
+"t0": 44.03,
+"t1": 47.14,
+"words": [
+{
+"w": "คุณยาย",
+"t": 44.03,
+"sp": false,
+"gold": false
+},
+{
+"w": "เปิดอ่าน",
+"t": 44.489,
+"sp": false,
+"gold": false
+},
+{
+"w": "แล้ว",
+"t": 45.041,
+"sp": false,
+"gold": false
+},
+{
+"w": "ยิ้ม",
+"t": 45.316,
+"sp": false,
+"gold": false
+},
+{
+"w": "ใน",
+"t": 45.93,
+"sp": true,
+"gold": false
+},
+{
+"w": "นั้น",
+"t": 46.132,
+"sp": false,
+"gold": false
+},
+{
+"w": "เขียน",
+"t": 46.333,
+"sp": false,
+"gold": false
+},
+{
+"w": "ไว้ว่า",
+"t": 46.737,
+"sp": false,
+"gold": false
+}
+]
+},
+{
+"t0": 47.87,
+"t1": 51.53,
+"words": [
+{
+"w": "“ขอบคุณ",
+"t": 47.87,
+"sp": false,
+"gold": false
+},
+{
+"w": "นะ",
+"t": 48.441,
+"sp": false,
+"gold": false
+},
+{
+"w": "ถั่วแดง",
+"t": 48.669,
+"sp": false,
+"gold": true
+},
+{
+"w": "ที่",
+"t": 49.5,
+"sp": true,
+"gold": false
+},
+{
+"w": "ไม่เคย",
+"t": 49.607,
+"sp": false,
+"gold": false
+},
+{
+"w": "ลืม",
+"t": 50.141,
+"sp": false,
+"gold": false
+},
+{
+"w": "บ้าน",
+"t": 50.355,
+"sp": false,
+"gold": false
+},
+{
+"w": "หลัง",
+"t": 50.675,
+"sp": false,
+"gold": false
+},
+{
+"w": "สุดท้าย”",
+"t": 50.996,
+"sp": false,
+"gold": false
+}
+],
+"ph": [
+0.07,
+0.42,
+0.62
+]
+},
+{
+"t0": 52.43,
+"t1": 56.67,
+"words": [
+{
+"w": "คืนนั้น",
+"t": 52.43,
+"sp": false,
+"gold": false
+},
+{
+"w": "ทั้ง",
+"t": 53.023,
+"sp": true,
+"gold": false
+},
+{
+"w": "หมู่บ้าน",
+"t": 53.319,
+"sp": false,
+"gold": false
+},
+{
+"w": "หลับ",
+"t": 54.061,
+"sp": false,
+"gold": false
+},
+{
+"w": "ฝันดี",
+"t": 54.505,
+"sp": false,
+"gold": false
+},
+{
+"w": "ใต้",
+"t": 55.21,
+"sp": true,
+"gold": false
+},
+{
+"w": "แสงโคม",
+"t": 55.405,
+"sp": false,
+"gold": false
+},
+{
+"w": "ดวง",
+"t": 55.989,
+"sp": false,
+"gold": false
+},
+{
+"w": "เล็กๆ",
+"t": 56.281,
+"sp": false,
+"gold": false
+}
+]
+}
+]
+}
