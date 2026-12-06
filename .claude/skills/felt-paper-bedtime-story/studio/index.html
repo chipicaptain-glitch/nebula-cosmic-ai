@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>นิทานก่อนนอน Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tender, calm, bedtime; quick to use on a phone: newest story first, big Save buttons
+   IDEA: a felt storybook hung under a paper night sky, each clip a stitched felt card
+   PICTURE: the newest story's 16:9 player in a stitched felt frame, paper stars hanging above
+   COLOUR and TYPE: deep navy #141c4f night in both themes, felt cream #f6ead2, lantern orange #f2a94a; Mali + Sarabun
+   LAYOUT: hanging stars + title, newest clip (player, then two Save buttons), shelf of older stories; one column under 700px */
+:root{color-scheme:dark;--bg:#141c4f;--bg2:#0e1440;--card:#222c6b;--ink:#fbf4e4;--cream:#f6ead2;--acc:#f2a94a;--mut:rgba(251,244,228,.75)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 80% at 70% 0%,#24307a 0%,var(--bg) 45%,var(--bg2) 100%) fixed;color:var(--ink);font:16px/1.6 Sarabun,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.band{padding:0 max(5vw,16px) clamp(28px,4vw,56px);max-width:1240px;margin:0 auto}
+.sky{position:relative;height:clamp(70px,10vw,110px);pointer-events:none}
+.sky svg{position:absolute;inset:0;width:100%;height:100%}
+@media(prefers-reduced-motion:no-preference){.sky .sw{animation:sway 5s ease-in-out infinite alternate;transform-origin:top center;transform-box:fill-box}}
+@keyframes sway{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+h1{font:700 clamp(32px,6vw,50px)/1.05 Mali,Sarabun,system-ui,sans-serif;margin:0 0 6px;text-wrap:balance}
+.sub{margin:0 0 20px;color:var(--mut);max-width:40em}
+h2{font:700 26px/1.1 Mali,Sarabun,system-ui,sans-serif;margin:40px 0 14px}
+.felt{background:var(--card);border-radius:22px;padding:12px;position:relative;box-shadow:0 12px 0 rgba(0,0,0,.28)}
+.felt::after{content:"";position:absolute;inset:6px;border:2px dashed rgba(246,234,210,.45);border-radius:17px;pointer-events:none}
+video{display:block;width:100%;aspect-ratio:16/9;border-radius:12px;background:#000;position:relative;z-index:1}
+.hero{display:grid;gap:clamp(16px,3vw,28px);grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);align-items:center}
+.meta h3{font:700 clamp(26px,4vw,36px)/1.15 Mali,Sarabun,system-ui,sans-serif;margin:0 0 8px;text-wrap:balance}
+.meta p{margin:0 0 14px;color:var(--mut)}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px;padding:0;list-style:none}
+.tags li{background:var(--card);border:1px dashed rgba(246,234,210,.4);border-radius:999px;padding:3px 12px;font-weight:600;font-size:14px;white-space:nowrap}
+.btns{display:grid;gap:10px}
+button{font-family:inherit}
+button.save{font:700 17px/1.2 Sarabun,system-ui,sans-serif;border:0;border-radius:14px;padding:12px 18px;min-height:52px;cursor:pointer;display:flex;gap:10px;align-items:center;justify-content:center;width:100%}
+button.save.m{background:var(--acc);color:#2b1600;box-shadow:0 5px 0 #b8741f}
+button.save.n{background:var(--cream);color:#1b2260;box-shadow:0 5px 0 #b9ab8f}
+button.save:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button[disabled]{opacity:.6;cursor:default}
+.status{font-size:14px;color:var(--mut);min-height:1.4em}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
+.box{display:grid;gap:10px;align-content:start}
+.box b{font:700 18px/1.3 Mali,Sarabun,system-ui,sans-serif;position:relative;z-index:1}
+.box small{color:var(--mut);font-size:14px;position:relative;z-index:1}
+.box .btns{grid-template-columns:1fr 1fr;position:relative;z-index:1}
+.box button.save{font-size:14px;min-height:44px;padding:8px 10px}
+.box .status{position:relative;z-index:1}
+.empty{padding:26px;color:var(--mut)}
+.all{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:0 0 24px}
+.days{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.days button{font:700 15px/1 Sarabun,system-ui,sans-serif;background:var(--card);color:var(--ink);border:1px dashed rgba(246,234,210,.4);border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer}
+.days button[aria-pressed=true]{background:var(--acc);color:#2b1600;border-color:transparent}
+.days small{font-weight:600;opacity:.75;margin-left:4px}
+select{font:600 16px Sarabun,system-ui,sans-serif;background:var(--card);color:var(--ink);border:1px dashed rgba(246,234,210,.4);border-radius:12px;padding:10px 12px;min-height:46px}
+button.zip{font:700 16px/1 Sarabun,system-ui,sans-serif;background:transparent;color:var(--ink);border:2px solid var(--cream);border-radius:14px;padding:12px 18px;min-height:48px;cursor:pointer}
+.note{font-size:14px;color:var(--mut);margin-top:32px;max-width:42em}
+@media(max-width:700px){.hero{grid-template-columns:minmax(0,1fr)}.all>*{width:100%}}
+@media(max-width:380px){.box .btns{grid-template-columns:1fr}}
+</style></head><body>
+<div class="sky" aria-hidden="true"><svg viewBox="0 0 1200 110" preserveAspectRatio="xMidYMin slice">
+<defs><path id="st" d="M0-14 4-4 14-4 6 2 9 13 0 6-9 13-6 2-14-4-4-4Z"/></defs>
+<g stroke="rgba(246,234,210,.35)" stroke-width="1.2">
+<line x1="140" y1="0" x2="140" y2="52"/><line x1="380" y1="0" x2="380" y2="30"/><line x1="610" y1="0" x2="610" y2="70"/><line x1="860" y1="0" x2="860" y2="40"/><line x1="1060" y1="0" x2="1060" y2="62"/></g>
+<g class="sw"><use href="#st" x="140" y="62" fill="#f2a94a"/></g><g class="sw"><use href="#st" x="380" y="40" fill="#f6ead2" transform="scale(1)"/></g>
+<g class="sw"><use href="#st" x="610" y="80" fill="#f2a94a"/></g><g class="sw"><use href="#st" x="860" y="50" fill="#f6ead2"/></g><g class="sw"><use href="#st" x="1060" y="72" fill="#f2a94a"/></g>
+<circle cx="1150" cy="40" r="22" fill="#f6ead2" opacity=".9"/></svg></div>
+<main class="band">
+<h1>นิทานก่อนนอน Studio</h1>
+<p class="sub">คลิปนิทานกระดาษแปะสักหลาด เรื่องใหม่สุดอยู่ด้านบน กดบันทึกได้ทั้งแบบมีเพลงและไม่มีเพลง หรือโหลดทั้งหมดเป็น .zip</p>
+<nav class="days" id="days" aria-label="เลือกวัน"></nav>
+<div class="all" id="allRow" hidden>
+<label><span class="sr" hidden>แบบไฟล์ใน zip</span><select id="zipKind" aria-label="แบบไฟล์ใน zip"><option value="music">แบบมีเพลง</option><option value="nomusic">แบบไม่มีเพลง</option><option value="both">ทั้งสองแบบ</option></select></label>
+<button class="zip" id="zipAll">⬇ โหลดทุกเรื่อง (.zip)</button><div class="status" id="zipSt" aria-live="polite"></div></div>
+<section id="latest"><div class="felt empty">กำลังโหลดนิทาน…</div></section>
+<h2 id="moreTitle" hidden>เรื่องก่อนหน้า</h2>
+<section class="shelf" id="shelf"></section>
+<p class="note">ใน iPhone เมื่อกดบันทึก จะมีหน้าแชร์ขึ้นมา ให้เลือก “บันทึกวิดีโอ” คลิปจะไปอยู่ในแอปรูปภาพ ถ้าดูแล้วไม่มีเสียง แตะไอคอนลำโพงในตัวเล่น และปิดโหมดเงียบของเครื่อง</p>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safe=f=>/^[\w.-]+\.(mp4|jpg)$/.test(f||'')?f:'';
+const fname=(c,k)=>`${String(c.title||c.id).replace(/[\\/:*?"<>|]/g,'_')} ${k==='music'?'มีเพลง':'ไม่มีเพลง'}.mp4`;
+let dl=null,clips=[],day='';
+const dparse=d=>{const [y,m,dd]=String(d).split('-').map(Number);return new Date(y,m-1,dd)};
+const dayName=d=>{try{return dparse(d).toLocaleDateString('th-TH',{day:'numeric',month:'short'})}catch{return esc(d)}};
+const fmtDate=d=>{try{return dparse(d).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'})}catch{return esc(d)}};
+const shown=()=>day?clips.filter(c=>c.date===day):clips;
+const btns=c=>{const m=safe(c.music),n=safe(c.nomusic);return `<div class="btns">${m?`<button class="save m" data-f="${m}" data-n="${esc(fname(c,'music'))}">⬇ มีเพลง</button>`:''}${n?`<button class="save n" data-f="${n}" data-n="${esc(fname(c,'nomusic'))}">⬇ ไม่มีเพลง</button>`:''}</div><div class="status" aria-live="polite"></div>`};
+function card(c,big){
+  const v=safe(c.music)||safe(c.nomusic),p=safe(c.poster);
+  const vid=`<video src="${v}" ${p?`poster="${p}"`:''} controls playsinline preload="${big?'metadata':'none'}"></video>`;
+  if(big) return `<div class="hero"><div class="felt">${vid}</div><div class="meta"><h3>${esc(c.title)}</h3><p>${esc(c.logline)}</p>
+  <ul class="tags"><li>${fmtDate(c.date)}</li><li>${esc(c.length)}</li>${c.voice?`<li>${esc(c.voice)}</li>`:''}</ul>${btns(c)}</div></div>`;
+  return `<div class="felt box">${vid}<b>${esc(c.title)}</b><small>${fmtDate(c.date)} · ${esc(c.length)}</small>${btns(c)}</div>`;
+}
+const errMsg=(e,zip)=>{const c=e&&e.code;return c==='declined'?'ยกเลิกการบันทึก':c==='rate_limited'?'รอสักครู่แล้วกดอีกครั้ง':c==='too_large'?'ไฟล์ใหญ่เกินสำหรับแอปนี้ ลองเปิดในเบราว์เซอร์บนคอม หรือกดบันทึกทีละคลิป':c==='host_unavailable'?'แอปนี้บันทึกไฟล์ไม่ได้ ลองเปิดหน้านี้ในเบราว์เซอร์':zip?'รวมไฟล์ไม่สำเร็จ ลองอีกครั้ง':'บันทึกไม่สำเร็จ ลองอีกครั้ง'};
+async function save(btn){
+  const st=btn.closest('.btns').nextElementSibling;
+  if(!dl){st.textContent='ปุ่มบันทึกใช้ไม่ได้ในหน้าจอนี้ ลองเปิดหน้านี้ใน claude.ai';return}
+  btn.disabled=true;st.textContent='กำลังเตรียมไฟล์…';
+  try{const r=await fetch(btn.dataset.f);if(!r.ok)throw new Error('fetch');const blob=await r.blob();
+    st.textContent='เลือกบันทึกในหน้าต่างที่ขึ้นมา';await dl.save({filename:btn.dataset.n,data:blob});st.textContent='บันทึกแล้ว ✓';
+  }catch(e){st.textContent=errMsg(e)}finally{btn.disabled=false}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button.save');if(b)save(b)});
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+const now=new Date(),DOSD=((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate();
+async function zipAll(){
+  const btn=$('#zipAll'),st=$('#zipSt'),kind=$('#zipKind').value;
+  if(!dl){st.textContent='ปุ่มบันทึกใช้ไม่ได้ในหน้าจอนี้ ลองเปิดหน้านี้ใน claude.ai';return}
+  const items=[];for(const c of shown())for(const k of kind==='both'?['music','nomusic']:[kind])if(safe(c[k]))items.push([safe(c[k]),fname(c,k)]);
+  if(!items.length){st.textContent='ไม่มีไฟล์แบบนี้';return}
+  btn.disabled=true;
+  try{const enc=new TextEncoder(),parts=[],cen=[],used=new Set();let off=0;
+    for(let i=0;i<items.length;i++){
+      let [f,n]=items[i];st.textContent=`กำลังรวมไฟล์ ${i+1}/${items.length}…`;
+      const r=await fetch(f);if(!r.ok)throw new Error('fetch');const blob=await r.blob();const crc=crc32(new Uint8Array(await blob.arrayBuffer()));
+      while(used.has(n))n=n.replace(/\.mp4$/i,'_.mp4');used.add(n);const nb=enc.encode(n),sz=blob.size;
+      const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(12,DOSD,true);h.setUint32(14,crc,true);h.setUint32(18,sz,true);h.setUint32(22,sz,true);h.setUint16(26,nb.length,true);
+      parts.push(h.buffer,nb,blob);
+      const d=new DataView(new ArrayBuffer(46));d.setUint32(0,0x02014b50,true);d.setUint16(4,20,true);d.setUint16(6,20,true);d.setUint16(8,0x0800,true);d.setUint16(14,DOSD,true);d.setUint32(16,crc,true);d.setUint32(20,sz,true);d.setUint32(24,sz,true);d.setUint16(28,nb.length,true);d.setUint32(42,off,true);
+      cen.push(d.buffer,nb);off+=30+nb.length+sz;
+    }
+    const cs=cen.reduce((a,b)=>a+b.byteLength,0),e=new DataView(new ArrayBuffer(22));
+    e.setUint32(0,0x06054b50,true);e.setUint16(8,items.length,true);e.setUint16(10,items.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+    const zip=new Blob([...parts,...cen,e.buffer],{type:'application/zip'});
+    st.textContent=`พร้อมแล้ว ${items.length} ไฟล์ (${Math.round(zip.size/1048576)} MB) เลือกบันทึกในหน้าต่างที่ขึ้นมา`;
+    await dl.save({filename:`นิทานก่อนนอน ${day||'ทั้งหมด'} (${items.length} ไฟล์).zip`,data:zip});st.textContent='บันทึกแล้ว ✓';
+  }catch(err){st.textContent=errMsg(err,true)}finally{btn.disabled=false}
+}
+$('#zipAll').addEventListener('click',zipAll);
+function render(){
+  const dates=[...new Set(clips.map(c=>c.date))].sort().reverse();
+  const b=(v,t,n)=>`<button type="button" data-day="${esc(v)}" aria-pressed="${v===day}">${t}<small>${n}</small></button>`;
+  $('#days').innerHTML=dates.length>1?b('','ทั้งหมด',clips.length)+dates.map(d=>b(d,'วันที่ '+esc(dayName(d)),clips.filter(c=>c.date===d).length)).join(''):'';
+  const list=shown();
+  $('#zipAll').textContent=day?`⬇ โหลดทุกเรื่องวันที่ ${dayName(day)} (.zip)`:'⬇ โหลดทุกเรื่อง (.zip)';$('#zipSt').textContent='';
+  $('#latest').innerHTML=list.length?card(list[0],true):'<div class="felt empty">ไม่มีนิทานในวันนี้</div>';
+  $('#moreTitle').hidden=list.length<2;$('#moreTitle').textContent=day?'เรื่องอื่นของวันนี้':'เรื่องก่อนหน้า';
+  $('#shelf').innerHTML=list.slice(1).map(c=>card(c,false)).join('');
+}
+$('#days').addEventListener('click',e=>{const x=e.target.closest('button[data-day]');if(!x)return;day=x.dataset.day;render();const f=$(`#days button[data-day="${day}"]`);if(f)f.focus()});
+fetch('clips.json').then(r=>r.json()).then(list=>{
+  list=(Array.isArray(list)?list:[]).sort((a,b)=>String(b.date+b.time).localeCompare(String(a.date+a.time)));
+  if(!list.length){$('#latest').innerHTML='<div class="felt empty">ยังไม่มีนิทาน</div>';return}
+  clips=list;render();
+}).catch(()=>{$('#latest').innerHTML='<div class="felt empty">โหลดรายการนิทานไม่ได้</div>'});
+if(window.claude&&claude.use)claude.use('downloads').then(d=>{dl=d;if(d)$('#allRow').hidden=false}).catch(()=>{});
+}
+</script>
+</body></html>
