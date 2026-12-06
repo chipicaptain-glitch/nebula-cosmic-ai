@@ -86,6 +86,9 @@ example clip "จดหมายฉบับสุดท้ายของถั
    list_files, read the current `clips.json` (read_file), append
    `{"id","title","logline","date":"YYYY-MM-DD","time":"HH:MM","length":"m:ss","voice","poster":"<id>.jpg","music":"<id>-music.mp4","nomusic":"<id>-nomusic.mp4"}`
    and publish_files in patch mode with only clips.json, the poster and the two mp4 files (copied to ASCII names).
+   An artifact holds at most 256 MiB and one publish_files call about 64 MiB, so the studio gets 720p copies
+   (`ffmpeg -i final/.. -vf scale=1280:-2 -c:v libx264 -crf 27 -c:a aac -b:a 128k -movflags +faststart <id>-music.mp4`,
+   about 7 MB each, ~17 stories per page); the full 1080p files stay in final/.
    If the artifact is gone, publish `studio/index.html` + clips.json as a new artifact titled "นิทานก่อนนอน Studio"
    (icon video), then declare_capabilities `{"downloads":{}}`. Give the user the page link.
 
