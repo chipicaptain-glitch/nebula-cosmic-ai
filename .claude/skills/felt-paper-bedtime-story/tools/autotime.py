@@ -26,6 +26,8 @@ def speech(gaps):  # speech spans between silences
 big = [s for s in speech(sil(.45)) if s[1] - s[0] > .3]
 if len(big) != len(lines):  # fall back to a finer threshold, then merge to the line count
     big = [s for s in speech(sil(.35)) if s[1] - s[0] > .3]
+while len(big) > len(lines):  # merge across the smallest gap (a pause inside a line)
+    k = min(range(len(big) - 1), key=lambda i: big[i + 1][0] - big[i][1]); big[k:k + 2] = [(big[k][0], big[k + 1][1])]
 if len(big) != len(lines): raise SystemExit(f'found {len(big)} speech spans for {len(lines)} lines: check the VO (gaps between lines must be clear)')
 fine = speech(sil(.12, -32))
 def tok(c):
