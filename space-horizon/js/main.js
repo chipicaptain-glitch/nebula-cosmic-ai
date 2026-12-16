@@ -1,6 +1,7 @@
 // Space Horizon — game shell: hangar, flight scene, HUD, map, missions.
 import * as THREE from 'three';
 import * as P from './physics.js';
+import { PROGRAMS, createAP, apStep, guide } from './autopilot.js';
 import { vesselModel, partModel, setLegs, setWings, MAT } from './parts3d.js';
 
 const $ = id => document.getElementById(id);
@@ -108,10 +109,10 @@ function renderStats() {
   if (design.stack.length) { const v = P.createVessel(design.stack); html += `<div class="row"><span>มวลรวม</span><b>${(P.mass(v) / 1000).toFixed(2)} ตัน</b></div><div class="row"><span>ความสูง</span><b>${v.lay.height.toFixed(1)} ม.</b></div>`; }
   if (errs.length) html += errs.map(e => `<div class="err">⚠ ${e}</div>`).join('');
   else {
-    const st = P.stageStats(design.stack), tot = st.reduce((a, x) => a + x.dvV, 0);
+    const st = P.stageStats(design.stack).map(x => isEasy() ? { ...x, dvV: x.dvV * P.EASY.ispMul } : x), tot = st.reduce((a, x) => a + x.dvV, 0);
     html += `<table><tr><td>ขั้น</td><td>Δv (สุญญากาศ)</td><td>TWR</td></tr>${st.map(x => `<tr><td>${x.label}</td><td>${x.dvV.toFixed(0)} ม./ว</td><td style="color:${x.twr < 1 ? 'var(--amber)' : 'inherit'}">${x.twr.toFixed(2)}</td></tr>`).join('')}</table>
     <div class="row" style="margin-top:6px"><span>Δv รวม</span><b style="color:var(--cyan)">${tot.toFixed(0)} ม./วินาที</b></div>
-    <div style="color:var(--dim);font-size:12px;margin-top:4px">ขึ้นวงโคจรต้องใช้ราว 3,000 · ไปดวงจันทร์และกลับราว 5,500 ม./วินาที${st[0] && st[0].twr < 1.1 ? '<br><span class="err">TWR ขั้นแรกต่ำ จรวดอาจยกตัวไม่ขึ้น</span>' : ''}</div>`;
+    <div style="color:var(--dim);font-size:12px;margin-top:4px">${isEasy() ? 'โหมดง่าย: Δv รวมผลเครื่องยนต์ประหยัด 1.5 เท่าแล้ว<br>' : ''}ขึ้นวงโคจรต้องใช้ราว 3,000 · ไปดวงจันทร์และกลับราว 5,500 ม./วินาที${st[0] && st[0].twr < 1.1 ? '<br><span class="err">TWR ขั้นแรกต่ำ จรวดอาจยกตัวไม่ขึ้น</span>' : ''}</div>`;
   }
   $('stats').innerHTML = html; $('launchBtn').disabled = errs.length > 0; $('launchBtn').style.opacity = errs.length ? .5 : 1;
 }
@@ -207,10 +208,15 @@ const missions = [
   { id: 'm8', name: 'กลับจากดวงจันทร์', desc: 'ลงจอดบนดวงจันทร์แล้วกลับมาลงจอดบนโลก', ok: s => s.landed && s.body === 'earth' && s.wasOnMoon },
 ];
 let done = new Set(store.get('sh_missions', []));
+let diff = store.get('sh_diff', 'easy'), ap = null, curGuide = null, guideKey = '';
+const isEasy = () => diff === 'easy';
+function setDiff(d) { diff = d; store.set('sh_diff', d); document.querySelectorAll('[data-diff]').forEach(b => b.classList.toggle('on', b.dataset.diff === d)); $('diffDesc').innerHTML = d === 'easy'
+  ? 'มี<b>นักบินอัตโนมัติ</b>กดปุ่มเดียวบินให้ · มีลูกศรนำทาง · เครื่องยนต์ประหยัดเชื้อเพลิง 1.5 เท่า · ลงจอดแรงได้ถึง 12 ม./ว (20 ถ้ากางขา) · ร่มไม่ขาด · หมุนยานไวขึ้น'
+  : 'ฟิสิกส์เต็มรูปแบบ บินเองทั้งหมด · มีข้อความและลูกศรนำทางบอกว่าต้องทำอะไรต่อ · ลงจอดต้องช้ากว่า 6 ม./ว (12 ถ้ากางขา)'; if (mode === 'hangar') renderStats(); }
 let elCache = null, elT = -1; const el = s => { if (elT !== s.t || !elCache) { elCache = P.elements(s.body, s.r, s.vel); elT = s.t; } return elCache; };
 
 function startFlight(stack) {
-  flightStack = stack.map(p => ({ ...p })); S = P.newFlight(flightStack); S.maxAltEarth = 0; S.wasOnMoon = false;
+  flightStack = stack.map(p => ({ ...p })); S = P.newFlight(flightStack, { easy: isEasy() }); ap = null; guideKey = ''; renderAP(); S.maxAltEarth = 0; S.wasOnMoon = false;
   if (vesselRoot) fScene.remove(vesselRoot); debris.forEach(d => fScene.remove(d.obj)); debris = []; if (boom) { fScene.remove(boom); boom = null; }
   VM = vesselModel(flightStack); inner = VM.group; vesselRoot = new THREE.Group(); vesselRoot.add(inner); fScene.add(vesselRoot);
   inner.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
@@ -263,11 +269,12 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   const act = { Space: doStage, KeyT: () => toggle('sas'), KeyR: () => toggle('rcs'), KeyP: chute, KeyG: legs, KeyM: () => setMap(!mapMode), KeyC: cycleCam, Comma: () => warp(-1), Period: () => warp(1), Escape: () => setPause(!paused), KeyZ: () => S.throttle = 1, KeyX: () => S.throttle = 0 }[e.code];
   if (act) act();
+  if (ap && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyZ', 'KeyX', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight'].includes(e.code)) cancelAP('ยกเลิกนักบินอัตโนมัติ คุณควบคุมเองแล้ว');
 });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
 document.querySelectorAll('#touch [data-k]').forEach(b => { const k = b.dataset.k;
-  b.addEventListener('pointerdown', e => { e.preventDefault(); keys.add(k); if (k === 'KeyZ') S.throttle = 1; if (k === 'KeyX') S.throttle = 0; });
+  b.addEventListener('pointerdown', e => { e.preventDefault(); keys.add(k); if (ap) cancelAP('ยกเลิกนักบินอัตโนมัติ คุณควบคุมเองแล้ว'); if (k === 'KeyZ') S.throttle = 1; if (k === 'KeyX') S.throttle = 0; });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => keys.delete(k))); });
 if (matchMedia('(pointer:coarse)').matches) $('touch').classList.remove('hide');
 function inputVec() {
@@ -275,6 +282,16 @@ function inputVec() {
   return { pitch: k('KeyS') - k('KeyW'), yaw: k('KeyA') - k('KeyD'), roll: k('KeyE') - k('KeyQ'), tx: k('KeyL') - k('KeyJ'), ty: k('KeyI') - k('KeyK'), tz: k('KeyN') - k('KeyH') };
 }
 function toggle(w) { if (!S) return; S[w] = !S[w]; toast(`${w.toUpperCase()} ${S[w] ? 'เปิด' : 'ปิด'}`); if (w === 'rcs' && S.rcs && !S.v.rcsCount) toast('ยานนี้ไม่มีชุด RCS'); }
+function renderAP() {
+  $('apPanel').classList.toggle('hide', !isEasy() || mode !== 'flight');
+  $('apBtns').innerHTML = PROGRAMS.map(([k, n]) => `<button data-p="${k}" class="${ap && ap.prog === k ? 'on' : ''}">${n}</button>`).join('') + (ap ? '<button data-p="stop" class="warn">หยุด</button>' : '');
+}
+function startAP(k) {
+  if (k === 'stop') return cancelAP('หยุดนักบินอัตโนมัติ');
+  const a = createAP(k, S); if (a.fail) { toast('🤖 ' + a.fail); return; }
+  ap = a; if (paused) setPause(false); toast('🤖 นักบินอัตโนมัติ: ' + PROGRAMS.find(p => p[0] === k)[1]); renderAP(); renderSasModes();
+}
+function cancelAP(msg) { if (!ap) return; ap = null; if (S) { S.sasMode = 'stab'; if (WARPS[warpIdx] > 4) warpIdx = 0; } toast(msg); renderAP(); renderSasModes(); }
 function chute() { if (!S.v.hasChute) return toast('ยานนี้ไม่มีร่มชูชีพ'); if (S.chute !== 'stowed') return; S.chute = 'open'; S.chuteOpen = 0; toast('กางร่มชูชีพ'); }
 function legs() { if (!S.v.hasLegs) return toast('ยานนี้ไม่มีขาลงจอด'); S.legs = !S.legs; setLegs(VM.rigs, S.legs); toast(S.legs ? 'กางขาลงจอด' : 'เก็บขาลงจอด'); }
 function warp(d) {
@@ -299,7 +316,7 @@ canvas.addEventListener('wheel', e => { e.preventDefault(); const o = mode === '
 // ---------- UI wiring ----------
 function setMode(m) {
   mode = m; $('menu').classList.toggle('hide', m !== 'menu'); $('hangar').classList.toggle('hide', m !== 'hangar'); $('hud').classList.toggle('hide', m !== 'flight');
-  hideDialog(); if (m === 'hangar') { rebuildHangar(); hOrbit.auto = true; } if (audio && m !== 'flight') audio.g.gain.value = 0;
+  hideDialog(); renderAP(); if (m === 'hangar') { rebuildHangar(); hOrbit.auto = true; } if (audio && m !== 'flight') audio.g.gain.value = 0;
 }
 $('mPlay').onclick = () => setMode('hangar');
 $('mQuick').onclick = () => startFlight(P.PRESETS.orbiter.stack);
@@ -310,9 +327,11 @@ $('launchBtn').onclick = () => { if (!P.validate(design.stack).length) startFlig
 $('bStage').onclick = doStage; $('bSas').onclick = () => toggle('sas'); $('bRcs').onclick = () => toggle('rcs'); $('bChute').onclick = chute; $('bLegs').onclick = legs;
 $('bMap').onclick = () => setMap(!mapMode); $('bCam').onclick = cycleCam; $('bExit').onclick = () => setMode('hangar');
 $('wUp').onclick = () => warp(1); $('wDown').onclick = () => warp(-1); $('pauseBtn').onclick = () => setPause(!paused);
-const SAS = [['stab', 'คงทิศ'], ['pro', 'โปรเกรด'], ['retro', 'รีโทรเกรด'], ['radout', 'ออกนอก'], ['radin', 'เข้าใน'], ['normal', 'นอร์มอล'], ['anti', 'แอนตินอร์มอล']];
+const SAS = [['dir', 'ตามเป้า ◆'], ['stab', 'คงทิศ'], ['pro', 'โปรเกรด'], ['retro', 'รีโทรเกรด'], ['radout', 'ออกนอก'], ['radin', 'เข้าใน'], ['normal', 'นอร์มอล'], ['anti', 'แอนตินอร์มอล']];
 function renderSasModes() { $('sasModes').innerHTML = SAS.map(([k, n]) => `<button data-m="${k}" class="${S && S.sasMode === k ? 'on' : ''}">${n}</button>`).join(''); }
-$('sasModes').addEventListener('click', e => { const m = e.target.dataset.m; if (!m) return; S.sasMode = m; S.sas = true; renderSasModes(); });
+$('sasModes').addEventListener('click', e => { const m = e.target.dataset.m; if (!m) return; if (ap) cancelAP('ยกเลิกนักบินอัตโนมัติ'); S.sasMode = m; S.sas = true; if (m === 'dir' && curGuide) S.sasDir = curGuide.dir; renderSasModes(); });
+$('apBtns').addEventListener('click', e => { const k = e.target.dataset.p; if (k && S) startAP(k); });
+document.querySelectorAll('[data-diff]').forEach(b => b.onclick = () => setDiff(b.dataset.diff));
 function toast(msg) { const d = document.createElement('div'); d.textContent = msg; $('toast').prepend(d); setTimeout(() => d.remove(), 5000); while ($('toast').children.length > 4) $('toast').lastChild.remove(); }
 function showDialog(t, body, btns) { $('dT').textContent = t; $('dB').innerHTML = body; $('dBtns').innerHTML = ''; btns.forEach(([n, f]) => { const b = document.createElement('button'); b.textContent = n; b.onclick = f; $('dBtns').append(b); }); $('dialog').classList.remove('hide'); }
 function hideDialog() { $('dialog').classList.add('hide'); }
@@ -340,16 +359,29 @@ function simulate(realDt) {
   if (keys.has('ShiftLeft') || keys.has('ShiftRight')) S.throttle = Math.min(1, S.throttle + realDt * .7);
   if (keys.has('ControlLeft') || keys.has('ControlRight')) S.throttle = Math.max(0, S.throttle - realDt * .7);
   if (W <= 4) {
-    acc += realDt * W; let n = 0; while (acc >= .02 && n < 400) { P.step(S, .02, input); acc -= .02; n++; afterStep(); }
+    acc += realDt * W; let n = 0; while (acc >= .02 && n < 400) { P.step(S, .02, input); acc -= .02; n++; afterStep(); if (ap) apStep(ap, S, doStage); }
   } else {
     acc = 0; const T = realDt * W, B = P.BODIES[S.body], rl = P.len(S.r); const per = 2 * Math.PI * Math.sqrt(rl ** 3 / B.mu);
     const n = Math.min(3000, Math.ceil(T / Math.min(5, per / 500))), dt = T / n; const body0 = S.body;
     for (let i = 0; i < n; i++) { P.step(S, dt, {}); afterStep();
+      if (ap) { apStep(ap, S, doStage); if (!ap.coast || ap.done) { warpIdx = 0; break; } }
       const alt = P.altitude(S), vs = P.dot(S.vel, P.norm(S.r)), B2 = P.BODIES[S.body];
-      if ((B2.atm && alt < B2.atm.top + 2000 && vs < 0 && !S.landed) || (!B2.atm && alt < 8000 && vs < -5) || S.crashed) { warpIdx = 0; toast('หยุดเร่งเวลา: ใกล้พื้นผิวหรือชั้นบรรยากาศ'); break; }
+      if ((B2.atm && alt < B2.atm.top + 2000 && vs < 0 && !S.landed) || (!B2.atm && alt < 8000 && vs < -5) || S.crashed) { warpIdx = 0; if (!ap) toast('หยุดเร่งเวลา: ใกล้พื้นผิวหรือชั้นบรรยากาศ'); break; }
       if (S.body !== body0) { warpIdx = Math.min(warpIdx, 5); break; }
     }
   }
+}
+// autopilot: finish, and pick a time-warp level for long coasts
+const AP_WARP = { coast: 10, wait: 1000, escape: 1000, fall: 1000, reentry: 1000, cruise: 10000, return: 10000 };
+function apFrame() {
+  if (!ap) return;
+  if (ap.done) { toast((ap.fail ? '🤖 ⚠ ' : '🤖 ✔ ') + ap.msg); ap = null; if (WARPS[warpIdx] > 4) warpIdx = 0; renderAP(); renderSasModes(); return; }
+  if (!ap.coast) { warpIdx = ap.phase === 'ascent' && S.t - ap.t0 < 8 ? 0 : 3; return; } // burns run at up to 4× (same fixed physics step)
+  const B = P.BODIES[S.body], alt = P.altitude(S), vs = P.dot(S.vel, P.norm(S.r));
+  let want = AP_WARP[ap.phase] || 4;
+  if ((B.atm && alt < B.atm.top + 2000 && vs < 0) || (!B.atm && alt < 8000 && vs < -5)) want = 4;
+  if (ap.phase === 'reentry' && B.atm && alt < B.atm.top + 2000) want = 4;
+  const idx = WARPS.indexOf(want); if (idx >= 0) warpIdx = idx;
 }
 function afterStep() {
   if (S.body === 'earth') S.maxAltEarth = Math.max(S.maxAltEarth, P.altitude(S));
@@ -428,6 +460,7 @@ function updateFlightVisuals(realDt) {
       if (E.e < 1) label(`Ap ${fmtDist(E.ap)}`, center.clone().addScaledVector(eh, -(E.ap + R)), 'ap'); }
     if (pred && pred.encounter) toastOnce('enc', '✨ วิถีโคจรนี้จะเข้าสู่เขตแรงโน้มถ่วงดวงจันทร์');
   }
+  if (!mapMode && !S.crashed) { const d = ap ? (S.sasMode === 'dir' ? S.sasDir : null) : curGuide && curGuide.dir; if (d) label('◆', v3(P.norm(d)).multiplyScalar(Math.max(60, camOrbit.d * 1.5)), 'tgt'); }
   for (let i = labelUsed; i < labelPool.length; i++) labelPool[i].style.display = 'none';
   // audio
   if (audio) { const mt = P.maxThrust(S.v) || 1; audio.g.gain.value = paused ? 0 : Math.min(.5, S.thrust / mt * .45) * (.3 + .7 * Math.max(p0, .15)); }
@@ -465,15 +498,26 @@ function updateHUD() {
   if (S.q_dyn > 35000) al.push('แรงดันอากาศสูง');
   if (S.heat > 1) al.push('ความร้อนสูงจากการเสียดสีอากาศ');
   if (v.ecMax > 0 && v.ec <= 0) al.push('ไฟฟ้าหมด ระบบควบคุมทิศทางใช้ไม่ได้');
-  if (!S.landed && alt < 800 && vs < -(S.legs ? 12 : 6) ) al.push('ความเร็วลงจอดสูงเกินไป!');
+  if (!S.landed && alt < 800 && vs < -(S.easy ? (S.legs ? 20 : 12) : (S.legs ? 12 : 6))) al.push('ความเร็วลงจอดสูงเกินไป!');
   if (S.chute === 'torn') al.push('ร่มชูชีพขาด');
   $('alarm').textContent = al.join(' · ');
+}
+
+// ---------- guidance ----------
+let lastSasMode = '';
+function updateGuide() {
+  curGuide = guide(S); if (S.sasMode !== lastSasMode) { lastSasMode = S.sasMode; renderSasModes(); }
+  if (S.sasMode === 'dir' && !ap) S.sasDir = curGuide.dir;
+  const txt = ap ? `🤖 ${ap.msg || 'กำลังทำงาน…'}` : `👉 ${curGuide.text}`;
+  $('guide').textContent = txt; $('guide').classList.toggle('alert', !ap && !!curGuide.alert); $('hud').style.setProperty('--gh', ($('guide').offsetHeight + 4) + 'px');
+  if (!ap && curGuide.alert && guideKey !== curGuide.text) { if (WARPS[warpIdx] > 4) { warpIdx = 0; toast('หยุดเร่งเวลา: ถึงเวลาต้องทำอะไรบางอย่าง'); } }
+  guideKey = curGuide.alert ? curGuide.text : '';
 }
 
 // ---------- events → toasts / dialogs ----------
 function handleEvents() {
   while (lastEvents < S.events.length) { const e = S.events[lastEvents++]; toast(e.msg); }
-  if (S.crashed && !S.crashShown) { S.crashShown = true; warpIdx = 0; setTimeout(() => showDialog('💥 ยานถูกทำลาย', `ความสูงสูงสุด ${fmtDist(S.maxAlt)} · ภารกิจสำเร็จ ${done.size}/${missions.length}<br><span style="color:var(--dim)">เคล็ดลับ: ลดความเร็วให้ต่ำกว่า 6 ม./วินาที ก่อนแตะพื้น หรือกางขาลงจอดเพื่อให้รับได้ถึง 12 ม./วินาที</span>`, [['ลองใหม่', () => startFlight(flightStack)], ['กลับโรงประกอบ', () => setMode('hangar')]]), 1400); }
+  if (S.crashed && !S.crashShown) { S.crashShown = true; warpIdx = 0; setTimeout(() => showDialog('💥 ยานถูกทำลาย', `ความสูงสูงสุด ${fmtDist(S.maxAlt)} · ภารกิจสำเร็จ ${done.size}/${missions.length}<br><span style="color:var(--dim)">เคล็ดลับ: ${S.easy ? 'ลดความเร็วให้ต่ำกว่า 12 ม./วินาที (20 ถ้ากางขา) หรือกด «ลงจอดอัตโนมัติ»' : 'ลดความเร็วให้ต่ำกว่า 6 ม./วินาที ก่อนแตะพื้น หรือกางขาลงจอดเพื่อให้รับได้ถึง 12 ม./วินาที · หรือลองโหมดง่าย'}</span>`, [['ลองใหม่', () => startFlight(flightStack)], ['กลับโรงประกอบ', () => setMode('hangar')]]), 1400); }
   if (S.landed && S.body === 'earth' && S.maxAltEarth > 5000 && !S.homeShown) { S.homeShown = true; showDialog('🎉 กลับถึงโลกอย่างปลอดภัย', `ความสูงสูงสุด ${fmtDist(S.maxAlt)} · ภารกิจสำเร็จ ${done.size}/${missions.length}`, [['บินต่อ', hideDialog], ['กลับโรงประกอบ', () => setMode('hangar')]]); }
 }
 
@@ -488,9 +532,9 @@ function frame(now) {
 function tick(now) {
   const realDt = Math.min(.1, (now - last) / 1000); last = now;
   if (mode === 'flight' && S) {
-    if (!paused) simulate(realDt);
+    if (!paused) { simulate(realDt); apFrame(); }
     updateFlightVisuals(paused ? 0 : realDt);
-    if ((hudT += realDt) > .1) { hudT = 0; updateHUD(); handleEvents(); checkMissions(); }
+    if ((hudT += realDt) > .1) { hudT = 0; updateHUD(); updateGuide(); handleEvents(); checkMissions(); }
     renderer.render(fScene, fCam);
   } else {
     if (hOrbit.auto) hOrbit.th += realDt * .15;
@@ -500,7 +544,7 @@ function tick(now) {
   }
 }
 addEventListener('resize', resize); resize();
-TH = thumbs(); renderPalette(); fillPresetUI(); rebuildHangar();
+TH = thumbs(); renderPalette(); fillPresetUI(); setDiff(diff); rebuildHangar();
 $('loading').classList.add('hide'); setMode('menu');
-window.__sh = { get S() { return S; }, startFlight, doStage, setMap, P, warp, get mode() { return mode; }, setMode };
+window.__sh = { get S() { return S; }, startFlight, doStage, setMap, P, warp, get mode() { return mode; }, setMode, setDiff, startAP, get ap() { return ap; }, get warpIdx() { return warpIdx; } };
 requestAnimationFrame(frame);

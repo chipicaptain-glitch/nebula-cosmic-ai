@@ -87,3 +87,39 @@ test('stage stats: Lunar preset has enough Δv for a round trip (>5 km/s)', () =
   const st = P.stageStats(P.PRESETS.lunar.stack); const dv = st.reduce((a, x) => a + x.dvV, 0);
   assert.ok(dv > 5000, `dv ${dv}`); assert.ok(st[0].twr > 1.2);
 });
+
+// ---------- difficulty & autopilot ----------
+import { createAP, apStep } from '../js/autopilot.js';
+function runAP(s, prog, maxT = 3e5) {
+  const stage = () => { const e = P.stage(s.v); if (e && e.type === 'ignite' && !s.throttle) s.throttle = 1; };
+  const ap = createAP(prog, s), t0 = s.t;
+  while (!ap.done && s.t - t0 < maxT) {
+    let dt = 0.02; if (ap.coast && s.throttle === 0) dt = Math.min(5, 2 * Math.PI * Math.sqrt(P.len(s.r) ** 3 / P.BODIES[s.body].mu) / 500);
+    P.step(s, dt, {}); apStep(ap, s, stage);
+  }
+  return ap;
+}
+
+test('easy mode changes only documented gameplay parameters (gravity identical)', () => {
+  const a = P.newFlight(P.PRESETS.orbiter.stack, { easy: true }), b = P.newFlight(P.PRESETS.orbiter.stack);
+  assert.equal(a.easy, true); assert.equal(b.easy, false); assert.equal(a.v.ispMul, P.EASY.ispMul); assert.equal(b.v.ispMul, 1);
+  assert.equal(P.mass(a.v), P.mass(b.v));
+  // same thrust, less propellant used per second in easy mode
+  P.stage(a.v); P.stage(b.v); const fa = a.v.sections.at(-1).fuel, fb = b.v.sections.at(-1).fuel;
+  const Fa = P.propulsion(a.v, 1, 0, 1, 1), Fb = P.propulsion(b.v, 1, 0, 1, 1);
+  assert.ok(Math.abs(Fa - Fb) < 1e-6); assert.ok(Math.abs((fa - a.v.sections.at(-1).fuel) * P.EASY.ispMul - (fb - b.v.sections.at(-1).fuel)) < 1e-6);
+});
+
+test('autopilot reaches a stable orbit using only throttle, SAS and staging (normal physics)', () => {
+  const s = P.newFlight(P.PRESETS.orbiter.stack); const ap = runAP(s, 'orbit');
+  const el = P.elements('earth', s.r, s.vel);
+  assert.equal(ap.fail, null); assert.ok(!s.crashed); assert.ok(el.pe > 60000, `Pe ${el.pe}`);
+});
+
+test('easy-mode autopilot: Earth → Moon landing → back to Earth', () => {
+  const s = P.newFlight(P.PRESETS.lunar.stack, { easy: true });
+  for (const prog of ['orbit', 'moon', 'land']) { const ap = runAP(s, prog); assert.equal(ap.fail, null, `${prog}: ${ap.fail}`); }
+  assert.ok(s.landed && s.body === 'moon');
+  const ap = runAP(s, 'home', 6e5); assert.equal(ap.fail, null, ap.fail);
+  assert.ok(s.landed && s.body === 'earth' && !s.crashed);
+});

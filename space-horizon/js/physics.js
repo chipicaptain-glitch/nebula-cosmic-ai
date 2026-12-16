@@ -168,7 +168,7 @@ export function propulsion(v, throttle, rho, rho0, dt) {
       const isp = E.ispV + (E.ispSL - E.ispV) * p; const f = E.thrust * throttle * isp / E.ispV;
       if (E.ecUse) { if (v.ec <= 0) continue; ecNeed += E.ecUse * throttle * dt; }
       else if (s.fuel <= 0) continue;
-      F += f; if (!E.ecUse) mdot += f / (isp * G0);
+      F += f; if (!E.ecUse) mdot += f / (isp * (v.ispMul || 1) * G0);
     }
     const need = mdot * dt; if (need > s.fuel && need > 0) { F *= s.fuel / need; s.fuel = 0; } else s.fuel -= need;
     v.ec = Math.max(0, v.ec - ecNeed);
@@ -176,7 +176,7 @@ export function propulsion(v, throttle, rho, rho0, dt) {
   const b = s.boosters;
   if (b && b.lit && b.fuel > 0) {
     const isp = BOOSTER.ispV + (BOOSTER.ispSL - BOOSTER.ispV) * p; const f = b.count * BOOSTER.thrust * isp / BOOSTER.ispV;
-    const need = f / (isp * G0) * dt; if (need > b.fuel) { F += f * b.fuel / need; b.fuel = 0; } else { F += f; b.fuel -= need; }
+    const need = f / (isp * (v.ispMul || 1) * G0) * dt; if (need > b.fuel) { F += f * b.fuel / need; b.fuel = 0; } else { F += f; b.fuel -= need; }
   }
   return F;
 }
@@ -224,13 +224,16 @@ export function stageStats(stack) {
 }
 
 // ---------- state & stepping ----------
-export function newFlight(stack) {
-  const v = createVessel(stack);
+// opts.easy: assisted difficulty (documented gameplay parameters): engines 1.5× more fuel-efficient,
+// gentler landing limits, parachute cannot tear, stronger attitude control. Gravity/orbits unchanged.
+export const EASY = { ispMul: 1.5, landSafe: 12, landSafeLegs: 20, tilt: 30, tiltLegs: 45, torqueMul: 2.5 };
+export function newFlight(stack, opts = {}) {
+  const v = createVessel(stack); v.ispMul = opts.easy ? EASY.ispMul : 1;
   const R = BODIES.earth.R;
   return {
     v, body: 'earth', t: 0, r: [0, R + v.bottomDist + 0.01, 0], vel: [0, 0, 0], q: [0, 0, 0, 1], w: [0, 0, 0],
     throttle: 0, sas: true, sasMode: 'stab', rcs: false, chute: 'stowed', chuteOpen: 0, legs: false, landed: true, crashed: false,
-    maxAlt: 0, events: [], heat: 0, q_dyn: 0, thrust: 0,
+    maxAlt: 0, events: [], heat: 0, q_dyn: 0, thrust: 0, easy: !!opts.easy, sasDir: null,
   };
 }
 export const nose = s => qrot(s.q, [0, 1, 0]);
@@ -287,8 +290,8 @@ export function step(s, dt, input = {}) {
   if (rho > 0 && speed > 0) {
     let CdA = v.cd * Math.PI * RADIUS * RADIUS;
     if (s.chute === 'open') {
-      if (s.q_dyn > 30000 && s.chuteOpen > 0.1) { s.chute = 'torn'; log(s, 'ร่มชูชีพขาด! ความเร็วสูงเกินไป'); }
-      else { s.chuteOpen = Math.min(1, s.chuteOpen + dt / 2.5); const full = alt < 2500 ? 600 : 30; CdA += 1.4 * full * s.chuteOpen; }
+      if (!s.easy && s.q_dyn > 30000 && s.chuteOpen > 0.1) { s.chute = 'torn'; log(s, 'ร่มชูชีพขาด! ความเร็วสูงเกินไป'); }
+      else { s.chuteOpen = Math.min(1, s.chuteOpen + dt / 2.5); const full = alt < 2500 ? 1400 : 30; CdA += 1.4 * full * s.chuteOpen; }
     }
     const k = 0.5 * rho * CdA / m; s.vel = mul(s.vel, 1 / (1 + k * speed * dt));
   }
@@ -306,8 +309,8 @@ export function step(s, dt, input = {}) {
   const bottom = add(s.r, mul(fwd2, -(v.bottomDist + legExtra)));
   if (len(bottom) <= B2.R || len(s.r) <= B2.R) {
     const up2 = norm(s.r), vs = len(s.vel), tilt = Math.acos(Math.min(1, dot(fwd2, up2))) * 180 / Math.PI;
-    const safe = s.legs ? 12 : 6;
-    if (vs <= safe && tilt < (s.legs ? 35 : 20)) {
+    const safe = s.easy ? (s.legs ? EASY.landSafeLegs : EASY.landSafe) : (s.legs ? 12 : 6);
+    if (vs <= safe && tilt < (s.easy ? (s.legs ? EASY.tiltLegs : EASY.tilt) : (s.legs ? 35 : 20))) {
       s.landed = true; s.vel = [0, 0, 0]; s.w = [0, 0, 0];
       s.r = mul(up2, B2.R + v.bottomDist + legExtra + 0.01);
       log(s, `ลงจอดบน${B2.name}สำเร็จ (${vs.toFixed(1)} ม./วินาที)`); s.landedOn = s.body;
@@ -324,6 +327,7 @@ export function sasTarget(s) {
     case 'pro': return len(vel) > 0.5 ? norm(vel) : null;
     case 'retro': return len(vel) > 0.5 ? mul(norm(vel), -1) : null;
     case 'radout': return up; case 'radin': return mul(up, -1);
+    case 'dir': return s.sasDir ? norm(s.sasDir) : null;
     case 'normal': return len(vel) > 0.5 ? h : null; case 'anti': return len(vel) > 0.5 ? mul(h, -1) : null;
     default: return null;
   }
@@ -334,6 +338,7 @@ export function attitude(s, dt, input, rho, m, F) {
   const hasEC = v.ec > 0 && v.hasControl;
   const monoOk = s.rcs && v.rcsCount && v.sections.some(x => x.mono > 0);
   let Tmax = (hasEC ? v.torqueMax : 0) + F * Math.sin(4 * Math.PI / 180) * L * 0.45 + (monoOk ? 2500 * v.rcsCount * RADIUS * 2 : 0);
+  if (s.easy) Tmax *= EASY.torqueMul;
   const cmd = [input.pitch || 0, input.roll || 0, input.yaw || 0];
   let torque = cmd.map(c => c * Tmax);
   const manual = cmd.some(c => c);

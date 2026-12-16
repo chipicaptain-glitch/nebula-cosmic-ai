@@ -70,7 +70,7 @@ h2{margin:0 0 8px;font-size:17px;color:var(--amber)}
 #toast{position:absolute;left:50%;top:60px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center}
 #toast div{background:rgba(9,14,26,.9);border:1px solid var(--line);border-radius:9px;padding:6px 14px;font-size:15px;animation:fade 5s forwards}
 @keyframes fade{0%,80%{opacity:1}100%{opacity:0}}
-#alarm{position:absolute;left:50%;top:100px;transform:translateX(-50%);color:var(--red);font-weight:700;font-size:18px;text-shadow:0 0 8px #000}
+#alarm{position:absolute;left:50%;top:132px;transform:translateX(-50%);color:var(--red);font-weight:700;font-size:18px;text-shadow:0 0 8px #000}
 #dialog{position:fixed;inset:0;display:grid;place-items:center;background:rgba(2,4,10,.55)}
 #dialog .panel{padding:22px 26px;max-width:460px;text-align:center}
 #dialog h3{margin:0 0 8px;font-size:24px}
@@ -86,11 +86,23 @@ h2{margin:0 0 8px;font-size:17px;color:var(--amber)}
 #help .panel{padding:20px 24px;max-width:640px;max-height:86vh;overflow:auto}
 #help table{border-collapse:collapse;width:100%;font-size:14px}#help td{padding:4px 6px;border-bottom:1px solid #1b2840}#help td:first-child{color:var(--cyan);white-space:nowrap}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);font-size:18px;color:var(--dim)}
+#menu .diff{display:flex;flex-direction:column;gap:6px;align-items:center;margin-bottom:6px}
+#menu .diff>span{color:var(--dim);font-size:14px}#menu .diff>div{display:flex;gap:8px;width:100%}#menu .diff button{flex:1;font-size:17px}
+#menu .diff small{color:var(--dim);font-size:13px;line-height:1.45;max-width:320px;min-height:56px}#menu .diff small b{color:var(--cyan);font-weight:600}
+#guide{position:absolute;left:50%;transform:translateX(-50%);top:58px;max-width:min(620px,calc(100vw - 640px));min-width:260px;padding:8px 14px;font-size:15px;text-align:center;border-color:#2f5d7a;color:#dff4ff}
+#guide.alert{border-color:var(--amber);color:#ffe2b8;box-shadow:0 0 16px rgba(255,179,71,.35)}
+#guide:empty{display:none}
+#apPanel{position:absolute;left:50%;transform:translateX(-50%);bottom:104px;display:flex;gap:6px;align-items:center;padding:6px 8px;flex-wrap:wrap;justify-content:center;max-width:620px}
+#apPanel>span{color:var(--amber);font-size:13px;font-weight:600}#apBtns{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
+#apBtns button{font-size:13px;padding:4px 10px;min-height:34px}
+#toast{top:auto!important;bottom:170px}
+.lbl.tgt{color:var(--amber);border:0;background:none;font-size:26px;transform:translate(-50%,-50%);text-shadow:0 0 6px #000}
 @media (max-width:900px){
  #palette{width:170px;bottom:auto;max-height:42vh;font-size:12px}.pb img{width:44px;height:44px}#palette .grid{grid-template-columns:1fr}
  #side{width:230px;font-size:13px}#htop{left:10px;right:250px;top:auto;bottom:80px}
  #hint{display:none}#tele{min-width:0;font-size:12px}#res{width:190px}#thr{right:210px;height:150px}
  #sasModes{bottom:auto;top:52px}#mission{display:none}
+ #guide{top:auto;bottom:220px;max-width:calc(100vw - 40px);font-size:13px}#apPanel{bottom:auto;top:96px;max-width:calc(100vw - 20px)}
 }
 @media (max-height:520px){
  body{font-size:12px}h2{font-size:13px;margin-bottom:4px}button{min-height:30px;padding:3px 7px;font-size:12px}
@@ -99,10 +111,13 @@ h2{margin:0 0 8px;font-size:17px;color:var(--amber)}
  #res{bottom:6px;right:6px;width:170px;padding:6px 8px}#res .row{font-size:11px}.bar{height:6px;margin:2px 0 4px}
  #thr{right:182px;bottom:6px;height:110px;width:34px}
  #ctrl{top:6px;right:6px;grid-template-columns:repeat(4,auto);padding:5px;gap:4px}#ctrl button{font-size:11px;min-height:30px;padding:3px 6px}#bStage{grid-column:span 4!important}
- #sasModes{top:auto;bottom:6px;max-width:330px;padding:3px}#sasModes button{font-size:10px;min-height:28px;padding:2px 5px}
+ #sasModes{top:auto;bottom:6px;max-width:330px;padding:3px;left:calc(50% - 60px)}#sasModes button{font-size:10px;min-height:28px;padding:2px 5px}
  #touch{top:0;bottom:0;height:auto}#touch .pad{top:48px;bottom:auto;left:8px;grid-template-columns:repeat(3,44px)}#touch .pad button{height:42px}
  #touch .tp{right:224px;bottom:6px;flex-direction:column}#touch .tp button{width:48px;height:34px;min-height:0;font-size:13px}
- #toast{top:40px}#toast div{font-size:12px;padding:3px 10px}#alarm{top:70px;font-size:13px}
+ #toast{bottom:auto!important;top:auto;bottom:112px!important}#toast div{font-size:12px;padding:3px 10px}#alarm{top:150px;font-size:13px}
+ #guide{top:40px;bottom:auto;left:calc(50% - 50px);width:calc(100vw - 480px);max-width:none;min-width:0;font-size:11px;padding:3px 8px;line-height:1.3}
+ #apPanel{top:auto;bottom:auto;top:calc(40px + var(--gh,34px));left:calc(50% - 50px);width:calc(100vw - 480px);max-width:none;padding:3px 4px;gap:3px}#apPanel>span{display:none}
+ #apBtns{gap:3px}#apBtns button{font-size:10px;min-height:24px;padding:1px 5px}
  #palette{max-height:calc(100vh - 20px);bottom:10px}#side{top:6px;bottom:6px}#htop{bottom:62px;padding:4px 6px;gap:4px}
  #htop select,#htop input{min-height:30px;padding:3px 6px;font-size:13px}#launchBtn{bottom:8px;padding:6px 24px;font-size:15px}
 }
@@ -118,6 +133,7 @@ h2{margin:0 0 8px;font-size:17px;color:var(--amber)}
   <h1>SPACE HORIZON</h1>
   <p>สร้างจรวดของคุณเอง ปล่อยออกจากโลก เข้าสู่วงโคจร แล้วเดินทางไปลงจอดบนดวงจันทร์ ทุกอย่างขับเคลื่อนด้วยฟิสิกส์จริง ทั้งแรงโน้มถ่วง แรงขับ เชื้อเพลิง และแรงต้านอากาศ</p>
   <div class="btns">
+    <div class="diff"><span>ระดับความยาก</span><div><button data-diff="easy">😊 ง่าย</button><button data-diff="normal">🚀 ปกติ</button></div><small id="diffDesc"></small></div>
     <button class="go" id="mPlay">เริ่มเกม · โรงประกอบจรวด</button>
     <button id="mQuick">ปล่อยจรวดสำเร็จรูปทันที</button>
     <button id="mHelp">วิธีเล่นและปุ่มควบคุม</button>
@@ -159,6 +175,8 @@ h2{margin:0 0 8px;font-size:17px;color:var(--amber)}
     <button id="bHelp">ปุ่มควบคุม</button><button id="bExit">โรงประกอบ</button>
   </div>
   <div id="sasModes" class="panel"></div>
+  <div id="guide" class="panel"></div>
+  <div id="apPanel" class="panel hide"><span>🤖 นักบินอัตโนมัติ</span><div id="apBtns"></div></div>
   <div id="touch" class="hide">
     <div class="pad"><button data-k="KeyQ">⟲</button><button data-k="KeyW">▲</button><button data-k="KeyE">⟳</button>
       <button data-k="KeyA">◀</button><button data-k="KeyX">✕</button><button data-k="KeyD">▶</button>
@@ -172,6 +190,7 @@ h2{margin:0 0 8px;font-size:17px;color:var(--amber)}
 <div id="help" class="hide"><div class="panel">
   <h2>วิธีเล่น Space Horizon</h2>
   <p>1) ประกอบจรวดในโรงประกอบ หรือเลือกจรวดสำเร็จรูป 2) กด Space เพื่อจุดเครื่อง แล้วเร่งเครื่องด้วย Shift หรือกด Z 3) ที่ความสูงราว 1–2 กม. ค่อย ๆ เอียงไปทางตะวันออกด้วยปุ่ม D (gravity turn) 4) เมื่อ Ap สูงเกิน 70 กม. ให้ดับเครื่องแล้วรอถึงจุด Ap จากนั้นจุดเครื่องไปทางโปรเกรดจน Pe สูงกว่า 60 กม. เท่านี้ก็เข้าวงโคจรแล้ว</p>
+  <p><b>ระดับความยาก</b> (เลือกที่เมนูหลัก): <b style="color:var(--cyan)">ง่าย</b> มีปุ่มนักบินอัตโนมัติ (ขึ้นสู่วงโคจร · ปรับวงโคจรให้กลม · ไปดวงจันทร์ · ลงจอด · กลับโลก) ระบบจะจุดเครื่อง หันยาน แยกท่อน และเร่งเวลาให้เอง แตะปุ่มบังคับใดก็ได้เพื่อกลับมาบินเอง · <b style="color:var(--cyan)">ปกติ</b> บินเองทั้งหมด มีแถบนำทางด้านบนบอกขั้นต่อไป และเครื่องหมาย ◆ บอกทิศที่ควรหัน (เลือก SAS «ตามเป้า» ให้ยานหันตามเอง)</p>
   <table>
     <tr><td>W / S</td><td>ก้ม / เงยหัวยาน (pitch)</td></tr>
     <tr><td>A / D</td><td>เลี้ยวซ้าย / ขวา (yaw)</td></tr>
