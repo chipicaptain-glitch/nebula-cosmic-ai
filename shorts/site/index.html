@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blocky Shorts Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful toy-studio, quick to use on a phone: newest clip first, one big Save button each
+   IDEA: a blocky-town video store shelf, each clip a cassette box with its own Save button
+   PICTURE: the newest clip's player, large, at the top; older clips below as a shelf
+   COLOUR and TYPE: hoodie purple #6b2fc0 ground, golden-hour #ffb547 accent, white; Lilita One + Sarabun
+   LAYOUT: title, newest clip (player + Save), then a grid of older clips; one column under 600px */
+:root{color-scheme:light dark;--bg:light-dark(#6b2fc0,#1d0d3d);--card:light-dark(#4e1f94,#13082a);--ink:#fff;--acc:#ffb547;--mut:rgba(255,255,255,.78)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sarabun,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.band{padding:clamp(20px,4vw,48px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font:400 clamp(34px,7vw,52px)/1.05 "Lilita One",system-ui,sans-serif;margin:0 0 6px;letter-spacing:.5px}
+h1 span{color:var(--acc)}
+.sub{margin:0 0 22px;color:var(--mut)}
+h2{font:400 26px/1.1 "Lilita One",system-ui,sans-serif;margin:34px 0 14px}
+.hero{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:clamp(18px,4vw,40px);align-items:center}
+.screen{background:var(--card);padding:10px;border-radius:22px;box-shadow:0 14px 0 rgba(0,0,0,.25),0 0 0 4px var(--acc)}
+video{display:block;width:100%;aspect-ratio:9/16;border-radius:14px;background:#000}
+.meta h3{font:400 clamp(28px,5vw,40px)/1.05 "Lilita One",system-ui,sans-serif;margin:0 0 8px}
+.meta p{margin:0 0 14px;color:var(--mut);max-width:34em}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px;padding:0;list-style:none}
+.tags li{background:var(--card);border-radius:999px;padding:4px 12px;font-weight:600;font-size:14px;white-space:nowrap}
+button.save{font:700 18px/1 Sarabun,system-ui,sans-serif;background:var(--acc);color:#2a1200;border:0;border-radius:14px;padding:14px 22px;min-height:52px;cursor:pointer;box-shadow:0 5px 0 #c27c12;display:inline-flex;gap:10px;align-items:center}
+button.save:active{transform:translateY(3px);box-shadow:0 2px 0 #c27c12}
+button.save:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button.save[disabled]{opacity:.6;cursor:default}
+.small button.save{font-size:15px;padding:10px 14px;min-height:44px;width:100%;justify-content:center}
+.status{font-size:14px;color:var(--mut);min-height:1.4em;margin-top:8px}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:16px}
+.box{background:var(--card);border-radius:16px;padding:8px;display:grid;gap:8px}
+.box video{border-radius:10px}
+.box b{font-size:15px;line-height:1.25}
+.box small{color:var(--mut);font-size:13px}
+.empty{background:var(--card);border-radius:16px;padding:22px;color:var(--mut)}
+.all{margin:0 0 24px}
+.days{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.days button{font:700 15px/1 Sarabun,system-ui,sans-serif;background:var(--card);color:#fff;border:2px solid transparent;border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer}
+.days button[aria-pressed=true]{background:var(--acc);color:#2a1200}
+.days button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.days small{font-weight:600;opacity:.75;margin-left:4px}
+button.zip{font:700 17px/1 Sarabun,system-ui,sans-serif;background:#fff;color:#3b1784;border:0;border-radius:14px;padding:13px 20px;min-height:50px;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.3)}
+button.zip:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
+button.zip:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+button.zip[disabled]{opacity:.6;cursor:default}
+@media(max-width:600px){button.zip{width:100%}}
+.note{font-size:14px;color:var(--mut);margin-top:28px;max-width:40em}
+@media(max-width:600px){.hero{grid-template-columns:minmax(0,1fr)}button.save{width:100%;justify-content:center}}
+</style></head><body>
+<main class="band">
+<h1>Blocky <span>Shorts</span> Studio</h1>
+<p class="sub">กดเลือกวันเพื่อดูคลิปของวันนั้น กด “บันทึกคลิป” ทีละคลิป หรือโหลดทั้งวันเป็นไฟล์ .zip</p>
+<nav class="days" id="days" aria-label="เลือกวัน"></nav>
+<div class="all"><button class="zip" id="zipAll" hidden>⬇ โหลดทุกคลิป (.zip)</button><div class="status" id="zipSt" aria-live="polite"></div></div>
+<section id="latest"><div class="empty">กำลังโหลดคลิป…</div></section>
+<h2 id="moreTitle" hidden>คลิปก่อนหน้า</h2>
+<section class="shelf" id="shelf"></section>
+<p class="note">ใน iPhone เมื่อกดบันทึก จะมีหน้าแชร์ขึ้นมา ให้เลือก “บันทึกวิดีโอ” คลิปจะไปอยู่ในแอปรูปภาพ ถ้าดูแล้วไม่มีเสียง แตะไอคอนลำโพงในตัวเล่น และปิดโหมดเงียบของเครื่อง</p>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeFile=f=>/^[\w.-]+\.(mp4|jpg)$/.test(f||'')?f:'';
+let dl=null,clips=[],day='';
+const dayName=d=>{try{const [y,m,dd]=String(d).split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('th-TH',{day:'numeric',month:'short'})}catch{return esc(d)}};
+const shown=()=>day?clips.filter(c=>c.date===day):clips;
+const fmtDate=d=>{try{const [y,m,dd]=String(d).split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'})}catch{return esc(d)}};
+function card(c,big){
+  const v=safeFile(c.file),p=safeFile(c.poster);
+  if(big) return `<div class="hero"><div class="screen"><video src="${v}" ${p?`poster="${p}"`:''} controls playsinline preload="metadata"></video></div>
+  <div class="meta"><h3>${esc(c.title)}</h3><p>${esc(c.logline)}</p>
+  <ul class="tags"><li>${fmtDate(c.date)}</li><li>${esc(c.length||'')}</li>${c.voice?'<li>เสียงพากย์</li>':'<li>คำบรรยาย + เพลง</li>'}</ul>
+  <button class="save" data-f="${v}" data-n="${esc(c.download||v)}">⬇ บันทึกคลิป</button><div class="status" aria-live="polite"></div></div></div>`;
+  return `<div class="box small"><video src="${v}" ${p?`poster="${p}"`:''} controls playsinline preload="none"></video>
+  <b>${esc(c.title)}</b><small>${fmtDate(c.date)} · ${esc(c.length||'')}</small>
+  <button class="save" data-f="${v}" data-n="${esc(c.download||v)}">⬇ บันทึก</button><div class="status" aria-live="polite"></div></div>`;
+}
+async function save(btn){
+  const st=btn.nextElementSibling;
+  if(!dl){st.textContent='ปุ่มบันทึกใช้ไม่ได้ในหน้าจอนี้ ลองเปิดหน้านี้ใน claude.ai';return}
+  btn.disabled=true;st.textContent='กำลังเตรียมไฟล์…';
+  try{
+    const r=await fetch(btn.dataset.f);if(!r.ok)throw new Error('fetch');
+    const blob=await r.blob();
+    st.textContent='เลือกบันทึกในหน้าต่างที่ขึ้นมา';
+    await dl.save({filename:btn.dataset.n,data:blob});
+    st.textContent='บันทึกแล้ว ✓';
+  }catch(e){
+    const c=e&&e.code;
+    st.textContent=c==='declined'?'ยกเลิกการบันทึก':c==='rate_limited'?'รอสักครู่แล้วกดอีกครั้ง':c==='host_unavailable'?'แอปนี้บันทึกไฟล์ไม่ได้ ลองเปิดหน้านี้ในเบราว์เซอร์':'บันทึกไม่สำเร็จ ลองอีกครั้ง';
+  }finally{btn.disabled=false}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button.save');if(b)save(b)});
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+const DOSD=((new Date().getFullYear()-1980)<<9)|((new Date().getMonth()+1)<<5)|new Date().getDate();
+async function zipAll(){
+  const btn=$('#zipAll'),st=$('#zipSt');
+  if(!dl){st.textContent='ปุ่มบันทึกใช้ไม่ได้ในหน้าจอนี้ ลองเปิดหน้านี้ใน claude.ai';return}
+  const list=shown().filter(c=>safeFile(c.file));if(!list.length)return;
+  btn.disabled=true;
+  try{
+    const enc=new TextEncoder(),parts=[],cen=[],used=new Set();let off=0;
+    for(let i=0;i<list.length;i++){
+      const c=list[i];st.textContent=`กำลังรวมคลิป ${i+1}/${list.length}…`;
+      const r=await fetch(safeFile(c.file));if(!r.ok)throw new Error('fetch');
+      const blob=await r.blob();const crc=crc32(new Uint8Array(await blob.arrayBuffer()));
+      let n=String(c.download||c.file).replace(/[\\/:*?"<>|]/g,'_');if(!/\.mp4$/i.test(n))n+='.mp4';
+      while(used.has(n))n=n.replace(/\.mp4$/i,'_.mp4');used.add(n);
+      const nb=enc.encode(n),sz=blob.size;
+      const h=new DataView(new ArrayBuffer(30));
+      h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);
+      h.setUint16(10,0,true);h.setUint16(12,DOSD,true);h.setUint32(14,crc,true);h.setUint32(18,sz,true);h.setUint32(22,sz,true);h.setUint16(26,nb.length,true);h.setUint16(28,0,true);
+      parts.push(h.buffer,nb,blob);
+      const d=new DataView(new ArrayBuffer(46));
+      d.setUint32(0,0x02014b50,true);d.setUint16(4,20,true);d.setUint16(6,20,true);d.setUint16(8,0x0800,true);d.setUint16(10,0,true);
+      d.setUint16(12,0,true);d.setUint16(14,DOSD,true);d.setUint32(16,crc,true);d.setUint32(20,sz,true);d.setUint32(24,sz,true);d.setUint16(28,nb.length,true);
+      d.setUint16(30,0,true);d.setUint16(32,0,true);d.setUint16(34,0,true);d.setUint16(36,0,true);d.setUint32(38,0,true);d.setUint32(42,off,true);
+      cen.push(d.buffer,nb);off+=30+nb.length+sz;
+    }
+    const cenSize=cen.reduce((a,b)=>a+b.byteLength,0);
+    const e=new DataView(new ArrayBuffer(22));
+    e.setUint32(0,0x06054b50,true);e.setUint16(8,list.length,true);e.setUint16(10,list.length,true);e.setUint32(12,cenSize,true);e.setUint32(16,off,true);
+    const zip=new Blob([...parts,...cen,e.buffer],{type:'application/zip'});
+    st.textContent=`พร้อมแล้ว ${list.length} คลิป (${Math.round(zip.size/1048576)} MB) เลือกบันทึกในหน้าต่างที่ขึ้นมา`;
+    await dl.save({filename:`Blocky Shorts ${day||'all'} (${list.length} clips).zip`,data:zip});
+    st.textContent='บันทึกแล้ว ✓';
+  }catch(err){
+    const c=err&&err.code;
+    st.textContent=c==='declined'?'ยกเลิกการบันทึก':c==='rate_limited'?'รอสักครู่แล้วกดอีกครั้ง':c==='too_large'?'ไฟล์รวมใหญ่เกินสำหรับแอปนี้ ลองเปิดในเบราว์เซอร์บนคอม หรือกดบันทึกทีละคลิป':c==='host_unavailable'?'แอปนี้บันทึกไฟล์ไม่ได้ ลองเปิดหน้านี้ในเบราว์เซอร์':'รวมไฟล์ไม่สำเร็จ ลองอีกครั้ง';
+  }finally{btn.disabled=false}
+}
+$('#zipAll').addEventListener('click',zipAll);
+function render(){
+  const dates=[...new Set(clips.map(c=>c.date))].sort().reverse();
+  const btn=(v,t,n)=>`<button type="button" data-day="${esc(v)}" aria-pressed="${v===day}">${t}<small>${n}</small></button>`;
+  $('#days').innerHTML=btn('','ทั้งหมด',clips.length)+dates.map(d=>btn(d,'วันที่ '+esc(dayName(d)),clips.filter(c=>c.date===d).length)).join('');
+  const list=shown();
+  $('#zipAll').textContent=day?`⬇ โหลดทุกคลิปวันที่ ${dayName(day)} (.zip)`:'⬇ โหลดทุกคลิป (.zip)';
+  $('#zipSt').textContent='';
+  $('#latest').innerHTML=list.length?card(list[0],true):'<div class="empty">ไม่มีคลิปในวันนี้</div>';
+  $('#moreTitle').hidden=list.length<2;
+  $('#moreTitle').textContent=day?'คลิปอื่นของวันนี้':'คลิปก่อนหน้า';
+  $('#shelf').innerHTML=list.slice(1).map(c=>card(c,false)).join('');
+}
+$('#days').addEventListener('click',e=>{const b=e.target.closest('button[data-day]');if(!b)return;day=b.dataset.day;render();b.blur();const f=$(`#days button[data-day="${day}"]`);if(f)f.focus()});
+fetch('clips.json').then(r=>r.json()).then(list=>{
+  list=(Array.isArray(list)?list:[]).sort((a,b)=>String(b.date+b.time).localeCompare(String(a.date+a.time)));
+  if(!list.length){$('#latest').innerHTML='<div class="empty">ยังไม่มีคลิป</div>';return}
+  clips=list;render();
+}).catch(()=>{$('#latest').innerHTML='<div class="empty">โหลดรายการคลิปไม่ได้</div>'});
+if(window.claude&&claude.use)claude.use('downloads').then(d=>{dl=d;if(d)$('#zipAll').hidden=false}).catch(()=>{});
+}
+</script>
+</body></html>
