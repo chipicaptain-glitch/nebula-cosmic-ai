@@ -1,0 +1,90 @@
+// Shared math, noise and data layouts for every ISPC kernel.
+#pragma once
+typedef float<3> vec3;
+typedef float<2> vec2;
+#undef PI
+#define PI 3.14159265f
+
+struct Cam { float pos[3], r[3], u[3], f[3]; float tx, ty; int W, H; float jx, jy; };
+struct Sky {
+  float zen[3], hor[3], glow[3], sunDir[3], sunCol[3], amb[3], bounce[3];
+  float disc, discInt, stars, fog, fogH, expo, skyPow, glowPow;
+};
+#define NLEV 4
+struct Terrain {
+  float *h[NLEV]; float *sh[NLEV]; float *ao[NLEV];
+  float ext[NLEV]; float cx, cz, ymin, ymax; int N; int nlev;
+  float alb[3]; float rough; float glint; float rippleN;
+};
+struct ShadowMap { float *d; int S; float r[3], u[3], l[3], c[3]; float scale; float soft; };
+
+inline float dot(vec3 a, vec3 b){ return a.x*b.x+a.y*b.y+a.z*b.z; }
+inline float len(vec3 a){ return sqrt(dot(a,a)); }
+inline vec3 norm(vec3 a){ return a*(1.0f/sqrt(max(dot(a,a),1e-20f))); }
+inline vec3 cross(vec3 a, vec3 b){ vec3 r={a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x}; return r; }
+inline vec3 v3(float x,float y,float z){ vec3 r={x,y,z}; return r; }
+inline vec3 v3u(const uniform float a[3]){ vec3 r={a[0],a[1],a[2]}; return r; }
+inline float sat(float x){ return clamp(x,0.0f,1.0f); }
+inline float ss(float a,float b,float x){ float t=sat((x-a)/(b-a)); return t*t*(3-2*t); }
+inline float mixf(float a,float b,float t){ return a+(b-a)*t; }
+inline vec3 mixv(vec3 a,vec3 b,float t){ return a+(b-a)*t; }
+inline vec3 reflectv(vec3 d, vec3 n){ return d-n*(2*dot(d,n)); }
+inline float fract(float x){ return x-floor(x); }
+inline float gpow(float x,float e){ return pow(max(x,1e-6f),e); }
+
+inline unsigned int hashu(unsigned int x){ x^=x>>16; x*=0x7feb352dU; x^=x>>15; x*=0x846ca68bU; x^=x>>16; return x; }
+inline float h1(unsigned int x){ return (hashu(x)&0xffffff)*(1.0f/16777216.0f); }
+inline uniform float hu(uniform int k){ uniform unsigned int x=k; x^=x>>16; x*=0x7feb352dU; x^=x>>15; x*=0x846ca68bU; x^=x>>16; return (x&0xffffff)*(1.0f/16777216.0f); }
+inline float h2i(int x,int y){ return h1((unsigned int)x*73856093U ^ (unsigned int)y*19349663U); }
+inline float h3i(int x,int y,int z){ return h1((unsigned int)x*73856093U ^ (unsigned int)y*19349663U ^ (unsigned int)z*83492791U); }
+
+inline float noise2(float x,float y){
+  float fx=floor(x),fy=floor(y); int ix=(int)fx,iy=(int)fy; x-=fx;y-=fy;
+  float u=x*x*x*(x*(x*6-15)+10), v=y*y*y*(y*(y*6-15)+10);
+  return mixf(mixf(h2i(ix,iy),h2i(ix+1,iy),u),mixf(h2i(ix,iy+1),h2i(ix+1,iy+1),u),v)*2-1;
+}
+inline float noise3(vec3 p){
+  float fx=floor(p.x),fy=floor(p.y),fz=floor(p.z); int ix=(int)fx,iy=(int)fy,iz=(int)fz;
+  float x=p.x-fx,y=p.y-fy,z=p.z-fz; x=x*x*(3-2*x);y=y*y*(3-2*y);z=z*z*(3-2*z);
+  float a=mixf(mixf(h3i(ix,iy,iz),h3i(ix+1,iy,iz),x),mixf(h3i(ix,iy+1,iz),h3i(ix+1,iy+1,iz),x),y);
+  float b=mixf(mixf(h3i(ix,iy,iz+1),h3i(ix+1,iy,iz+1),x),mixf(h3i(ix,iy+1,iz+1),h3i(ix+1,iy+1,iz+1),x),y);
+  return mixf(a,b,z)*2-1;
+}
+inline float fbm2(float x,float y,uniform int o){ float s=0,a=0.5f; for(uniform int i=0;i<o;i++){ s+=a*noise2(x,y); float t=x*1.6f+y*1.2f; y=-x*1.2f+y*1.6f; x=t+3.7f; a*=0.5f;} return s; }
+inline float fbm3(vec3 p,uniform int o){ float s=0,a=0.5f; for(uniform int i=0;i<o;i++){ s+=a*noise3(p); p=p*2.03f+1.7f; a*=0.5f;} return s; }
+
+inline vec3 camRay(const uniform Cam &c, float px, float py){
+  float sx=((px+c.jx)/c.W*2-1)*c.tx, sy=(1-(py+c.jy)/c.H*2)*c.ty;
+  return v3u(c.f)+v3u(c.r)*sx+v3u(c.u)*sy;   // z-depth parameterised
+}
+
+// Sky colour without the sun disc (also used as fog colour).
+inline vec3 skyBase(const uniform Sky &s, vec3 rd){
+  float y=max(rd.y,0.0f);
+  vec3 c=mixv(v3u(s.hor),v3u(s.zen),1-exp(-gpow(y,s.skyPow)*3.2f));
+  float m=max(dot(rd,v3u(s.sunDir)),0.0f);
+  c=c+v3u(s.glow)*(gpow(m,s.glowPow)*0.75f+gpow(m,s.glowPow*9)*0.7f)*exp(-y*1.2f);
+  return c;
+}
+inline vec3 skyFull(const uniform Sky &s, vec3 rd){
+  vec3 c=skyBase(s,rd);
+  float m=dot(rd,v3u(s.sunDir));
+  if(s.discInt>0){
+    float d=acos(min(m,0.9999999f));
+    c=c+v3u(s.sunCol)*(s.discInt*(1-ss(s.disc*0.86f,s.disc,d)));
+    c=c+v3u(s.glow)*(0.35f*s.discInt*exp(-d/(s.disc*2.4f)));
+  }
+  if(s.stars>0){
+    vec3 q=rd*170; float fx=floor(q.x),fy=floor(q.y),fz=floor(q.z);
+    float h=h3i((int)fx,(int)fy,(int)fz);
+    if(h>0.985f){ vec3 o=v3(h3i((int)fx+7,(int)fy,(int)fz),h3i((int)fx,(int)fy+7,(int)fz),h3i((int)fx,(int)fy,(int)fz+7))*0.5f+0.25f;
+      vec3 e=q-v3(fx,fy,fz)-o; c=c+v3(0.8f,0.85f,1.0f)*(s.stars*exp(-dot(e,e)*120)*(h-0.985f)*66*ss(0.02f,0.3f,rd.y)); }
+  }
+  return c;
+}
+inline vec3 applyFog(const uniform Sky &s, vec3 col, vec3 ro, vec3 rd, float t){
+  float hgt=max(ro.y+rd.y*t*0.5f,0.0f);
+  float f=1-exp(-t*s.fog*exp(-hgt*s.fogH));
+  vec3 fr=rd; fr.y=max(fr.y*0.3f,0.0f)+0.015f;
+  return mixv(col,skyBase(s,norm(fr)),f);
+}
