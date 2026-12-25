@@ -16,5 +16,5 @@ export -f part; export B K J
 printf '%s\n' "0 6" "6 14" "14 17.5" "17.5 21" "21 24" "24 30" "30 34" "34 38.5" "38.5 41" "41 44" "44 47" "47 52.5" "52.5 58.5" "58.5 60" "60 61.5" "61.5 64.5" "64.5 66" "66 68.5" "68.5 70" "70 75" "75 78.5" "78.5 82" "82 86.5" "86.5 89" "89 90.5" "90.5 93.5" "93.5 96" "96 98.5" "98.5 101" | xargs -P $J -L 1 bash -c 'part $0 $1'
 ls $B/parts/*.mkv | sort | sed "s#.*/#file '#; s#\$#'#" > $B/parts/list.txt
 ffmpeg -v error -f concat -safe 0 -i $B/parts/list.txt -f rawvideo -pix_fmt rgb24 - | python3 tools/captions.py $L 0 $B/fonts | ffmpeg -v error -y -f rawvideo -pix_fmt rgb24 -s 1920x1080 -r 30 -i - -i $B/score.wav \
-  -vf scale=out_color_matrix=bt709:out_range=tv -c:v libx264 -preset slow -crf 17 -maxrate 40M -bufsize 60M -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:a aac -b:a 256k -shortest -movflags +faststart "$OUT"
+  -vf scale=out_color_matrix=bt709:out_range=tv -c:v libx264 -preset slow -crf 17 -maxrate 40M -bufsize 60M -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -af volume=-0.6dB -c:a aac -b:a 256k -shortest -movflags +faststart "$OUT"
 echo "$OUT"

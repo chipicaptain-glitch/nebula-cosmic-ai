@@ -10,7 +10,7 @@ struct Studio{ std::vector<float>pl; std::vector<float>at,bd;
   }
   static Gem gem(V3 c,float r,V3 rot){Gem g;set3(g.c,c);g.rad=r;V3 X=rotX(rotY(rotZ(V3(1,0,0),rot.z),rot.y),rot.x),Y=rotX(rotY(rotZ(V3(0,1,0),rot.z),rot.y),rot.x),Z=rotX(rotY(rotZ(V3(0,0,1),rot.z),rot.y),rot.x);float m[9]={X.x,X.y,X.z,Y.x,Y.y,Y.z,Z.x,Z.y,Z.z};memcpy(g.m,m,36);return g;}
 };
-template<class C,class R>void studioFrame(Engine&e,const Look&L,float t,C camf,R r){e.puffs.clear();e.clearAcc();for(int k=0;k<e.K;k++){float tk=t+e.shutter*(k+.5f)/e.K;Cam c=e.cam(camf(tk),kJ[k][0],kJ[k][1]);r(c,tk,k);}scale_planes(e.acc.data(),e.np*4,1.f/e.K);finish(e,L,true);}
+template<class C,class R>void studioFrame(Engine&e,const Look&L,float t,C camf,R r){e.puffs.clear();e.clearAcc();for(int k=0;k<e.K;k++){float tk=t+e.shutter*(k+.5f)/e.K;V3 j=jit(k,e.K);Cam c=e.cam(camf(tk),j.x,j.y);r(c,tk,k);}scale_planes(e.acc.data(),e.np*4,1.f/e.K);finish(e,L,true);}
 inline Look studioLook(){Look L;L.sky.expo=1.15f;L.bloom=.13f;L.vig=.9f;L.grain=.030f;L.satu=1.08f;L.ap=0;return L;}
 
 inline void sGrain(Engine&e,Studio&S,float t,float T,int mode){ // mode 0 opening, 1 cluster, 2 falling, 3 ending

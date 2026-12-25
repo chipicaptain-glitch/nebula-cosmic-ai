@@ -132,11 +132,13 @@ inline void finish(Engine&e,const Look&L,bool useDof){ int W=e.W,H=e.H;size_t np
   rows(H,[&](int a,int b){tonemap(src,e.bl.data(),W,H,e.out.data(),L.sky.expo,L.bloom,L.vig,L.grain,e.frame*7+1,L.fade,L.satu,L.flash,a,b);});
 }
 inline const float kJ[8][2]={{-.25f,-.25f},{.25f,.25f},{.25f,-.25f},{-.25f,.25f},{0,0},{.4f,0},{0,.4f},{-.4f,.1f}};
+// sub-pixel offset of time sample k: the table up to 8 samples, a low-discrepancy sequence beyond that
+inline V3 jit(int k,int K){if(K<=8)return V3(kJ[k][0],kJ[k][1],0);float a=(k+.5f)*.7548777f,b=(k+.5f)*.5698403f;return V3(.7f*(a-std::floor(a)-.5f),.7f*(b-std::floor(b)-.5f),0);}
 // One desert frame. cam(t) gives the pose, draw(sink,t,k) emits grains.
 template<class C,class D>void desertFrame(Engine&e,Ground&g,const Look&L,float t,C camf,D draw,V3 sc,float sh,size_t maxId,bool doPost=true){
   e.reserve(maxId+16);initShadow(e,L.sky,sc,sh,L.soft);{ShadowSink s(e);draw(s,t+e.shutter*.5f,0);}
   e.clearAcc();int K=e.K;Cam c0;
-  for(int k=0;k<K;k++){float tk=t+e.shutter*(k+.5f)/K;Cam c=e.cam(camf(tk),kJ[k][0],kJ[k][1]);if(k==0)c0=c;
+  for(int k=0;k<K;k++){float tk=t+e.shutter*(k+.5f)/K;V3 j=jit(k,K);Cam c=e.cam(camf(tk),j.x,j.y);if(k==0)c0=c;
 #pragma omp parallel for
     for(int i=0;i<e.np;i++)e.vis[i].store(0x7f7fffffffffffffull,std::memory_order_relaxed);
     {CamSink s(e,c);draw(s,tk,k);}
