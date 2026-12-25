@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><title>Nebula OS ad</title>
+<style>
+@font-face{font-family:Anuphan;src:url(/os/fonts/anuphan.woff2);font-weight:100 700}
+@font-face{font-family:NC;src:url(/os/fonts/clock.woff2);font-weight:100 1000;font-stretch:25% 151%}
+*{box-sizing:border-box;margin:0}
+body{width:1080px;height:1920px;overflow:hidden;background:#000;font-family:Anuphan;color:#fff;-webkit-font-smoothing:antialiased}
+#s,#s>*{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden}
+#out{z-index:2}#bg{z-index:0}#back{z-index:1}#front{z-index:3}#fade{z-index:4;pointer-events:none}
+.ln{position:absolute;left:0;width:1080px;text-align:center;font-weight:700;white-space:nowrap;line-height:1.45}
+.ln span{display:inline-block}
+.dg{position:absolute;left:0;width:1080px;text-align:center;font-family:NC;white-space:nowrap;line-height:.8;font-variation-settings:"wght" 760,"wdth" 62}
+#end{position:absolute;inset:0}
+</style></head><body><div id="s"><div id="bg"></div><div id="back"></div><canvas id="out" width="1080" height="1920"></canvas><div id="front"></div><div id="fade"></div></div>
+<script src="/os/data/stars.js"></script><script src="/os/lib/astronomy.browser.min.js"></script><script src="/os/js/lib.js"></script><script src="/os/js/icons.js"></script>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<script type="module" src="/ad.js"></script></body></html>

@@ -1,0 +1,7 @@
+ui/
+out/
+still/
+node_modules/
+package*.json
+*.wav
+*.mp4
