@@ -98,7 +98,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;heigh
 /* ท้องฟ้า */
 .skyapp{background:#040914;color:#fff}.skyapp canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
 .skb{position:absolute;right:12px;top:calc(var(--bar) + 8px);display:grid;gap:8px}.skb .ib{background:#0b1a2ecc}
-.skf{position:absolute;left:12px;right:12px;bottom:calc(var(--nav) + 10px);background:#0b1a2ee0;border-radius:26px;padding:8px 18px 4px;--trk:#ffffff38;--th:#ffb488}.skf small{font-size:14px;font-weight:500;color:#c3d2e6}.skf .pill{min-height:32px;height:32px}.skf div{display:flex;align-items:center;justify-content:space-between;font-weight:600;min-height:38px;font-variant-numeric:tabular-nums}
+.skf{position:absolute;left:12px;right:12px;bottom:calc(var(--nav) + 10px);background:#0b1a2ee0;border-radius:26px;padding:8px 18px 4px;--trk:#ffffff38;--th:#ffb488}.skf div>*{white-space:nowrap;flex:none}.skf div>small{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}.skf small{font-size:14px;font-weight:500;color:#c3d2e6}.skf .pill{min-height:32px;height:32px}.skf div{display:flex;gap:10px;align-items:center;justify-content:space-between;font-weight:600;min-height:38px;font-variant-numeric:tabular-nums}
 .ski{position:absolute;left:12px;right:12px;bottom:calc(var(--nav) + 118px);background:#fff;color:#14202e;border-radius:26px;padding:13px 18px;display:none;line-height:1.4}.ski.on{display:block;animation:up2 .4s var(--spring)}@keyframes up2{from{transform:translateY(40px);opacity:0}}.ski b{font-size:1.25em;font-weight:600}.ski small{display:block;color:#4a5a6b;font-size:.93em}.ski span{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:4px}.ski i{font-style:normal;font-weight:500}
 
 /* นาฬิกา ปฏิทิน */
