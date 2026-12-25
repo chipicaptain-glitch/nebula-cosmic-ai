@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Nebula OS</title>
+<meta name="claude:search" content="Nebula OS is an interactive phone operating system that runs in the browser, in Thai. A person unlocks a lock screen, swipes between a home screen, app switcher, control center and notifications, and uses fourteen built-in apps including an assistant, camera, photos, music, a real star map, notes, calendar and settings. Dark teal and rust nebula wallpaper. Also known as a mobile OS simulator, launcher, or phone UI prototype.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05161c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nebula OS">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/os.css">
+<link rel="stylesheet" href="css/apps.css">
+</head>
+<body>
+<main id="desk">
+  <section id="guide">
+    <h1>Nebula OS</h1>
+    <p>ระบบปฏิบัติการมือถือที่ใช้งานได้จริงในเบราว์เซอร์ เปิดบนโทรศัพท์แล้วจะเต็มจอทันที</p>
+    <ul id="tips"></ul>
+    <claude-share></claude-share>
+  </section>
+  <div id="device">
+    <button class="side power" id="b-power" type="button" aria-label="ปุ่มเปิด/ปิดหน้าจอ" title="เปิด/ปิดหน้าจอ"></button>
+    <button class="side vup" id="b-vup" type="button" aria-label="เพิ่มเสียง" title="เพิ่มเสียง"></button>
+    <button class="side vdn" id="b-vdn" type="button" aria-label="ลดเสียง" title="ลดเสียง"></button>
+    <div id="screen">
+      <canvas id="wp-back"></canvas><div id="wp-img"></div>
+      <div id="home"></div>
+      <div id="lockclock"><div id="lk-date"></div><div id="lk-time"></div></div>
+      <canvas id="wp-front"></canvas>
+      <div id="lock"></div>
+      <div id="wins"></div>
+      <div id="recents"></div>
+      <div class="zone" id="z-left"></div><div class="zone" id="z-right"></div>
+      <div id="backhint"></div>
+      <div id="search"></div>
+      <div id="shade-n" class="shade"></div>
+      <div id="shade-c" class="shade"></div>
+      <div id="status"></div>
+      <div id="halo"></div>
+      <div id="toasts"></div>
+      <div class="zone" id="z-top"></div><div class="zone" id="z-bottom"><i></i></div>
+      <div id="hud"></div>
+      <div id="menu"></div>
+      <div id="nightlight"></div><div id="dim"></div>
+      <div id="aod"></div>
+      <div id="boot"></div>
+    </div>
+  </div>
+</main>
+<noscript>Nebula OS ต้องเปิด JavaScript</noscript>
+<script src="data/stars.js"></script>
+<script src="lib/astronomy.browser.min.js"></script>
+<script src="js/glyphs.js"></script>
+<script src="js/lib.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/wallpaper.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/astro.js"></script>
+<script src="js/shell.js"></script>
+<script src="js/home.js"></script>
+<script src="js/apps/core.js"></script>
+<script src="js/apps/talk.js"></script>
+<script src="js/apps/media.js"></script>
+<script src="js/apps/sky.js"></script>
+<script src="js/apps/time.js"></script>
+<script src="js/apps/tools.js"></script>
+<script src="js/apps/settings.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
