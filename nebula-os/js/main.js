@@ -9,7 +9,7 @@ $('#home').style.opacity = 0; document.fonts?.ready.then(() => N.emit('fonts'));
 // แจ้งเตือนชุดแรกมาจากข้อมูลในเครื่องและท้องฟ้าจริง
 if (!N.store.get('booted', false)) {
   const t = N.astro.tonight(), now = Date.now(), nx = N.events.on(new Date()).find(e => e.t > N.hm()) || N.events.on(N.addDays(new Date(), 1))[0];
-  N.notes = [{ id: 's1', app: 'messages', title: 'พลอย', body: 'เย็นนี้ร้านเดิมนะ จองไว้ทุ่มนึง', args: { chat: 'ploy' }, at: now - 9e5 }, { id: 's2', app: 'sky', title: t.t, body: t.d, args: { tonight: 1 }, at: now - 24e5 }, nx && { id: 's3', app: 'calendar', title: nx.title, body: (nx.d === N.ymd() ? 'วันนี้ ' : 'พรุ่งนี้ ') + (nx.t ? nx.t + ' น.' : 'ทั้งวัน'), args: { d: nx.d }, at: now - 6e6 }].filter(Boolean);
+  N.notes = [{ id: 's1', app: 'messages', title: 'พลอย', body: `${N.late ? 'พรุ่งนี้เย็น' : 'เย็นนี้'}ร้านเดิมนะ จองไว้ทุ่มนึง`, args: { chat: 'ploy' }, at: now - 9e5 }, { id: 's2', app: 'sky', title: t.t, body: t.d, args: { tonight: 1 }, at: now - 24e5 }, nx && { id: 's3', app: 'calendar', title: nx.title, body: (nx.d === N.ymd() ? 'วันนี้ ' : 'พรุ่งนี้ ') + (nx.t ? nx.t + ' น.' : 'ทั้งวัน'), args: { d: nx.d }, at: now - 6e6 }].filter(Boolean);
   N.store.set('notes.sys', N.notes); N.store.set('booted', true);
 }
 N.emit('notes');
