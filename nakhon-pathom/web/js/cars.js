@@ -106,7 +106,7 @@ const paint = () => mat({ roughness: .5, envMapIntensity: 1.15 }, {
 
 export const SPEC = {
   sedan: { name: 'รถเก๋ง', top: 44, acc: 7.5, turn: .56, base: 2.64, r: [.92, 2.2], seat: null }, pickup: { name: 'รถกระบะ', top: 41, acc: 6.6, turn: .52, base: 3.14, r: [.98, 2.62], seat: null }, van: { name: 'รถตู้', top: 38, acc: 5.6, turn: .52, base: 3.07, r: [.98, 2.6], seat: null },
-  bike: { name: 'มอเตอร์ไซค์', top: 33, acc: 9, turn: .62, base: 1.24, r: [.4, .92], seat: [0, .80, -.2], hands: [.3, 1.05, .2], feet: [.17, .32, .1], two: true, rider: [0, .82, -.56] }, tuktuk: { name: 'ตุ๊กตุ๊ก', top: 22, acc: 5, turn: .66, base: 2.17, r: [.7, 1.5], seat: [0, .85, .28], hands: [.3, 1.17, .7], feet: [.16, .42, .72], rider: [.28, .9, -.7] }, songthaew: { name: 'รถสองแถว', top: 32, acc: 5, turn: .5, base: 3.3, r: [.96, 3.0], seat: null },
+  bike: { name: 'มอเตอร์ไซค์', top: 33, acc: 9, turn: .62, base: 1.24, r: [.4, .92], seat: [0, .80, -.2], hands: [.325, 1.09, .15], bar: [.84, .54], feet: [.17, .32, .1], two: true, rider: [0, .82, -.56] }, tuktuk: { name: 'ตุ๊กตุ๊ก', top: 22, acc: 5, turn: .66, base: 2.17, r: [.7, 1.5], seat: [0, .85, .28], hands: [.31, 1.2, .635], bar: [.88, .47], feet: [.16, .42, .72], rider: [.28, .9, -.7] }, songthaew: { name: 'รถสองแถว', top: 32, acc: 5, turn: .5, base: 3.3, r: [.96, 3.0], seat: null },
 };
 export const COLORS = ['#f3f3f0', '#1c1e21', '#a9aeb3', '#b3161b', '#1d4f96', '#0e7a55', '#f2b705', '#e2611c', '#6a3fa0', '#e58fb0'].map(c => new THREE.Color(c));
 

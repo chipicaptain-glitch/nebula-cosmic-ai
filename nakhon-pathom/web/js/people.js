@@ -28,7 +28,7 @@ const skinMat = (map, tint) => {
   m.customProgramCacheKey = () => 'person'; return m;
 };
 
-const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), a1 = new THREE.Vector3(), b1 = new THREE.Vector3(), c1 = new THREE.Vector3();
+const m1 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), a1 = new THREE.Vector3(), b1 = new THREE.Vector3(), c1 = new THREE.Vector3();
 export class Person {
   static async make(id, tint) { const p = new Person(); p.kit = await body(id); p.build(tint); return p; }
   build(tint) {
@@ -53,6 +53,13 @@ export class Person {
     A = this.by[A]; B = this.by[B]; C = this.by[C]; this.root.updateWorldMatrix(true, false); this.bones[0].updateMatrixWorld(true); const T = v4.set(x, y, z).applyMatrix4(this.root.matrixWorld); a1.setFromMatrixPosition(A.matrixWorld); b1.setFromMatrixPosition(B.matrixWorld); c1.setFromMatrixPosition(C.matrixWorld); const l1 = a1.distanceTo(b1), l2 = b1.distanceTo(c1), d = Math.min(a1.distanceTo(T), (l1 + l2) * .999), dir = v1.copy(T).sub(a1).normalize(), p = v2.set(...pole).applyQuaternion(this.root.getWorldQuaternion(q1)); p.addScaledVector(dir, -p.dot(dir)).normalize(); const ca = (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), knee = v3.copy(a1).addScaledVector(dir, l1 * ca).addScaledVector(p, l1 * Math.sqrt(Math.max(0, 1 - ca * ca)));
     const turn = (o, from, to) => { o.parent.getWorldQuaternion(q1); q2.setFromUnitVectors(from.normalize(), to.normalize()); o.quaternion.premultiply(q1).premultiply(q2).premultiply(q1.invert()); };
     turn(A, b1.clone().sub(a1), knee.clone().sub(a1)); A.updateMatrixWorld(true); b1.setFromMatrixPosition(B.matrixWorld); c1.setFromMatrixPosition(C.matrixWorld); turn(B, c1.clone().sub(b1), T.clone().sub(b1)); B.updateMatrixWorld(true);
+  }
+  /** Close a hand round a bar. n = L or R; the bar runs outwards along (ax, -az), palm on top, fingers over the front. */
+  grip(n, ax, az) {
+    const e = n === 'L' ? 1 : -1, H = this.by[`B_${n}_Hand`], f = i => this.by[`B_${n}_Finger${i}`], at = o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld), Q = this.root.getWorldQuaternion(new THREE.Quaternion()), spin = (o, r) => { o.parent.getWorldQuaternion(q1); o.quaternion.premultiply(q1).premultiply(r).premultiply(q1.invert()); };
+    H.updateMatrixWorld(true); const w = at(H), base = (k, d) => { k.normalize(); d.addScaledVector(k, -d.dot(k)).normalize(); return m1.makeBasis(k, d, v3.crossVectors(k, d)); };
+    q2.setFromRotationMatrix(base(at(f(4)).sub(at(f(1))), at(f(2)).sub(w))).invert(); const D = new THREE.Vector3(e * az, -.32 * ax, ax).applyQuaternion(Q), r = new THREE.Quaternion().setFromRotationMatrix(base(new THREE.Vector3(e * ax, 0, -az).applyQuaternion(Q), D)).multiply(q2); spin(H, r); H.updateMatrixWorld(true);
+    const X = new THREE.Vector3().crossVectors(D, v2.set(0, -1, 0).applyQuaternion(Q)).normalize(), bend = (o, a) => { spin(o, q2.setFromAxisAngle(X, a)); o.updateMatrixWorld(true); }; for (const i of [1, 2, 3, 4]) { bend(f(i), .95); bend(f(i + '1'), 1.2); bend(f(i + '2'), .7); } bend(f(0), .55); bend(f('01'), .35);
   }
   dispose() { this.root.removeFromParent(); this.mesh.skeleton.dispose(); this.mesh.material.dispose(); }
 }

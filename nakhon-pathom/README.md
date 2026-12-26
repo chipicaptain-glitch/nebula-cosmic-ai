@@ -71,3 +71,17 @@ Tested against the Firebase emulator with two browsers (sign-up, wrong password,
 | People and their movements | [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), MIT licence, © 2020 Microsoft; reduced and re-packed |
 
 `web/data/buildings.json`, `roads.json`, `town.json` and `play.json` are derived from OpenStreetMap and stay under the ODbL.
+
+## Teaser
+
+`teaser/` makes the 31-second landscape teaser. The pictures are filmed inside the running game with free cameras, the music and sounds are written in numpy, and nothing comes from a video or music generator.
+
+```sh
+cd teaser                                   # needs playwright, numpy, scipy, Pillow, ffmpeg
+for s in "dawn 144" "climb 144" "pass 36" "side 36" "bike 36" "bridge 36" "rajini 36" "station 36" "palace 36" "central 36" \
+         "phrapathom 18" "hospital 18" "church 18" "vihara 18" "cast 72" "night 216"; do set -- $s; node shoot.js $1 0 $2 frames; done
+node text.js fonts words                    # fonts: kanit500.ttf, kanit600.ttf, srisakdi700.ttf from Google Fonts (OFL)
+python3 score.py score.wav && python3 comp.py frames words score.wav teaser.mp4
+```
+
+The line-up of ten characters is staged for the camera. The frames and the finished film are not kept in the repository.
