@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { U } from './kit.js';
 import { temple, TURN } from './temple.js';
-import { ground, beyond, buildings, trees, refl } from './city.js';
+import { ground, beyond, buildings, dress, trees, refl } from './city.js';
 import { decode, roads, signs, parked, traffic, furniture } from './town.js';
 import { places } from './places.js';
+import { landmarks, clear as makeRoom } from './landmarks.js';
 import { makeSky } from './sky.js';
 
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, phone = matchMedia('(pointer: coarse)').matches, q = new URLSearchParams(location.search);
@@ -29,7 +30,7 @@ const SHORT = { temple: 'องค์พระ', ruang: 'พระร่วง�
 const LABELS = [['พระราชวังสนามจันทร์', -1560, 30, 40], ['พระที่นั่งพิมานปฐม', -1686, 22, 8], ['เทวาลัยคเณศร์', -1585, 16, 2], ['สถานีรถไฟนครปฐม', -80, 20, -521], ['คลองเจดีย์บูชา', -140, 6, -375], ['วัดพระงาม', -554, 26, -428], ['วัดไผ่ล้อม', -490, 24, 190], ['ตลาดปฐมมงคล', 656, 20, 402], ['โรงพยาบาลนครปฐม', 1612, 66, 190], ['มหาวิทยาลัยศิลปากร', -2174, 40, 76], ['เซ็นทรัล นครปฐม', -1238, 34, 1588], ['อ่างเก็บน้ำประปานคร', -396, 8, -1254], ['ถนนเพชรเกษม', 420, 12, 1010], ['พระประโทณเจดีย์', 3978, 58, 517], ['วัดพระเมรุ', 749, 20, 935]];
 
 /* ---------- loading with real progress ---------- */
-const FILES = { 'buildings.json': 1676, 'trees.csv': 292, 'roads.json': 413, 'town.json': 377, 'far.webp': 655, 'city.webp': 1379, 'city_mask.webp': 290, 'temple.webp': 543, 'temple_mask.webp': 60, 'palace.webp': 150, 'palace_mask.webp': 25 };
+const FILES = { 'buildings.json': 1676, 'trees.csv': 292, 'roads.json': 413, 'town.json': 377, 'play.json': 9, 'far.webp': 655, 'city.webp': 1379, 'city_mask.webp': 290, 'temple.webp': 543, 'temple_mask.webp': 60, 'palace.webp': 150, 'palace_mask.webp': 25 };
 const total = Object.values(FILES).reduce((a, b) => a + b) * 1024; let got = 0;
 const grab = async n => { const r = await fetch('data/' + n); if (!r.ok) throw Error(n + ' ' + r.status); const rd = r.body.getReader(), c = []; for (;;) { const { done, value } = await rd.read(); if (done) break; c.push(value); got += value.length; load.style.setProperty('--p', Math.min(96, got / total * 100)); } return new Blob(c); };
 const tex = async (n, max) => { const b = await grab(n); let i = await createImageBitmap(b, { imageOrientation: 'flipY' }); if (i.width > max) i = await createImageBitmap(b, { imageOrientation: 'flipY', resizeWidth: max, resizeHeight: Math.round(i.height * max / i.width), resizeQuality: 'high' }); const t = new THREE.Texture(i); t.flipY = false; t.needsUpdate = true; return t; };
@@ -40,14 +41,14 @@ async function start() {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(42, 1, 1, 14000), sky = makeSky(R, scene), ctl = new OrbitControls(cam, R.domElement);
   sky.sun.shadow.mapSize.set(phone ? 2048 : 4096, phone ? 2048 : 4096); Object.assign(ctl, { enableDamping: true, dampingFactor: .07, minDistance: 6, maxDistance: 5200, maxPolarAngle: 1.555, rotateSpeed: .6, zoomSpeed: 1.1, zoomToCursor: true, autoRotateSpeed: .35 });
   const big = Math.min(R.capabilities.maxTextureSize, (navigator.deviceMemory || 8) < 4 ? 2048 : 4096), an = Math.min(8, R.capabilities.getMaxAnisotropy());
-  const J = b => b.text().then(JSON.parse), jobs = [grab('buildings.json').then(J), grab('trees.csv').then(b => b.text()), grab('roads.json').then(J), grab('town.json').then(J), tex('far.webp', 2048), ...['city', 'temple', 'palace'].flatMap(n => [tex(n + '.webp', big), tex(n + '_mask.webp', 2048)])];
-  const [bd, tr, rd, tw, far, c0, c1, t0, t1, p0, p1] = await Promise.all(jobs);
+  const J = b => b.text().then(JSON.parse), jobs = [grab('buildings.json').then(J), grab('trees.csv').then(b => b.text()), grab('roads.json').then(J), grab('town.json').then(J), grab('play.json').then(J), tex('far.webp', 2048), ...['city', 'temple', 'palace'].flatMap(n => [tex(n + '.webp', big), tex(n + '_mask.webp', 2048)])];
+  const [bd, tr, rd, tw, pj, far, c0, c1, t0, t1, p0, p1] = await Promise.all(jobs);
   $('msg').textContent = 'กำลังตั้งองค์พระ'; await new Promise(r => setTimeout(r, 30));
   scene.add(beyond(), ground('far', far, null, ['city'], an), ground('city', c0, c1, ['temple', 'palace'], an), ground('temple', t0, t1, [], an), ground('palace', p0, p1, [], an));
   const tm = temple(); scene.add(tm.root); tm.root.updateMatrixWorld(true);
-  const small = phone || innerWidth < 700, houses = buildings(bd, small); scene.add(houses); const rows = tr.trim().split('\n').slice(1).map(l => l.split(',').map(Number)), wood = trees(rows, (x, y) => Math.hypot(x, y) < (small ? 330 : 620) || Math.hypot(x + 1560, y + 40) < 300 || !small && Math.hypot(x + 1130, y + 1500) < 330); scene.add(wood);
+  const small = phone || innerWidth < 700, houses = (dress(bd, pj.zones || []), buildings(bd, small)); scene.add(houses); const rows = makeRoom(tw, tr.trim().split('\n').slice(1).map(l => l.split(',').map(Number))), wood = trees(rows, (x, y) => Math.hypot(x, y) < (small ? 330 : 620) || Math.hypot(x + 1560, y + 40) < 300 || !small && Math.hypot(x + 1130, y + 1500) < 330); scene.add(wood);
   await Promise.race([document.fonts.load('600 30px Kanit', 'กขA'), new Promise(r => setTimeout(r, 2500))]).catch(() => 0);
-  const net = decode(rd.roads), tf = traffic(net, rd.tracks, small ? 420 : 900), pl = places(), fu = furniture(tw, small, TURN), sg = signs(tw.signs, small); scene.add(roads(net, rd.tracks), tf.root, pl, fu.root, sg, parked(tw.parked, small)); tf.setTrain(-420); tf.tick(.01);
+  const net = decode(rd.roads), tf = traffic(net, rd.tracks, small ? 420 : 900), pl = places(), fu = furniture(tw, small, TURN), sg = signs(tw.signs, small), lm = landmarks(); scene.add(roads(net, rd.tracks), tf.root, pl, lm.root, fu.root, sg, parked(tw.parked, small)); tf.setTrain(-420); tf.tick(.01);
   /* water: the banks are drawn once more, upside down and at half size, and the ground shader picks that picture up */
   const by = (o, x0, x1, z0, z1) => { const g = o.geometry; if (!g.attributes.position) return false; g.computeBoundingBox(); const b = g.boundingBox; return b.min.x < x1 && b.max.x > x0 && b.min.z < z1 && b.max.z > z0; };
   tm.stupa.traverse(o => o.layers.enable(1)); pl.traverse(o => o.layers.enable(1)); wood.children.forEach(o => o.userData.near && o.layers.enable(1)); houses.children.forEach(o => o.userData.block && by(o, -500, 500, -480, -120) && o.layers.enable(1));

@@ -99,7 +99,7 @@ export function temple() {
   add(inst(pot.geometry(), wall, at(56, 51.6, .5, a => Math.round(a / TAU * 56 - .5) % 3 !== 0))); add(inst(urn.geometry(), wall, at(56, 51.7, .5, a => Math.round(a / TAU * 56 - .5) % 3 === 0))); add(inst(lp.geometry(), wall, at(20, 52.6, .5)));
   /* floors */
   const fl = new Parts();
-  fl.add(lathe([[57.4, T + .02], [46, T + .02]], 96), '#a79c88'); fl.add(lathe([[53.4, T + .05], [50.4, T + .05]], 96), '#9a6250'); fl.add(lathe([[89, T], [63, T]], 128), '#ae6a56');
+  fl.add(lathe([[57.4, T + .02], [46, T + .02]], 96), '#a79c88'); fl.add(lathe([[53.4, T + .05], [50.4, T + .05]], 96), '#9a6250'); fl.add(lathe([[89.45, T], [63, T]], 128), '#ae6a56');
   const paving = mat({ roughness: .9 }, { color: `{ vec2 q = vW.xz / .62; float k = 1. - smoothstep(.15, .7, fwidth(q.x) + fwidth(q.y)); vec2 g = abs(fract(q) - .5); diffuseColor.rgb *= 1. - .2 * k * smoothstep(.43, .5, max(g.x, g.y)); diffuseColor.rgb *= .84 + .3 * mix(.5, h21(floor(q)), k * .7) + .1 * vn(vW.xz * .12); }`, ...LIT(.5) });
   add(fl.mesh(paving));
 

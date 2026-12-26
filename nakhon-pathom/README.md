@@ -5,25 +5,57 @@ Works on a phone. Drag to turn, pinch to zoom, slide the time from morning to ni
 
     cd web && python3 -m http.server 8000      # then open http://localhost:8000
 
-three.js 0.180.0 comes from jsDelivr, fonts from Google Fonts. There is no build step.
+`index.html` is the viewer, `game.html` is the game (below). three.js 0.180.0 comes from jsDelivr, fonts from Google Fonts. There is no build step.
 
 | File | What it makes |
 |---|---|
 | `web/js/temple.js`, `kit.js` | the stupa, gallery, vihans, bell towers; shared mesh and shader helpers |
 | `web/js/city.js` | ground, buildings with facades by use, trees, water |
 | `web/js/town.js` | road markings, tracks, shop signs, wires, lamps, fuel stations, station, tents, traffic |
-| `web/js/places.js`, `sky.js`, `main.js` | palace and other landmarks, sun and sky, page and camera |
-| `tools/build_data.py` | turns the raw downloads into `web/data/` |
+| `web/js/places.js`, `sky.js`, `main.js` | palace and Phra Prathon, sun and sky, page and camera |
+| `web/js/landmarks.js` | places modelled from photographs: mall, both station halls, hospital, schools, temples, church, bridge, university buildings, court, zoo |
+| `web/js/play.js`, `world.js`, `cars.js`, `crowd.js`, `people.js`, `campus.js`, `sound.js` | the game: controls and screens, collisions and routes, vehicles, traffic and passers-by, people, school gates and pitches, sound |
+| `web/js/net.js`, `web/config.js` | accounts, saved progress, other players |
+| `tools/build_data.py`, `game_data.py` | turn the raw downloads into `web/data/` |
+| `tools/people_convert.js`, `people_textures.py` | turn Microsoft Rocketbox avatars into `web/people/` |
 
 `NPT_RAW=/path/to/raw PYTHONHASHSEED=1 python3 tools/build_data.py buildings trees roads extras ground:far ground:city ground:temple ground:palace`
+`NPT_RAW=/path/to/raw python3 tools/game_data.py`
 The raw downloads are not included.
+
+## The game
+
+Walk, run, call one of six vehicles and drive it, carry passengers and parcels for coins, check in at 48 real places.
+Phone: drag on the left to walk, on the right to look. Keyboard: WASD or arrows, Shift to run, Space to jump or brake, E to get in and out.
+
+It picks one of three ways to keep accounts, in this order:
+
+| Where it runs | Accounts | Other players |
+|---|---|---|
+| your own site, `web/config.js` filled in | Google, Facebook, Apple, e-mail, phone, or as a guest | everyone on the site, in rooms |
+| a Claude artifact | the visitor's Claude account | people the artifact is shared with who are signed in |
+| anywhere else | none, progress stays in the browser | no |
+
+### เปิดให้ทุกคนสมัครเล่น (Firebase ของคุณเอง)
+
+1. เข้า https://console.firebase.google.com แล้วสร้างโปรเจกต์
+2. Authentication > Sign-in method เปิดวิธีที่อยากให้ใช้ (Google กับอีเมลเปิดได้ทันที ส่วน Facebook กับ Apple ต้องไปขอรหัสจากเจ้านั้นก่อน)
+3. Realtime Database > Create database เลือกสิงคโปร์ แบบ locked mode
+4. Project settings > Your apps > Web คัดลอกค่า config มาใส่ใน `web/config.js` แล้วลบวิธีที่ไม่ได้เปิดออกจาก `providers`
+5. ที่โฟลเดอร์นี้สั่ง `npx firebase-tools login` แล้ว `npx firebase-tools deploy --project รหัสโปรเจกต์` จะได้ทั้งเว็บและกฎกันข้อมูล
+
+ค่าใน config เปิดเผยได้ ตัวที่กันข้อมูลคือ `firebase/database.rules.json` ห้ามข้ามขั้นที่ 5
+แผนฟรี (Spark) ออนไลน์พร้อมกันได้ [ไม่เกิน 100 คน](https://firebase.google.com/docs/database/usage/limits) ส่วนสมัครด้วยเบอร์โทร [ต้องใช้แผนจ่ายเงิน Blaze](https://firebase.google.com/pricing) คิดเงินต่อ SMS ถ้าใช้แผนฟรีให้ลบ `'phone'` ออก
+
+Tested against the Firebase emulator with two browsers (sign-up, wrong password, saving, seeing each other, refusing writes to someone else's data). Real Google, Facebook, Apple and SMS sign-in have not been tested: they need a real project.
 
 ## What is measured and what is not
 
 - **From the map:** building outlines, roads, bridges, tracks, platforms, water, highway footbridges, traffic lights, car parks, fuel stations, shop names and positions.
 - **From satellites:** ground and large-roof colours and the white tents (6 December 2026), building heights (2023), tree positions and heights.
 - **Worked out:** the use of most buildings, which wall a sign hangs on, road widths by class, bridge heights.
-- **Invented:** facade patterns, wall colours, rooftop clutter, poles and wires, lamp posts, parked cars, traffic, trains, the shape of the shopping centres and of the present station hall.
+- **Invented:** facade patterns, wall colours, rooftop clutter, poles and wires, lamp posts, parked cars, traffic, trains, the shape of the other shopping centres. In the game also the gates of most schools, flagpoles, people and how they walk about.
+- **From photographs:** the places in `landmarks.js`. Each stands on its mapped outline; proportions are read off the pictures, and backs, roofs and small ornament that no picture showed are guesses. The king's statue at Phrapathom Witthayalai and the pens in the zoo are placed by eye. No usable photograph was found of the Mueang police station, Thepakorn hospital, Bangkok Hospital Sanam Chan or most of the municipal schools, so those keep the generic look.
 - **Stupa:** 120.45 m high, proportions measured from photographs, small ornament simplified. The older stupa inside is an impression.
 
 ## Sources
@@ -35,6 +67,7 @@ The raw downloads are not included.
 | Trees | [Meta/WRI Canopy Height](https://registry.opendata.aws/dataforgood-fb-forests/) (CC BY 4.0) |
 | Ground colour | contains modified Copernicus Sentinel data 2026 (Sentinel-2, 6 December 2026) |
 | History and dimensions | Thai Wikipedia, [Dhammathai](https://www.dhammathai.org/watthai/dbview.php?No=13), [Silpa Wattanatham](https://www.silpa-mag.com/?p=144387), [Thairath](https://www.thairath.co.th/money/business_marketing/trends/2767277) |
-| Shapes (photographs, not included) | Wikimedia Commons users Preecha.MJ, กสิณธร ราชโอรส, Disthan, Supanut Arunoprayote, Z3144228 |
+| Shapes (photographs looked at, none included) | Wikimedia Commons users Preecha.MJ, กสิณธร ราชโอรส, Disthan, Supanut Arunoprayote, Z3144228 and the Nakhon Pathom Hospital picture; centralpattana.co.th, thelist.group, bangkokbiznews.com, tsco.or.th, rn.ac.th, nc.ac.th, lemon8-app.com, online-news.biz, sangha14.org, khunnaiver.blogspot.com, palanla.com, catholichaab.com, pantip.com, nakhonpathomcity.go.th, travel.trueid.net |
+| People and their movements | [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), MIT licence, © 2020 Microsoft; reduced and re-packed |
 
-`web/data/buildings.json`, `roads.json` and `town.json` are derived from OpenStreetMap and stay under the ODbL.
+`web/data/buildings.json`, `roads.json`, `town.json` and `play.json` are derived from OpenStreetMap and stay under the ODbL.

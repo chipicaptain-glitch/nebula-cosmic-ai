@@ -1,0 +1,34 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "name": { ".validate": "newData.isString() && newData.val().length <= 16" },
+        "char": { ".validate": "newData.isString() && newData.val().matches(/^[mf][1-5]$/)" },
+        "tint": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 15" },
+        "coins": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9999999" },
+        "jobs": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 99999" },
+        "seen": { "$i": { ".validate": "$i.matches(/^[0-9]{1,2}$/) && newData.isString() && newData.val().length <= 80" } },
+        "$other": { ".validate": false }
+      }
+    },
+    "live": {
+      "$town": {
+        ".read": "auth != null && $town.matches(/^t[0-9]{1,2}$/)",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && $town.matches(/^t[0-9]{1,2}$/)",
+          ".validate": "newData.hasChildren(['n', 'c', 'x', 'z', 'at'])",
+          "n": { ".validate": "newData.isString() && newData.val().length <= 16" },
+          "c": { ".validate": "newData.isString() && newData.val().matches(/^[mf][1-5]$/)" },
+          "a": { ".validate": "newData.isString() && newData.val().length <= 6" },
+          "k": { ".validate": "newData.isString() && newData.val().length <= 9" },
+          "at": { ".validate": "newData.val() === now" },
+          "$n": { ".validate": "$n.matches(/^(t|x|y|z|h|cc|v|s|co)$/) && newData.isNumber()" }
+        }
+      }
+    }
+  }
+}

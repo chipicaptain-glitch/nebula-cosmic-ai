@@ -1,0 +1,60 @@
+// Walking people. Bodies and movements: Microsoft Rocketbox avatar library (MIT licence), re-coloured and slimmed down for the web.
+import * as THREE from 'three';
+import { U } from './kit.js';
+
+const base = new URL('../people/', import.meta.url), cache = new Map();
+const cut = async (name, first) => { const b = await (await fetch(new URL(name, base))).arrayBuffer(), n = new Uint32Array(b, 0, 1)[0]; return [JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), b, 4 + n]; };
+const once = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
+
+const moves = g => once('moves-' + g, async () => {
+  const [h, b, o] = await cut(`moves-${g}.bin`), n = h.names.length;
+  for (const c of Object.values(h.clips)) { c.Q = new Int16Array(b, o + c.q, c.n * n * 4); c.R = new Int16Array(b, o + c.r, c.n * 3); c.T = (c.n - 1) / c.fps; c.slide = [0, 2].map(k => (c.R[(c.n - 1) * 3 + k] - c.R[k]) / (c.n - 1)); }
+  h.high = h.clips.idle.R[1] / 5000; return h;
+});
+const body = id => once(id, async () => {
+  const [[h, b, o0], pic] = await Promise.all([cut(id + '.bin'), fetch(new URL(id + '.webp', base)).then(r => r.blob()).then(x => createImageBitmap(x, { imageOrientation: 'flipY', premultiplyAlpha: 'none' }))]); let o = o0; const v = h.verts, take = (A, n) => { const a = new A(b, o, n); o += Math.ceil(a.byteLength / 4) * 4; return a; };
+  const P = Float32Array.from(take(Int16Array, v * 3), x => x / 1e4), N = take(Int8Array, v * 3), T = take(Uint16Array, v * 2), SI = take(Uint8Array, v * 4), SW = take(Uint8Array, v * 4), at = { position: new THREE.BufferAttribute(P, 3), normal: new THREE.BufferAttribute(N, 3, true), uv: new THREE.BufferAttribute(T, 2, true), skinIndex: new THREE.BufferAttribute(SI, 4), skinWeight: new THREE.BufferAttribute(SW, 4, true) };
+  const lods = [h.tris, ...h.lod].map(n => { const g = new THREE.BufferGeometry(); for (const k in at) g.setAttribute(k, at[k]); g.setIndex(new THREE.BufferAttribute(take(Uint16Array, n * 3), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.4); g.boundingBox = new THREE.Box3(new THREE.Vector3(-1, -.1, -1), new THREE.Vector3(1, 2.1, 1)); return g; });
+  const map = new THREE.Texture(pic); map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; map.needsUpdate = true;
+  const rest = tree(h.bones); rest[0].updateMatrixWorld(true); return { id, h, lods, map, inv: rest.map(b => b.matrixWorld.clone().invert()), moves: await moves(id[0]) };
+});
+const tree = rows => { const B = rows.map(([name, p, x, y, z, a, b, c, w, s]) => { const o = new THREE.Bone(); o.name = name; o.position.set(x / 100, y / 100, z / 100); o.quaternion.set(a, b, c, w); return o; }); rows.forEach((r, i) => r[1] >= 0 && B[r[1]].add(B[i])); return B; };
+
+const skinMat = (map, tint) => {
+  const m = new THREE.MeshStandardMaterial({ map, roughness: .72, side: THREE.DoubleSide, alphaTest: .42, envMapIntensity: .8 }), t = { value: new THREE.Color(tint || '#fff') };
+  m.userData.tint = t; m.onBeforeCompile = s => { Object.assign(s.uniforms, { uTint: t, uNight: U.night }); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTint; uniform float uNight;')
+    .replace('#include <map_fragment>', `#include <map_fragment>\n if (vMapUv.x < .6655) { diffuseColor.rgb *= mix(uTint, vec3(1.), smoothstep(.80, .93, diffuseColor.a)); diffuseColor.a = 1.; }`)
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(.10, .095, .09), vec3(.22, .163, .10), uNight);'); };
+  m.customProgramCacheKey = () => 'person'; return m;
+};
+
+const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), a1 = new THREE.Vector3(), b1 = new THREE.Vector3(), c1 = new THREE.Vector3();
+export class Person {
+  static async make(id, tint) { const p = new Person(); p.kit = await body(id); p.build(tint); return p; }
+  build(tint) {
+    const { h, lods, map, inv, moves: M } = this.kit; this.root = new THREE.Group(); this.bones = tree(h.bones); this.root.add(this.bones[0]); this.mesh = new THREE.SkinnedMesh(lods[0], skinMat(map, tint)); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.boundingSphere = lods[0].boundingSphere; this.mesh.boundingBox = lods[0].boundingBox; this.root.add(this.mesh);
+    this.mesh.bind(new THREE.Skeleton(this.bones, inv), new THREE.Matrix4()); this.high = this.bones[0].position.y; this.k = this.high / M.high; const at = new Map(M.names.map((n, i) => [n, i])); this.map = this.bones.map(b => at.has(b.name) ? at.get(b.name) * 4 : -1); this.by = Object.fromEntries(this.bones.map(b => [b.name, b])); this.cur = { c: M.clips.idle, t: Math.random() * 3 }; this.old = null; this.f = 1; this.name = 'idle'; this.level = 0; this.seat = 0;
+  }
+  tint(c) { this.mesh.material.userData.tint.value.set(c); }
+  /** Switch movement with a short cross-fade; walking and running keep the same foot in front. */
+  play(name, fade = .22) { if (this.name === name) return; const c = this.kit.moves.clips[name], g = n => n === 'walk' || n === 'run' || n === 'stroll'; this.old = this.cur; this.cur = { c, t: g(name) && g(this.name) ? this.old.t / this.old.c.T * c.T : 0 }; this.name = name; this.f = 0; this.fade = fade; }
+  speed(name = this.name) { return this.kit.moves.clips[name].speed * this.k; }
+  lod(i) { if (i !== this.level) { this.level = i; this.mesh.geometry = this.kit.lods[i]; } }
+  /** rate: how fast the clip runs, 1 = as recorded. */
+  tick(dt, rate = 1) {
+    const s = this.cur, o = this.old; s.t = (s.t + dt * rate) % s.c.T; if (s.t < 0) s.t += s.c.T; if (o) { o.t = (o.t + dt * rate) % o.c.T; if (o.t < 0) o.t += o.c.T; this.f = Math.min(1, this.f + dt / this.fade); if (this.f >= 1) this.old = null; }
+    const f = this.f * this.f * (3 - 2 * this.f), get = (s, m, q) => { const x = s.t * s.c.fps, i = Math.min(Math.floor(x), s.c.n - 2), w = x - i, n = this.kit.moves.names.length * 4, A = s.c.Q, a = i * n + m, b = a + n; let d = A[a] * A[b] + A[a + 1] * A[b + 1] + A[a + 2] * A[b + 2] + A[a + 3] * A[b + 3] < 0 ? -1 : 1; return q.set(A[a] * (1 - w) + A[b] * w * d, A[a + 1] * (1 - w) + A[b + 1] * w * d, A[a + 2] * (1 - w) + A[b + 2] * w * d, A[a + 3] * (1 - w) + A[b + 3] * w * d).normalize(); };
+    this.bones.forEach((b, i) => { const m = this.map[i]; if (m < 0) return; get(s, m, b.quaternion); if (this.old) { get(o, m, q1); b.quaternion.copy(q1.slerp(b.quaternion, f)); } });
+    const hip = (s, v) => { const x = s.t * s.c.fps, i = Math.min(Math.floor(x), s.c.n - 2), w = x - i, R = s.c.R, g = k => (R[i * 3 + k] * (1 - w) + R[i * 3 + 3 + k] * w), l = s.c.slide; return v.set((g(0) - R[0] - l[0] * x) / 5000, g(1) / 5000, (g(2) - R[2] - l[1] * x) / 5000); };
+    hip(s, v1); if (this.old) v1.lerp(hip(o, v2), 1 - f); this.bones[0].position.copy(v1).multiplyScalar(this.k); this.bones[0].position.y += this.seat;
+  }
+  /** Bend an arm or leg so that its end reaches a point given in the person's own space; pole = which way the elbow or knee points. */
+  reach(A, B, C, x, y, z, pole) {
+    A = this.by[A]; B = this.by[B]; C = this.by[C]; this.root.updateWorldMatrix(true, false); this.bones[0].updateMatrixWorld(true); const T = v4.set(x, y, z).applyMatrix4(this.root.matrixWorld); a1.setFromMatrixPosition(A.matrixWorld); b1.setFromMatrixPosition(B.matrixWorld); c1.setFromMatrixPosition(C.matrixWorld); const l1 = a1.distanceTo(b1), l2 = b1.distanceTo(c1), d = Math.min(a1.distanceTo(T), (l1 + l2) * .999), dir = v1.copy(T).sub(a1).normalize(), p = v2.set(...pole).applyQuaternion(this.root.getWorldQuaternion(q1)); p.addScaledVector(dir, -p.dot(dir)).normalize(); const ca = (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), knee = v3.copy(a1).addScaledVector(dir, l1 * ca).addScaledVector(p, l1 * Math.sqrt(Math.max(0, 1 - ca * ca)));
+    const turn = (o, from, to) => { o.parent.getWorldQuaternion(q1); q2.setFromUnitVectors(from.normalize(), to.normalize()); o.quaternion.premultiply(q1).premultiply(q2).premultiply(q1.invert()); };
+    turn(A, b1.clone().sub(a1), knee.clone().sub(a1)); A.updateMatrixWorld(true); b1.setFromMatrixPosition(B.matrixWorld); c1.setFromMatrixPosition(C.matrixWorld); turn(B, c1.clone().sub(b1), T.clone().sub(b1)); B.updateMatrixWorld(true);
+  }
+  dispose() { this.root.removeFromParent(); this.mesh.skeleton.dispose(); this.mesh.material.dispose(); }
+}
+export const FOLK = ['m1', 'm2', 'm3', 'm4', 'm5', 'f1', 'f2', 'f3', 'f4', 'f5'];
+export const LOOKS = { m1: 'เสื้อยืดดำ', m2: 'เสื้อลาย', m3: 'เสื้อเชิ้ต', m4: 'ชุดวอร์ม', m5: 'นักศึกษาชาย', f1: 'นักศึกษาหญิง', f2: 'เสื้อยืดเทา', f3: 'เสื้อสายเดี่ยว', f4: 'แจ็กเก็ตชมพู', f5: 'พยาบาล' };
