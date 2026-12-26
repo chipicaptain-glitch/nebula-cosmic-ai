@@ -26,7 +26,7 @@ The raw downloads are not included.
 ## The game
 
 Walk, run, call one of six vehicles and drive it, carry passengers and parcels for coins, check in at 48 real places.
-Phone: drag on the left to walk, on the right to look. Keyboard: WASD or arrows, Shift to run, Space to jump or brake, E to get in and out.
+Phone: always sideways, even with rotation locked (the page turns itself; it stands upright while you type). Drag on the left to walk, on the right to look. Keyboard: WASD or arrows, Shift to run, Space to jump or brake, E to get in and out.
 
 It picks one of three ways to keep accounts, in this order:
 
