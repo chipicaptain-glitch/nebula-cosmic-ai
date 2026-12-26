@@ -1,4 +1,5 @@
 // Present-day street life from the latest map: marked roads, railway tracks, shop signs, power lines, fuel stations, traffic.
+import { free } from './lite.js';
 import * as THREE from 'three';
 import { Parts, faces, mat, U } from './kit.js';
 import { inst, rnd } from './city.js';
@@ -79,7 +80,7 @@ export function signs(rows, small) {
     if (!hh && (x + y) % 5 < 2) { const m = Y + 1.1, D = .68, L = 2.9; for (const s of [1, -1]) { const e = X + tx * (h * .9 + s * .04), f = Z + tz * (h * .9 + s * .04), I0 = [e + nX * .1, f + nZ * .1], O = [e + nX * (D + .1), f + nZ * (D + .1)], [A, B] = s > 0 ? [O, I0] : [I0, O]; quad([[A[0], m, A[1]], [B[0], m, B[1]], [B[0], m + L, B[1]], [A[0], m + L, A[1]]], [[u0, v1], [u0, v0], [u1, v0], [u1, v1]], [tx * s, 0, tz * s]); } }
   }
   const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); G.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); G.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(P.length).fill(255), 3, true)); G.setIndex(I);
-  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const m = new THREE.Mesh(G, mat({ map: tx, roughness: .5 }, { emit: 'totalEmissiveRadiance += diffuseColor.rgb * uNight * .95;' })); m.name = 'signs'; return m;
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; free(tx); const m = new THREE.Mesh(G, mat({ map: tx, roughness: .5 }, { emit: 'totalEmissiveRadiance += diffuseColor.rgb * uNight * .95;' })); m.name = 'signs'; return m;
 }
 
 /* ---------- vehicles ---------- */

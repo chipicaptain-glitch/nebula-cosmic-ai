@@ -110,11 +110,14 @@ export function dress(rec, zones) {
     for (const b of rec) { if (b[0] === 1 || b[0] > 4 || b.k != null) continue; let x = b[4], y = b[5], n = 1, sx = x, sy = y; for (let i = 6; i < b.length; i += 2) { sx += x += b[i]; sy += y += b[i + 1]; n++; } sx /= n; sy /= n; if (sx < x0 || sx > x1 || sy < y0 || sy > y1) continue; let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > sy !== p[j][1] > sy && sx < (p[j][0] - p[i][0]) * (sy - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; if (c && b[1] > 64) { b.k = z[0]; if (b[1] > 78) b[0] = 3; } } }
 }
 
+/** A number list that is written over and over instead of thrown away: loading the town used to leave hundreds of megabytes behind. */
+class Sheet { constructor(T, n) { this.T = T; this.a = new T(n); this.n = 0; } room(k) { if (this.n + k > this.a.length) { const b = new this.T(Math.max(this.a.length * 2, this.n + k)); b.set(this.a); this.a = b; } } take() { return this.a.slice(0, this.n); } }
 export function buildings(rec, lite) {
+  const SP = new Sheet(Float32Array, 12e4), SN = new Sheet(Int8Array, 16e4), SK = new Sheet(Uint8Array, 16e4), ST = new Sheet(Float32Array, 8e4), SQ = new Sheet(Float32Array, 8e4), SI = new Sheet(Uint32Array, 8e4), I = { push(...L) { SI.room(L.length); for (const i of L) SI.a[SI.n++] = i; } };
   const out = new THREE.Group(), material = buildMat(), wats = new Parts(), roofs = new Parts(), R = rnd(5), CH = 760, col = new THREE.Color(), extra = { tank: [], cond: [], shed: [], post: [], dish: [] };
   for (let s = 0; s < rec.length; s += CH) {
-    const P = [], N = [], K = [], T = [], I = [], Q = []; let use = 0, h = 0;
-    const v = (x, y, z, nx, ny, nz, c, a, u, w) => (P.push(x, y, z), N.push(nx * 127, ny * 127, nz * 127, 0), K.push(c.r * 255, c.g * 255, c.b * 255, a), T.push(u, w), Q.push(use, h), P.length / 3 - 1);
+    for (const S of [SP, SN, SK, ST, SQ, SI]) S.n = 0; let use = 0, h = 0, nv = 0;
+    const v = (x, y, z, nx, ny, nz, c, a, u, w) => { SP.room(3); SN.room(4); SK.room(4); ST.room(2); SQ.room(2); let i = SP.n; SP.a[i] = x; SP.a[i + 1] = y; SP.a[i + 2] = z; SP.n += 3; i = SN.n; SN.a[i] = nx * 127; SN.a[i + 1] = ny * 127; SN.a[i + 2] = nz * 127; SN.a[i + 3] = 0; SN.n += 4; i = SK.n; SK.a[i] = c.r * 255; SK.a[i + 1] = c.g * 255; SK.a[i + 2] = c.b * 255; SK.a[i + 3] = a; SK.n += 4; i = ST.n; ST.a[i] = u; ST.a[i + 1] = w; ST.n += 2; i = SQ.n; SQ.a[i] = use; SQ.a[i + 1] = h; SQ.n += 2; return nv++; };
     for (const b of rec.slice(s, s + CH)) {
       const roof = b[2], p = []; use = b[0]; h = b[1] / 10; let x = b[4], y = b[5]; p.push([x / 10, y / 10]); for (let i = 6; i < b.length; i += 2) p.push([(x += b[i]) / 10, (y += b[i + 1]) / 10]);
       if (HAND.has(b[4] + ',' + b[5]) || GONE.has(b[4] + ',' + b[5]) || use === 0 && Math.abs(p[0][0] + 1520) < 9 && Math.abs(p[0][1] + 83) < 20) continue; if (use === 1) { wat(wats, roofs, p, h); continue; }     // modelled by hand in landmarks.js, and two doubtful boxes inside the palace hall
@@ -126,7 +129,7 @@ export function buildings(rec, lite) {
         const nx = (y1 - y0) / l, nz = (x1 - x0) / l; use = look ? 8 + b.k : blank >= 0 && i % 2 === blank ? 7 : b[0]; const q = v(x0, 0, -y0, nx, 0, nz, wall, a, u, 0); v(x1, 0, -y1, nx, 0, nz, wall, a, u + l, 0); v(x1, h, -y1, nx, 0, nz, wall, a, u + l, h); v(x0, h, -y0, nx, 0, nz, wall, a, u, h); I.push(q, q + 1, q + 2, q, q + 2, q + 3); u += l;
       }
       use = b[0]; if (roof === 0 || n !== 4) {
-        const f = THREE.ShapeUtils.triangulateShape(p.map(q => new THREE.Vector2(q[0], q[1])), []), q = P.length / 3, hy = use === 2 || use === 3 || use === 5 ? h - .65 : h; for (const [px, py] of p) v(px, hy, -py, 0, 1, 0, rl, a, px * .3, py * .3); for (const t of f) I.push(q + t[0], q + t[1], q + t[2]);
+        const f = THREE.ShapeUtils.triangulateShape(p.map(q => new THREE.Vector2(q[0], q[1])), []), q = nv, hy = use === 2 || use === 3 || use === 5 ? h - .65 : h; for (const [px, py] of p) v(px, hy, -py, 0, 1, 0, rl, a, px * .3, py * .3); for (const t of f) I.push(q + t[0], q + t[1], q + t[2]);
         if (near && (use === 2 || use === 3)) {                              // rooftop life: tin rooms, steel water tanks, condensers, dishes
           const e = i => Math.hypot(p[(i + 1) % n][0] - p[i][0], p[(i + 1) % n][1] - p[i][1]); let k = 0; for (let i = 1; i < n; i++) if (e(i) > e(k)) k = i; const L = e(k), dx = (p[(k + 1) % n][0] - p[k][0]) / L, dy = (p[(k + 1) % n][1] - p[k][1]) / L, ry = Math.atan2(dy, dx);
           for (let t = 2; t < L - 1; t += 4) { const g = (d, o) => [p[k][0] + dx * (t + o) - dy * d, p[k][1] + dy * (t + o) + dx * d], c = R(), put = (A, d, o, z = hy, k = 1, cc) => { const [x, y] = g(d, o); A.push([x, z, -y, ry, k, cc]); }; if (n === 4 && e((k + 1) % 4) < 7) { if (c < .3) put(extra.tank, 2, 0); continue; } if (c < .2) put(extra.shed, 5, 0, hy, .8 + R() * .5, SHED[Math.floor(R() * 5)]); else if (c < .66) put(extra.tank, 2.2, .4); if (R() < .4) put(extra.cond, 3.6, -1); if (R() < .14) put(extra.dish, 1.2, 1, hy, 1, DISH[Math.floor(R() * 5)]); }
@@ -135,13 +138,13 @@ export function buildings(rec, lite) {
         const e = (i, j) => Math.hypot(p[i][0] - p[j][0], p[i][1] - p[j][1]), o = e(0, 1) >= e(1, 2) ? 0 : 1, c = [0, 1, 2, 3].map(i => p[(i + o) % 4]), W = e((1 + o) % 4, (2 + o) % 4), L = e(o, (1 + o) % 4), rise = roof === 3 ? Math.min(W * .10, 3) : Math.min(W * .24, 3.4), ov = roof === 3 ? .3 : .55;
         const mx = (c[0][0] + c[2][0]) / 2, my = (c[0][1] + c[2][1]) / 2, ex = [(c[1][0] - c[0][0]) / L, (c[1][1] - c[0][1]) / L], ey = [(c[2][0] - c[1][0]) / W, (c[2][1] - c[1][1]) / W], w2 = W / 2 + ov, l2 = L / 2 + ov, r2 = roof === 2 ? Math.max(l2 - w2, .1) : l2, yb = h - ov * rise / (W / 2) * .6;
         const G = (s, t, z) => [mx + ex[0] * s + ey[0] * t, z, -(my + ex[1] * s + ey[1] * t)], A = [G(-l2, -w2, yb), G(l2, -w2, yb), G(l2, w2, yb), G(-l2, w2, yb), G(-r2, 0, h + rise), G(r2, 0, h + rise)];
-        const face = (q, c2, uv) => { const [a0, a1, a2] = q, ux = a1[0] - a0[0], uy = a1[1] - a0[1], uz = a1[2] - a0[2], vx = a2[0] - a0[0], vy = a2[1] - a0[1], vz = a2[2] - a0[2]; let X = uy * vz - uz * vy, Y = uz * vx - ux * vz, Z = ux * vy - uy * vx; const m = Math.hypot(X, Y, Z) || 1; X /= m; Y /= m; Z /= m; const k = P.length / 3; q.forEach((t, i) => v(...t, X, Y, Z, c2, a, uv[i][0], uv[i][1])); for (let i = 1; i < q.length - 1; i++) I.push(k, k + i, k + i + 1); };
+        const face = (q, c2, uv) => { const [a0, a1, a2] = q, ux = a1[0] - a0[0], uy = a1[1] - a0[1], uz = a1[2] - a0[2], vx = a2[0] - a0[0], vy = a2[1] - a0[1], vz = a2[2] - a0[2]; let X = uy * vz - uz * vy, Y = uz * vx - ux * vz, Z = ux * vy - uy * vx; const m = Math.hypot(X, Y, Z) || 1; X /= m; Y /= m; Z /= m; const k = nv; q.forEach((t, i) => v(...t, X, Y, Z, c2, a, uv[i][0], uv[i][1])); for (let i = 1; i < q.length - 1; i++) I.push(k, k + i, k + i + 1); };
         face([A[0], A[1], A[5], A[4]], rl, [[-l2, 0], [l2, 0], [r2, 1], [-r2, 1]]); face([A[2], A[3], A[4], A[5]], rl, [[l2, 0], [-l2, 0], [-r2, 1], [r2, 1]]);
         if (use !== 6) { const ec = roof === 2 ? rl : wall, z = roof === 2 ? 0 : h; face([A[1], A[2], A[5]], ec, [[-w2, z], [w2, z], [0, z + .6]]); face([A[3], A[0], A[4]], ec, [[w2, z], [-w2, z], [0, z + .6]]); }
       }
     }
-    if (!P.length) continue;
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(N), 4, true)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(K), 4, true)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setAttribute('aU', new THREE.Float32BufferAttribute(Q, 2)); g.setIndex(I);
+    if (!nv) continue;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(SP.take(), 3)); g.setAttribute('normal', new THREE.BufferAttribute(SN.take(), 4, true)); g.setAttribute('color', new THREE.BufferAttribute(SK.take(), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(ST.take(), 2)); g.setAttribute('aU', new THREE.BufferAttribute(SQ.take(), 2)); g.setIndex(new THREE.BufferAttribute(nv < 65536 ? new Uint16Array(SI.a.subarray(0, SI.n)) : SI.take(), 1));
     const m = new THREE.Mesh(g, material); m.castShadow = m.receiveShadow = true; m.userData.block = 1; out.add(m);
   }
   const wm = mat({ roughness: .8, side: THREE.DoubleSide }, { emit: 'totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .74, .42) * uNight * .16;' });

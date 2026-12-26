@@ -1,5 +1,6 @@
 // The shops of the game: a food stall and a clothes stall beside the temple lane, and a car yard on an empty plot by the main road.
 // The stalls follow photographs of khao lam sellers round the great stupa and of car yards in Nakhon Pathom; the shops themselves are made up.
+import { free } from './lite.js';
 import * as THREE from 'three';
 import { Parts, mat, U } from './kit.js';
 import { MADE } from './gear.js';
@@ -13,7 +14,7 @@ export const SHOPS = {
 for (const s of Object.values(SHOPS)) { const d = s.reach > 10 ? 13.6 : 2.6; s.at = [s.x + Math.sin(s.yaw) * d, s.z + Math.cos(s.yaw) * d, s.yaw + Math.PI]; }
 
 const sign = (text, w, h, bg, fg, sub) => { const c = document.createElement('canvas'), k = 1024 / w; c.width = 1024; c.height = Math.round(h * k); const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; const H = c.height; g.font = `600 ${H * (sub ? .46 : .6)}px Kanit, Sarabun, sans-serif`; g.fillText(text, 512, H * (sub ? .37 : .54), 960); if (sub) { g.font = `600 ${H * .24}px Kanit, Sarabun, sans-serif`; g.fillText(sub, 512, H * .78, 960); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return new THREE.Mesh(new THREE.PlaneGeometry(w, h), Object.assign(new THREE.MeshStandardMaterial({ map: t, roughness: .55, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: .12 }), { lamp: 1 })); };
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; free(t); return new THREE.Mesh(new THREE.PlaneGeometry(w, h), Object.assign(new THREE.MeshStandardMaterial({ map: t, roughness: .55, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: .12 }), { lamp: 1 })); };
 const umbrella = (P, x, z, y, r, a, b) => { P.cyl(.022, .022, y + .12, '#d5d8da', x, 0, z, 8); for (let i = 0; i < 8; i++) { const g = new THREE.ConeGeometry(r, .52, 1, 1, true, i * .7854, .7854); P.add(g, i % 2 ? a : b, x, y, z); } for (let i = 0; i < 8; i++) { const t = i * .7854 + .39; P.add(new THREE.PlaneGeometry(r * .765, .14), i % 2 ? a : b, x + Math.sin(t) * r * .924, y - .32, z + Math.cos(t) * r * .924, 0, t, 0); } };
 
 export function stalls() {

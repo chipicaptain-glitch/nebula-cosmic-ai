@@ -65,7 +65,8 @@ export class World {
 }
 /** Position-only triangles of everything solid in a group, in world space, instances included. */
 export function solids(root, keep) {
-  root.updateMatrixWorld(true); const P = [], v = new THREE.Vector3(), m = new THREE.Matrix4(), add = (g, M) => { const p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count; for (let i = 0; i < n; i++) { v.fromBufferAttribute(p, ix ? ix.getX(i) : i).applyMatrix4(M); P.push(v.x, v.y, v.z); } };
+  root.updateMatrixWorld(true); const v = new THREE.Vector3(), m = new THREE.Matrix4(), t = new Float32Array(9); let A = new Float32Array(9 * 2 ** 14), k = 0;
+  const add = (g, M) => { const p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count; for (let i = 0; i + 2 < n; i += 3) { for (let j = 0; j < 3; j++) { v.fromBufferAttribute(p, ix ? ix.getX(i + j) : i + j).applyMatrix4(M); t[j * 3] = v.x; t[j * 3 + 1] = v.y; t[j * 3 + 2] = v.z; } if (Math.min(t[1], t[4], t[7]) >= 24) continue; if (k + 9 > A.length) { const B = new Float32Array(A.length * 2); B.set(A); A = B; } A.set(t, k); k += 9; } };
   root.traverse(o => { if (!o.isMesh || !o.geometry.attributes.position || keep && !keep(o)) return; if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); add(o.geometry, m.premultiply(o.matrixWorld)); } else add(o.geometry, o.matrixWorld); });
-  const Q = []; let y0; for (let i = 0; i < P.length; i += 9) { y0 = Math.min(P[i + 1], P[i + 4], P[i + 7]); if (y0 < 24) for (let j = 0; j < 9; j++) Q.push(P[i + j]); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Q, 3)); g.computeBoundingBox(); return { geometry: g, box: g.boundingBox.clone().expandByScalar(1.5) };
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(A.slice(0, k), 3)); g.computeBoundingBox(); return { geometry: g, box: g.boundingBox.clone().expandByScalar(1.5) };
 }

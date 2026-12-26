@@ -1,4 +1,5 @@
 // School gates, flags and sports grounds. Positions come from the map. The gates of Silpakorn University and Phrapathom Witthayalai follow photographs; the other gates, the flags and goals are generic.
+import { free } from './lite.js';
 import * as THREE from 'three';
 import { Parts, mat, U } from './kit.js';
 
@@ -8,7 +9,7 @@ export function campus({ gates, flags, courts }, shut) {      // shut: the schoo
   /* name boards share one picture */
   const W = 1024, H = 96, cv = document.createElement('canvas'); cv.width = W; cv.height = H * gates.length; const g = cv.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle';
   gates.forEach(([, , , name], i) => { const k = LOOK[name] || {}; g.fillStyle = k.bg || '#12472f'; g.fillRect(0, i * H, W, H); g.strokeStyle = k.edge || '#e9c25a'; g.lineWidth = 5; g.strokeRect(7, i * H + 7, W - 14, H - 14); g.fillStyle = k.fg || '#fff6dc'; g.font = '600 52px Kanit, Sarabun, sans-serif'; g.fillText(name, W / 2, i * H + H * .54, W - 60); });
-  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const B = { p: [], n: [], t: [], i: [] };
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; free(tx); const B = { p: [], n: [], t: [], i: [] };
   gates.forEach(([x, y, a, name], i) => {
     const k = LOOK[name] || {}, post = k.post || cream, cap = k.cap || green;
     const r = a * Math.PI / 180, ry = Math.PI / 2 + r; P.push(x, 0, -y, ry);                        // local +z looks out to the street

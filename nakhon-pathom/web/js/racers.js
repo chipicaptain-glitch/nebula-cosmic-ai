@@ -1,4 +1,5 @@
 // Race cars: a wide coupe, a slammed pickup with a wing, as raced in Thailand, and a tuk-tuk for fun. Made-up teams, named after things Nakhon Pathom is known for.
+import { free } from './lite.js';
 import * as THREE from 'three';
 import { mat, U } from './kit.js';
 import { MAKE, Body, skin, hull, patch, seams, mirrors, wheel, PAINT, GLASS, BLACK, CHROME, HEAD, TAIL, AMBER, FLAT } from './cars.js';
@@ -45,7 +46,7 @@ function livery(t, kind, px) {
   }
   { const X = z => 512 - z * M, Y = x => 832 + x * M; g.fillStyle = t.b; g.fillRect(X(2.7), Y(-.30), 5.4 * M, .60 * M); g.fillStyle = t.c; g.fillRect(X(2.7), Y(-.36), 5.4 * M, .06 * M); g.fillRect(X(2.7), Y(.30), 5.4 * M, .06 * M); plate(X(tuk ? -.16 : truck ? 0 : 1.24), Y(0), tuk ? 58 : 46, -Math.PI / 2); }
   { const Y = y => 1280 - y * M; g.save(); g.beginPath(); g.rect(0, 1024, 512, 256); g.clip(); g.fillStyle = t.b; g.fillRect(0, 1024, 512, 256); g.fillStyle = t.c; g.fillRect(0, Y(tuk ? .40 : .42), 512, 9); const on = bright(t.b) ? (bright(t.a) ? '#14171a' : t.a) : bright(t.c) ? t.c : '#ffffff'; if (!tuk) { word(t.name, 230, Y(truck ? .70 : .64), 64, 175, on); plate(375, Y(truck ? .71 : .65), 30); } g.restore(); g.save(); g.beginPath(); g.rect(512, 1024, 512, 256); g.clip(); g.fillStyle = t.a; g.fillRect(512, 1024, 512, 256); g.fillStyle = t.b; g.fillRect(768 - .3 * M, 1024, .6 * M, 256); if (tuk) plate(768, Y(.80), 27); g.restore(); }
-  const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; return x;
+  const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; return free(x);
 }
 const coat = pic => { const lamp = { value: new THREE.Vector2() }, map = { value: pic }, m = mat({ roughness: .5, envMapIntensity: 1.2, side: THREE.DoubleSide }, {
   vpars: 'varying vec3 vO, vON;', vert: 'vO = position; vON = objectNormal;', pars: 'varying vec3 vO, vON; uniform sampler2D uPic; uniform vec2 uLamp; float kd;',

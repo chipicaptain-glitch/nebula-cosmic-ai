@@ -1,4 +1,5 @@
 // Places rebuilt from photographs, each on its footprint from the map. What a photograph did not show (backs, roofs, exact sizes) is an estimate.
+import { free } from './lite.js';
 import * as THREE from 'three';
 import { Parts, faces, lathe, mat, thaiRoof } from './kit.js';
 
@@ -22,7 +23,7 @@ class Boards {
     for (const q of this.q) { const lines = q.text.split('\n').length, ph = Math.round(Math.min(92 * lines, q.o.px || 999)), pw = Math.min(W, Math.round(ph * q.w / q.h)), k = q.text + JSON.stringify(q.o) + pw; if (!cells.has(k)) { if (x + pw > W) { x = 0; y += row; row = 0; } cells.set(k, { x, y, w: pw, h: ph, q }); x += pw + 4; row = Math.max(row, ph + 4); } q.c = cells.get(k); }
     const H = THREE.MathUtils.ceilPowerOfTwo(y + row), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle';
     for (const { x, y, w, h, q } of cells.values()) { const { bg, fg = '#fff', edge, font = 'Kanit, Sarabun, sans-serif', weight = 600 } = q.o, L = q.text.split('\n'); if (bg) { g.fillStyle = bg; g.fillRect(x, y, w, h); } if (edge) { g.strokeStyle = edge; g.lineWidth = 6; g.strokeRect(x + 6, y + 6, w - 12, h - 12); } g.fillStyle = fg; L.forEach((t, i) => { const s = h / L.length * (bg ? .58 : .74) * (q.o.sizes?.[i] || 1); g.font = `${weight} ${s}px ${font}`; g.fillText(t, x + w / 2, y + h * (i + .54) / L.length, w * .94); }); }
-    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const p = [], n = [], t = [], v = new THREE.Vector3(), r = new THREE.Matrix3();
+    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; free(tx); const p = [], n = [], t = [], v = new THREE.Vector3(), r = new THREE.Matrix3();
     for (const { w, h, m, c } of this.q) { r.setFromMatrix4(m); for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { v.set((a - .5) * w, (b - .5) * h, 0).applyMatrix4(m); p.push(v.x, v.y, v.z); v.set(0, 0, 1).applyMatrix3(r); n.push(v.x, v.y, v.z); t.push((c.x + a * c.w) / W, 1 - (c.y + (1 - b) * c.h) / H); } }
     const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(t, 2)); G.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(p.length).fill(255), 3, true));
     const o = new THREE.Mesh(G, mat({ map: tx, transparent: true, depthWrite: false, roughness: .5, polygonOffset: true, polygonOffsetFactor: -2 }, { emit: 'totalEmissiveRadiance += diffuseColor.rgb * uNight * .9;' })); o.renderOrder = 2; o.receiveShadow = true; o.frustumCulled = false; o.userData.sign = 1; return o;

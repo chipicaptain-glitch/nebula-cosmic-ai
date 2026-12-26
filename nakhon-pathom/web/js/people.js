@@ -1,6 +1,7 @@
 // Walking people. Bodies and movements: Microsoft Rocketbox avatar library (MIT licence), re-coloured and slimmed down for the web.
 import * as THREE from 'three';
 import { U } from './kit.js';
+import { level, free } from './lite.js';
 
 const base = new URL('../people/', import.meta.url), cache = new Map();
 const cut = async name => { const { head, data } = await (await fetch(new URL(name, base))).json(); return [head, Uint8Array.from(atob(data), c => c.charCodeAt(0)).buffer, 0]; };
@@ -12,12 +13,12 @@ const moves = g => once('moves-' + g, async () => {
   h.high = h.clips.idle.R[1] / 5000; return h;
 });
 const body = id => once(id, async () => {
-  const [[h, b, o0], pic] = await Promise.all([cut(id + '.json'), fetch(new URL(id + '.webp', base)).then(r => r.blob()).then(x => createImageBitmap(x, { imageOrientation: 'flipY', premultiplyAlpha: 'none' }))]); let o = o0; const v = h.verts, take = (A, n) => { const a = new A(b, o, n); o += Math.ceil(a.byteLength / 4) * 4; return a; };
+  const [[h, b, o0], pic] = await Promise.all([cut(id + '.json'), fetch(new URL((level ? 'lite/' : '') + id + '.webp', base)).then(r => r.blob()).then(x => createImageBitmap(x, { imageOrientation: 'flipY', premultiplyAlpha: 'none' }))]); let o = o0; const v = h.verts, take = (A, n) => { const a = new A(b, o, n); o += Math.ceil(a.byteLength / 4) * 4; return a; };
   const P = Float32Array.from(take(Int16Array, v * 3), x => x / 1e4), N = take(Int8Array, v * 3), T = take(Uint16Array, v * 2), SI = take(Uint8Array, v * 4), SW = take(Uint8Array, v * 4), at = { position: new THREE.BufferAttribute(P, 3), normal: new THREE.BufferAttribute(N, 3, true), uv: new THREE.BufferAttribute(T, 2, true), skinIndex: new THREE.BufferAttribute(SI, 4), skinWeight: new THREE.BufferAttribute(SW, 4, true) };
   /* how much of each point belongs to the trunk: a vest covers that and leaves the arms free; and how big the head is, for hats */
   const trunk = new Set(h.bones.flatMap(([n], i) => /^B_(Pelvis|Spine\d?|[LR]_Clavicle)$/.test(n) ? [i] : [])), hd = h.bones.findIndex(b => b[0] === 'B_Head'), V = new Uint8Array(v), top = [-9, 0, 0, 0, 0], at0 = k => P[k * 3 + 1]; for (let i = 0; i < v; i++) { let w = 0, m = 0; for (let k = 0; k < 4; k++) { if (trunk.has(SI[i * 4 + k])) w += SW[i * 4 + k]; if (SI[i * 4 + k] === hd) m += SW[i * 4 + k]; } V[i] = Math.min(255, w); if (m > 128) top[0] = Math.max(top[0], at0(i)); } at.aV = new THREE.BufferAttribute(V, 1, true); for (let i = 0; i < v; i++) if (at0(i) > top[0] - .1) { top[1] = Math.max(top[1], Math.abs(P[i * 3])); top[2] = Math.max(top[2], P[i * 3 + 2]); } h.top = { y: top[0], w: top[1], f: top[2] };
   const lods = [h.tris, ...h.lod].map(n => { const g = new THREE.BufferGeometry(); for (const k in at) g.setAttribute(k, at[k]); g.setIndex(new THREE.BufferAttribute(take(Uint16Array, n * 3), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.4); g.boundingBox = new THREE.Box3(new THREE.Vector3(-1, -.1, -1), new THREE.Vector3(1, 2.1, 1)); return g; });
-  const map = new THREE.Texture(pic); map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; map.needsUpdate = true;
+  const map = new THREE.Texture(pic); map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; map.needsUpdate = true; free(map);
   const rest = tree(h.bones); rest[0].updateMatrixWorld(true); const Y = n => rest[h.bones.findIndex(b => b[0] === n)].getWorldPosition(new THREE.Vector3()).y; h.vest = [Y('B_Pelvis') - .05, Y('B_Neck') + .03]; return { id, h, lods, map, inv: rest.map(b => b.matrixWorld.clone().invert()), moves: await moves(id[0]) };
 });
 const tree = rows => { const B = rows.map(([name, p, x, y, z, a, b, c, w, s]) => { const o = new THREE.Bone(); o.name = name; o.position.set(x / 100, y / 100, z / 100); o.quaternion.set(a, b, c, w); return o; }); rows.forEach((r, i) => r[1] >= 0 && B[r[1]].add(B[i])); return B; };

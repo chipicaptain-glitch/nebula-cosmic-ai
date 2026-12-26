@@ -1,3 +1,5 @@
+import * as lite from './lite.js';
+const touch = lite.touch;
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { U } from './kit.js';
@@ -8,7 +10,7 @@ import { places } from './places.js';
 import { landmarks, clear as makeRoom } from './landmarks.js';
 import { makeSky } from './sky.js';
 
-const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, phone = matchMedia('(pointer: coarse)').matches, q = new URLSearchParams(location.search);
+const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, phone = touch, q = new URLSearchParams(location.search);
 const load = $('load'), fail = t => { $('msg').textContent = t; };
 const V = (x, y, z) => new THREE.Vector3(x, y, z), T = (x, y, z) => V(x, y, z).applyAxisAngle(V(0, 1, 0), TURN);    // T: the temple's own axes
 
@@ -30,18 +32,16 @@ const SHORT = { temple: 'องค์พระ', ruang: 'พระร่วง�
 const LABELS = [['พระราชวังสนามจันทร์', -1560, 30, 40], ['พระที่นั่งพิมานปฐม', -1686, 22, 8], ['เทวาลัยคเณศร์', -1585, 16, 2], ['สถานีรถไฟนครปฐม', -80, 20, -521], ['คลองเจดีย์บูชา', -140, 6, -375], ['วัดพระงาม', -554, 26, -428], ['วัดไผ่ล้อม', -490, 24, 190], ['ตลาดปฐมมงคล', 656, 20, 402], ['โรงพยาบาลนครปฐม', 1612, 66, 190], ['มหาวิทยาลัยศิลปากร', -2174, 40, 76], ['เซ็นทรัล นครปฐม', -1238, 34, 1588], ['อ่างเก็บน้ำประปานคร', -396, 8, -1254], ['ถนนเพชรเกษม', 420, 12, 1010], ['พระประโทณเจดีย์', 3978, 58, 517], ['วัดพระเมรุ', 749, 20, 935]];
 
 /* ---------- loading with real progress ---------- */
-const FILES = { 'buildings.json': 1676, 'trees.csv': 292, 'roads.json': 413, 'town.json': 377, 'play.json': 9, 'far.webp': 655, 'city.webp': 1379, 'city_mask.webp': 290, 'temple.webp': 543, 'temple_mask.webp': 60, 'palace.webp': 150, 'palace_mask.webp': 25 };
-const total = Object.values(FILES).reduce((a, b) => a + b) * 1024; let got = 0;
-const grab = async n => { const r = await fetch('data/' + n); if (!r.ok) throw Error(n + ' ' + r.status); const rd = r.body.getReader(), c = []; for (;;) { const { done, value } = await rd.read(); if (done) break; c.push(value); got += value.length; load.style.setProperty('--p', Math.min(96, got / total * 100)); } return new Blob(c); };
-const tex = async (n, max) => { const b = await grab(n); let i = await createImageBitmap(b, { imageOrientation: 'flipY' }); if (i.width > max) i = await createImageBitmap(b, { imageOrientation: 'flipY', resizeWidth: max, resizeHeight: Math.round(i.height * max / i.width), resizeQuality: 'high' }); const t = new THREE.Texture(i); t.flipY = false; t.needsUpdate = true; return t; };
+const { grab, tex } = lite.store(p => load.style.setProperty('--p', Math.min(96, p * 100)));
 
 async function start() {
-  let R; try { R = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: q.has('shot') }); } catch { return fail('เครื่องนี้เปิดภาพ 3 มิติ (WebGL) ไม่ได้ ลองเปิดด้วยเบราว์เซอร์อื่นดูนะครับ'); }
+  await lite.begin(() => lite.pause($('msg'), lite.HEAVY, lite.OPEN));
+  let R; try { R = new THREE.WebGLRenderer({ canvas: $('view'), antialias: lite.level < 2, powerPreference: 'high-performance', preserveDrawingBuffer: q.has('shot') }); } catch { return fail('เครื่องนี้เปิดภาพ 3 มิติ (WebGL) ไม่ได้ ลองเปิดด้วยเบราว์เซอร์อื่นดูนะครับ'); }
   R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = .92; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.localClippingEnabled = true;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(42, 1, 1, 14000), sky = makeSky(R, scene), ctl = new OrbitControls(cam, R.domElement);
-  sky.sun.shadow.mapSize.set(phone ? 2048 : 4096, phone ? 2048 : 4096); Object.assign(ctl, { enableDamping: true, dampingFactor: .07, minDistance: 6, maxDistance: 5200, maxPolarAngle: 1.555, rotateSpeed: .6, zoomSpeed: 1.1, zoomToCursor: true, autoRotateSpeed: .35 });
+  sky.sun.shadow.mapSize.setScalar(lite.level ? lite.level > 1 ? 1024 : 2048 : 4096); Object.assign(ctl, { enableDamping: true, dampingFactor: .07, minDistance: 6, maxDistance: 5200, maxPolarAngle: 1.555, rotateSpeed: .6, zoomSpeed: 1.1, zoomToCursor: true, autoRotateSpeed: .35 });
   const big = Math.min(R.capabilities.maxTextureSize, (navigator.deviceMemory || 8) < 4 ? 2048 : 4096), an = Math.min(8, R.capabilities.getMaxAnisotropy());
-  const J = b => b.text().then(JSON.parse), jobs = [grab('buildings.json').then(J), grab('trees.csv').then(b => b.text()), grab('roads.json').then(J), grab('town.json').then(J), grab('play.json').then(J), tex('far.webp', 2048), ...['city', 'temple', 'palace'].flatMap(n => [tex(n + '.webp', big), tex(n + '_mask.webp', 2048)])];
+  const J = b => b.text().then(JSON.parse), jobs = [grab('buildings.json').then(J), grab('trees.csv').then(b => b.text()), grab('roads.json').then(J), grab('town.json').then(J), grab('play.json').then(J), tex('far', 2048), ...['city', 'temple', 'palace'].flatMap(n => [tex(n, big), tex(n + '_mask', 2048)])];
   const [bd, tr, rd, tw, pj, far, c0, c1, t0, t1, p0, p1] = await Promise.all(jobs);
   $('msg').textContent = 'กำลังตั้งองค์พระ'; await new Promise(r => setTimeout(r, 30));
   scene.add(beyond(), ground('far', far, null, ['city'], an), ground('city', c0, c1, ['temple', 'palace'], an), ground('temple', t0, t1, [], an), ground('palace', p0, p1, [], an));
@@ -52,7 +52,7 @@ async function start() {
   /* water: the banks are drawn once more, upside down and at half size, and the ground shader picks that picture up */
   const by = (o, x0, x1, z0, z1) => { const g = o.geometry; if (!g.attributes.position) return false; g.computeBoundingBox(); const b = g.boundingBox; return b.min.x < x1 && b.max.x > x0 && b.min.z < z1 && b.max.z > z0; };
   tm.stupa.traverse(o => o.layers.enable(1)); pl.traverse(o => o.layers.enable(1)); wood.children.forEach(o => o.userData.near && o.layers.enable(1)); houses.children.forEach(o => o.userData.block && by(o, -500, 500, -480, -120) && o.layers.enable(1));
-  const small3 = []; scene.traverse(o => o.userData.far && o.isInstancedMesh && small3.push(o));
+  const small3 = []; scene.traverse(o => o.userData.far && o.isInstancedMesh && small3.push(o)); lite.slim(scene); lite.watch(R.domElement);
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), vc = new THREE.PerspectiveCamera(), dv = V(0, 0, 0); vc.layers.set(1); refl.tex.value = rt.texture;
   const mirror = () => {
     const p = cam.position, on = !inside && (p.z < -140 && Math.hypot(p.x, p.z) < 1100 || Math.hypot(p.x + 1530, p.z - 100) < 700); refl.on.value = on ? 1 : 0; if (!on) return;
@@ -81,7 +81,7 @@ async function start() {
 
   const tags = LABELS.map(([t, x, y, z]) => { const e = document.createElement('b'); e.textContent = t; $('labels').append(e); return { e, p: V(x, y, z) }; }), pv = V(0, 0, 0);
   const label = () => { const w = W, h = H, used = [], low = h; for (const g of tags) { pv.copy(g.p).project(cam); const d = cam.position.distanceTo(g.p), x = (pv.x + 1) / 2 * w, y = (1 - pv.y) / 2 * h; let on = pv.z < 1 && d > 60 && d < Math.min(3600, 700 + cam.position.y * 9) && x > 40 && x < w - 40 && y > 110 && y < low - 10 && cam.position.y > 24 && !inside; if (on) { const c = cam.position, ex = g.p.x - c.x, ez = g.p.z - c.z, t = -(c.x * ex + c.z * ez) / (ex * ex + ez * ez); if (t > 0 && t < 1 && Math.hypot(c.x + ex * t, c.z + ez * t) < 52 && c.y + (g.p.y - c.y) * t < 112) on = false; } if (on) for (const [a, b] of used) if (Math.abs(a - x) < 120 && Math.abs(b - y) < 30) on = false; if (on) used.push([x, y]); g.e.style.opacity = on ? 1 : 0; if (on) g.e.style.transform = `translate(${x.toFixed(1)}px,${(y - 18).toFixed(1)}px) translate(-50%,-100%)`; } };
-  let ratio = Math.min(devicePixelRatio, 2), W = 0, H = 0, free = 1;
+  let ratio = lite.sharp(innerWidth, innerHeight), W = 0, H = 0, free = 1;
   const size = () => { const w = innerWidth, wide = w >= 820, h = wide ? innerHeight : Math.max(200, innerHeight - $('ui').offsetHeight), side = wide ? 428 : 0; if (w === W && h === H && R.getPixelRatio() === ratio) return; W = w; H = h; free = (W - side) / H; R.setPixelRatio(ratio); R.setSize(W, H, false); R.domElement.style.height = H + 'px'; rt.setSize(Math.round(W * ratio * .5), Math.round(H * ratio * .5)); cam.aspect = W / H; side ? cam.setViewOffset(W, H, -side / 2, 0, W, H) : cam.clearViewOffset(); cam.updateProjectionMatrix(); U.lamp.value = H * ratio / 900; if (window.ready) R.render(scene, cam); }; addEventListener('resize', size); size();
   new ResizeObserver(size).observe($('ui'));
 
