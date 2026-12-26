@@ -41,8 +41,11 @@ It picks one of three ways to keep accounts, in this order:
 1. เข้า https://console.firebase.google.com แล้วสร้างโปรเจกต์
 2. Authentication > Sign-in method เปิดวิธีที่อยากให้ใช้ (Google กับอีเมลเปิดได้ทันที ส่วน Facebook กับ Apple ต้องไปขอรหัสจากเจ้านั้นก่อน)
 3. Realtime Database > Create database เลือกสิงคโปร์ แบบ locked mode
-4. Project settings > Your apps > Web คัดลอกค่า config มาใส่ใน `web/config.js` แล้วลบวิธีที่ไม่ได้เปิดออกจาก `providers`
-5. ที่โฟลเดอร์นี้สั่ง `npx firebase-tools login` แล้ว `npx firebase-tools deploy --project รหัสโปรเจกต์` จะได้ทั้งเว็บและกฎกันข้อมูล
+4. Project settings > Your apps > Web คัดลอกค่า config มาใส่ใน `web/config.js` แล้วลบวิธีที่ไม่ได้เปิดออกจาก `providers` (ใส่ของโปรเจกต์ `nakhon-game` ไว้แล้ว)
+5. วางเนื้อหาของ `firebase/database.rules.json` ในแท็บ Rules แล้วกด Publish
+6. เปิดเว็บ เลือกทางใดทางหนึ่ง
+   - ไม่มีคอม: GitHub Pages ที่ Settings > Pages > Deploy from a branch เลือก branch และ `/ (root)` แล้วเพิ่ม `ชื่อบัญชี.github.io` ใน Authentication > Settings > Authorized domains หน้าแรกคือ `index.html` ที่โฟลเดอร์บนสุดของ repo ทุกครั้งที่ push เว็บอัปเดตเอง แต่กฎต้องวางเอง
+   - มีคอม: ที่โฟลเดอร์ `firebase` สั่ง `npx firebase-tools login` แล้ว `npx firebase-tools deploy --only hosting,database` ได้ทั้งเว็บและกฎ
 
 ค่าใน config เปิดเผยได้ ตัวที่กันข้อมูลคือ `firebase/database.rules.json` ห้ามข้ามขั้นที่ 5
 แผนฟรี (Spark) ออนไลน์พร้อมกันได้ [ไม่เกิน 100 คน](https://firebase.google.com/docs/database/usage/limits) ส่วนสมัครด้วยเบอร์โทร [ต้องใช้แผนจ่ายเงิน Blaze](https://firebase.google.com/pricing) คิดเงินต่อ SMS ถ้าใช้แผนฟรีให้ลบ `'phone'` ออก

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>เกมเมืองนครปฐม</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="เดินเล่นและแข่งรถในเมืองนครปฐมแบบ 3 มิติ เล่นในเบราว์เซอร์ได้เลย">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Srisakdi:wght@700&family=Sarabun:wght@400;700&display=swap">
+<style>
+:root { color-scheme: light dark; --page: light-dark(#fffdf8, #10201a); --ink: light-dark(#143a29, #f6f1e4); --soft: light-dark(#4b6557, #b9c8bd); --hot: #c9540f }
+* { box-sizing: border-box }
+body { margin: 0; min-height: 100dvh; background: var(--page); color: var(--ink); font: 17px/1.5 Sarabun, "Noto Sans Thai", Thonburi, sans-serif; border-top: 6px solid var(--hot) }
+main { max-width: 1040px; margin: 0 auto; padding: clamp(18px, 4vh, 44px) max(18px, env(safe-area-inset-right)) 32px max(18px, env(safe-area-inset-left)) }
+h1 { margin: 0 0 clamp(14px, 3vh, 28px); font: 700 clamp(38px, 7vw, 64px)/1.25 Srisakdi, serif }
+.games { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 22px }
+.games a { display: block; color: inherit; text-decoration: none; border-radius: 10px }
+.games img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; object-position: 50% 40%; border-radius: 10px; background: #9fc3e6 }
+.games b { display: block; margin-top: 12px; font-size: 24px; line-height: 1.3 }
+.games span { display: block; color: var(--soft); text-wrap: pretty }
+.games em { display: inline-block; margin-top: 12px; padding: 11px 26px; border-radius: 8px; background: var(--hot); color: #fff; font-style: normal; font-weight: 700 }
+.games a:hover em { background: #a8430a } a:focus-visible { outline: 3px solid #f2a13c; outline-offset: 4px }
+p { margin: 30px 0 0 } p a { display: inline-block; padding: 10px 0; color: inherit; text-underline-offset: 4px }
+</style>
+</head>
+<body>
+<main>
+<h1>เกมเมืองนครปฐม</h1>
+<div class="games">
+<a href="nakhon-pathom/web/game.html"><img src="nakhon-pathom/web/home/town.webp" alt="ตัวละครยืนหน้าองค์พระปฐมเจดีย์" width="830" height="623"><b>เดินเล่นในเมือง</b><span>เดิน เรียกรถ รับงานส่งคนส่งของ เจอคนอื่นที่ออนไลน์อยู่</span><em>เข้าเมือง</em></a>
+<a href="nakhon-pathom/web/race.html"><img src="nakhon-pathom/web/home/race.webp" alt="รถแข่งดริฟต์เข้าโค้งบนถนนในเมือง" width="960" height="720"><b>แข่งรถ</b><span>สามสนามบนถนนจริง เล่นคนเดียว แบ่งสองจอ หรือแข่งกับเพื่อนคนละเครื่อง</span><em>ไปสนามแข่ง</em></a>
+</div>
+<p><a href="nakhon-pathom/web/index.html">ชมเมือง 3 มิติเฉย ๆ</a></p>
+</main>
+</body>
+</html>
