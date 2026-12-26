@@ -27,6 +27,7 @@
           "t": { ".validate": "newData.isString() && newData.val().length <= 12" },
           "k": { ".validate": "newData.isString() && newData.val().length <= 8" },
           "l": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 9" },
+          "m": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1" },
           "f": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2" },
           "at": { ".validate": "newData.val() === now" },
           "$other": { ".validate": false }

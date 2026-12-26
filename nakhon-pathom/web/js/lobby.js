@@ -7,8 +7,8 @@ export const hashCode = () => { const m = /^#room-([a-z0-9]{4})$/i.exec(location
 
 /** g: what the race lends us { opt, tracks, TEAMS, CLASS, LEVEL, HOURS, touch, apply(cfg), teams(), swatch(i), pane(name), name(v) } */
 export function lobby(duo, g) {
-  const { opt } = g, cfg = () => ({ track: opt.track, kind: opt.kind, laps: opt.laps, hour: opt.hour, level: opt.level, riv: opt.riv !== false }), key = c => [c.track, c.kind, c.laps, c.hour, c.level, c.riv ? 1 : 0].join('|'), good = c => g.tracks[c.track] && g.CLASS[c.kind] && g.HOURS[c.hour] && g.LEVEL[c.level] && [2, 3, 5].includes(c.laps);
-  const SET = [['สนาม', 'track', Object.keys(g.tracks), v => g.tracks[v].name], ['รถ', 'kind', Object.keys(g.CLASS), v => g.CLASS[v].name], ['รอบ', 'laps', [2, 3, 5], v => v + ' รอบ'], ['เวลา', 'hour', Object.keys(g.HOURS), v => g.HOURS[v][0]], ['ความยาก', 'level', Object.keys(g.LEVEL), v => g.LEVEL[v].name], ['คู่แข่งอื่น', 'riv', [true, false], v => v ? '6 คัน' : 'ไม่มี']];
+  const { opt } = g, cfg = () => ({ track: opt.track, kind: opt.kind, laps: opt.laps, hour: opt.hour, level: opt.level, riv: opt.riv !== false, mode: opt.mode }), key = c => [c.track, c.kind, c.laps, c.hour, c.level, c.riv ? 1 : 0, c.mode].join('|'), good = c => g.tracks[c.track] && g.CLASS[c.kind] && g.HOURS[c.hour] && g.LEVEL[c.level] && [2, 3, 5].includes(c.laps);
+  const SET = [['แบบแข่ง', 'mode', ['race', 'drift'], v => g.MODES[v][0]], ['สนาม', 'track', Object.keys(g.tracks), v => g.tracks[v].name], ['รถ', 'kind', Object.keys(g.CLASS), v => g.CLASS[v].name], ['รอบ', 'laps', [2, 3, 5], v => v + ' รอบ'], ['เวลา', 'hour', Object.keys(g.HOURS), v => g.HOURS[v][0]], ['ความยาก', 'level', Object.keys(g.LEVEL), v => g.LEVEL[v].name], ['คู่แข่งอื่น', 'riv', [true, false], v => v ? '6 คัน' : 'ไม่มี']];
   let wish = '', note = '', busy = Promise.resolve(), doing = '', t0 = 0, tw = 0; const say = t => { note = t; draw(); };
   const hash = c => { const h = c ? '#room-' + c : ''; if (location.hash !== h && (c || hashCode())) { hash.own = h; location.hash = h; } };
   /* what the room owner chose is loaded here before "ready" is said */
@@ -26,7 +26,7 @@ export function lobby(duo, g) {
   const once = (e, k, f) => { if (e.dataset.k === k) return; e.dataset.k = k; e.replaceChildren(...f()); };
   const find = () => {
     const q = $('d-search').value.trim().toLowerCase(), L = duo.rooms.filter(r => !q || r.n.toLowerCase().includes(q) || r.c.startsWith(q)).sort((a, b) => a.f - b.f || a.n.localeCompare(b.n, 'th')).slice(0, 30), typed = CODE.test(q) && !duo.rooms.some(r => r.c === q);
-    once($('d-list'), JSON.stringify([L, typed && q]), () => [...typed ? [line('ห้องรหัส ' + up(q), 'ห้องที่ไม่ได้แสดงในรายชื่อ', q, 0)] : [], ...L.map(r => line(r.n, [up(r.c), g.tracks[r.t]?.name, g.CLASS[r.k]?.name, r.l + ' รอบ'].filter(Boolean).join('  '), r.c, r.f))]);
+    once($('d-list'), JSON.stringify([L, typed && q]), () => [...typed ? [line('ห้องรหัส ' + up(q), 'ห้องที่ไม่ได้แสดงในรายชื่อ', q, 0)] : [], ...L.map(r => line(r.n, [up(r.c), g.tracks[r.t]?.name, g.CLASS[r.k]?.name, r.l + ' รอบ', r.m ? 'ดริฟต์' : ''].filter(Boolean).join('  '), r.c, r.f))]);
     $('d-msg').textContent = note || (duo.state === 'wait' ? performance.now() - tw > 9000 ? 'ยังต่อไม่ติด ถ้าเปิดบน claude.ai ให้เช็กว่าเข้าบัญชี Claude แล้ว' : 'กำลังหาห้องที่เปิดอยู่' : duo.state === 'none' ? why() : L.length || typed ? '' : q ? 'ไม่เจอห้องของ “' + tidy(q) + '”' : 'ยังไม่มีห้องเปิดอยู่ เปิดห้องแล้วส่งลิงก์ให้เพื่อนได้เลย') || (duo.net?.kind === 'tabs' ? 'หน้านี้ยังไม่ได้ต่อเซิร์ฟเวอร์ ตอนนี้เล่นด้วยกันได้แค่สองหน้าต่างในเครื่องเดียวกัน' : '');
   };
   const line = (n, s, c, f) => { const b = el('button', { type: 'button', textContent: ['เข้าห้อง', 'เต็มแล้ว', 'กำลังแข่ง'][f], disabled: f > 0, ariaLabel: 'เข้าห้องของ ' + n }); b.onclick = () => enter(c); return el('div', { className: 'rm' }, el('div', {}, el('b', { textContent: n }), el('small', { textContent: s })), b); };

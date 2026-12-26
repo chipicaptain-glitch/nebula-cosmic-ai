@@ -8,9 +8,9 @@ export const TEAMS = [
   { name: 'มะพร้าว', no: 18, a: '#1658a8', b: '#ffffff', c: '#7ed0f2' }, { name: 'กุนเชียง', no: 55, a: '#2a2c30', b: '#c2410c', c: '#f7d27a' }, { name: 'บัวแดง', no: 36, a: '#e0377f', b: '#ffffff', c: '#3a1030' }, { name: 'ทวารวดี', no: 88, a: '#e2701a', b: '#1c2b4a', c: '#fff1cf' }];
 /** top and accelerations in metres and seconds; grip is the hardest corner force in m/s². Arcade figures, tuned to be fun. */
 export const CLASS = {
-  truck: { name: 'กระบะแข่ง', top: 58, acc: 11, brk: 22, grip: 16.5, r: [.99, 2.45], base: 3.0, lock: 5.6, eye: 1.55, back: 7.2, half: .83, R: .345, roll: .0045, note: 'ท้ายไหลสนุก' },
-  gt: { name: 'รถแข่งจีที', top: 69, acc: 13.5, brk: 27, grip: 20.5, r: [.99, 2.3], base: 2.75, lock: 5.6, eye: 1.3, back: 6.6, half: .84, R: .335, roll: .0022, note: 'เร็วสุด เกาะสุด' },
-  tuk: { name: 'ตุ๊กตุ๊กแข่ง', top: 38, acc: 10, brk: 18, grip: 13.5, r: [.7, 1.5], base: 2.17, lock: 3.6, eye: 1.75, back: 5.9, half: .56, R: .25, roll: .009, note: 'ตัวเล็ก มุดเก่ง' },
+  truck: { name: 'กระบะแข่ง', top: 58, acc: 11, brk: 22, grip: 16.5, r: [.99, 2.45], base: 3.0, lock: 5.6, eye: 1.55, back: 7.2, wide: 0.8, scrub: 3.0, half: .83, R: .345, roll: .0045, note: 'ท้ายไหลสนุก' },
+  gt: { name: 'รถแข่งจีที', top: 69, acc: 13.5, brk: 27, grip: 20.5, r: [.99, 2.3], base: 2.75, lock: 5.6, eye: 1.3, back: 6.6, wide: 0.74, scrub: 3.4, half: .84, R: .335, roll: .0022, note: 'เร็วสุด เกาะสุด' },
+  tuk: { name: 'ตุ๊กตุ๊กแข่ง', top: 38, acc: 10, brk: 18, grip: 13.5, r: [.7, 1.5], base: 2.17, lock: 3.6, eye: 1.75, back: 5.9, wide: 0.7, scrub: 2.4, half: .56, R: .25, roll: .009, note: 'ตัวเล็ก มุดเก่ง' },
 };
 
 const wing = (B, y, z, w, chord, posts, base) => { B.of(BLACK); const s = new THREE.Shape(); s.moveTo(-chord / 2, .0); s.quadraticCurveTo(-chord * .1, -.055, chord / 2, .035); s.lineTo(chord / 2, .05); s.quadraticCurveTo(-chord * .1, -.012, -chord / 2, .018); const g = new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: false, curveSegments: 6 }).translate(0, 0, -w / 2).rotateY(Math.PI / 2); B.add(g, '#141618', 0, y, z).of(PAINT); for (const q of [-1, 1]) B.box(.02, .24, chord + .1, '#ffffff', q * (w / 2 + .01), y - .13, z); B.of(BLACK); for (const q of [-1, 1]) B.add(new THREE.BoxGeometry(.03, y - base, .1), '#1c1e20', q * posts, (y + base) / 2, z + .1, .14); };
