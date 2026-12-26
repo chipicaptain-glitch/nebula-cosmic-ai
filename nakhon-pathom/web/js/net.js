@@ -11,14 +11,15 @@ const FIRST = ['n', 'c', 't', 'x', 'y', 'z', 'h', 'a', 'k', 'cc', 'v', 's', 'co'
 export const CODE = /^[a-z0-9]{6}$/, fresh = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
 export const rooms = s => String(s || '').split(';').map(r => r.split('|')).filter(([c]) => CODE.test(c)).map(([c, n]) => [c, word(n, 20) || 'เซิร์ฟ']);
 
-const TOWN = 16, QUIET = 15000;                                                 // players in one town; ms without news before somebody counts as gone
+const TOWN = 16, QUIET = 15000, STALE = 45000, nap = ms => new Promise(r => setTimeout(r, ms)), FINAL = /^(gone|ban|full)$/;                                                 // players in one town; ms without news before somebody counts as gone
 
 export class Net {
-  constructor(change) { this.change = change; this.mode = 'guest'; this.user = null; this.providers = []; this.others = new Map(); this.data = read(); this.live = false; this.kept = false; this.rev = 0; this.every = 110; this.server = null; }
+  constructor(change) { this.change = change; this.mode = 'guest'; this.user = null; this.providers = []; this.others = new Map(); this.data = read(); this.live = false; this.kept = false; this.rev = 0; this.every = 110; this.server = null; this.hope = false; this.want = null; this.tries = 0; this.why = ''; this.past = new Set(); }
   async start() {
     if (window.claude?.use) { this.claude(); return; }
     let c = null; try { c = (await import('../config.js')).default; } catch { }
-    if (c?.firebase?.apiKey) try { await this.firebase(c); } catch (e) { console.error(e); this.mode = 'guest'; this.change(); }
+    if (!c?.firebase?.apiKey) return; this.hope = true;
+    for (let i = 1; ; i++) try { await this.firebase(c); this.ready?.(); return; } catch (e) { console.error(e); this.mode = 'guest'; this.tries = i; this.why = 'net'; this.change(); if (i > 4) return; await nap(i * 1500); }
   }
 
   /* ---------- on claude.ai ---------- */
@@ -34,7 +35,7 @@ export class Net {
       room.onPeers(({ peers }) => { this.others.clear(); for (const p of peers) if (!p.sameTab && p.kind === 'viewer') { const s = clean(p.presence?.g); if (s && s.sv === (this.server?.code || '')) this.others.set(p.peer, s); } }, () => { this.live = false; this.room = null; this.others.clear(); this.change(); });
       room.onConnection(c => { this.live = c; this.change(); });
       const to = (code, name, mine) => { this.server = code ? { code, name, mine, free: false } : null; this.others.clear(); this.old = ''; this.last = 0; this.change(); };
-      this.make = async name => { const c = fresh(), n = word(name, 20) || 'เซิร์ฟ'; to(c, n, false); this.keep(c, n); return c; }; this.go = async c => { if (!CODE.test(c)) throw Error('gone'); const n = rooms(this.data.srv).find(r => r[0] === c)?.[1] || 'เซิร์ฟ ' + c; to(c, n, false); this.keep(c, n); }; this.home = async () => to(''); this.change();
+      this.make = async name => { const c = fresh(), n = word(name, 20) || 'เซิร์ฟ'; to(c, n, false); this.keep(c, n); return c; }; this.go = async c => { if (!CODE.test(c)) throw Error('gone'); const n = rooms(this.data.srv).find(r => r[0] === c)?.[1] || 'เซิร์ฟ ' + c; to(c, n, false); this.keep(c, n); }; this.home = async () => to(''); this.change(); this.ready?.();
     }).catch(() => 0);
   }
 
@@ -51,42 +52,61 @@ export class Net {
       const was = this.uid; this.uid = u?.uid || null; this.saver = null; this.kept = false;
       if (!u) { this.user = null; this.change(); return; }
       const via = (u.providerData[0]?.providerId || '').replace('.com', '').replace('password', 'อีเมล').replace('phone', 'เบอร์โทร').replace('oidc.', ''); this.user = u.isAnonymous ? null : { id: u.uid, name: word(u.displayName, 16), via: via[0]?.toUpperCase() + via.slice(1) };
-      if (this.live && was && was !== u.uid) { await this.leave(); this.join().catch(() => 0); }
-      const mine = db.ref(D, 'users/' + u.uid), s = await db.get(mine).catch(() => null); if (this.uid !== u.uid) return;
+      if (was && was !== u.uid && this.want != null) { this.past.add(was); turn++; if (this.live) await this.leave(); hold(); }
+      const mine = db.ref(D, 'users/' + u.uid); let s = null; for (let i = 1; i < 6 && !s && this.uid === u.uid; i++) s = await db.get(mine).catch(() => nap(i * 600)) || null; if (this.uid !== u.uid) return;
       if (s && this.user) { this.saver = d => db.set(mine, this.plain ? only(d, ['name', 'char', 'tint', 'coins', 'jobs', 'seen']) : d).catch(e => { if (!denied(e) || this.plain) throw e; this.plain = true; return this.saver(d); }); if (s.exists()) { this.kept = true; this.merge(s.val()); } this.save({}); } this.change();
     };
-    const link = async (join, fresh) => {                                          // a guest who signs up keeps the same player
-      const u = auth.currentUser; if (!u?.isAnonymous) return fresh();
-      try { await join(u); } catch (e) { if (/credential-already-in-use|account-exists/.test(e.code)) return fresh(); throw e; } await seen(auth.currentUser);
+    const swap = f => { const on = this.want != null; if (this.live) this.leave(); return f().finally(() => { if (on && this.want != null) hold(); }); };          // step out of the town before becoming somebody else, so no copy stays behind
+    let known = false; const link = async (join, fresh, kind) => {                                          // a guest who signs up keeps the same player
+      const u = auth.currentUser; if (!u?.isAnonymous || known) return fresh().then(() => { known = false; });
+      try { await join(u); } catch (e) { if (!/credential-already-in-use|account-exists/.test(e.code)) throw e; const k = kind?.credentialFromError?.(e); if (k) return swap(() => au.signInWithCredential(auth, k)); known = true; return fresh().then(() => { known = false; }); } await seen(auth.currentUser);          // no second window when it can be helped: Safari blocks it, and then the next tap goes straight to that account
     };
     this.signIn = async (id, f = {}) => {
-      if (all[id]) { const p = all[id][1](); return link(u => au.linkWithPopup(u, p), () => au.signInWithPopup(auth, p)); }
-      if (id === 'email') return f.new ? link(u => au.linkWithCredential(u, au.EmailAuthProvider.credential(f.email, f.pass)), () => au.createUserWithEmailAndPassword(auth, f.email, f.pass)) : au.signInWithEmailAndPassword(auth, f.email, f.pass);
+      if (all[id]) { const p = all[id][1](); return link(u => au.linkWithPopup(u, p), () => swap(() => au.signInWithPopup(auth, p)), p.constructor); }
+      if (id === 'email') return f.new ? link(u => au.linkWithCredential(u, au.EmailAuthProvider.credential(f.email, f.pass)), () => swap(() => au.createUserWithEmailAndPassword(auth, f.email, f.pass))) : swap(() => au.signInWithEmailAndPassword(auth, f.email, f.pass));
       if (id === 'reset') return au.sendPasswordResetEmail(auth, f.email);
       if (id === 'phone') { this.cap?.clear(); this.cap = new au.RecaptchaVerifier(auth, f.box, { size: 'invisible' }); this.sms = await au.signInWithPhoneNumber(auth, f.phone, this.cap); return; }
       if (id === 'code') return this.sms.confirm(f.code);
     };
-    this.signOut = async () => { await this.leave(); await au.signOut(auth); this.data = {}; write({}); location.reload(); };       // the next person on this device starts clean
+    this.signOut = async () => { this.want = null; await this.leave(); await au.signOut(auth); this.data = {}; write({}); location.reload(); };       // the next person on this device starts clean
 
-    /* the shared town */
-    this.leave = async () => 0;
-    const enter = async () => { if (!auth.currentUser) await au.signInAnonymously(auth); return auth.currentUser.uid; };
-    /** code: a private server. Without one, the first shared town with room. */
-    this.join = async (code = this.server?.code) => {
-      const uid = await enter(), heard = new Map(); let n = 1, meta = null;
-      if (code) { const s = await db.get(db.ref(D, 'servers/' + code)).catch(e => { throw Error(denied(e) ? 'rules' : 'net'); }); meta = s.val(); if (!meta) throw Error('gone'); if (meta.ban?.[uid]) throw Error('ban'); const L = await db.get(db.query(db.ref(D, 'live/' + code), db.limitToFirst(TOWN))); if (L.size >= TOWN && !L.hasChild(uid)) throw Error('full'); }
-      else for (; n < 60; n++) { const s = await db.get(db.query(db.ref(D, 'live/t' + n), db.limitToFirst(TOWN))); if (s.size < TOWN) break; }
-      const at = code || 't' + n, room = db.ref(D, 'live/' + at), me = db.ref(D, `live/${at}/${uid}`), drop = k => { heard.delete(k); this.others.delete(k); };
-      const see = s => { const v = s.key !== uid && clean(s.val()); if (!v) return; heard.set(s.key, performance.now()); this.others.set(s.key, v); };
-      await db.onDisconnect(me).remove(); this.town = n; this.live = true; this.server = code ? { code, name: word(meta.n, 20) || 'เซิร์ฟ', mine: meta.o === uid, free: !!meta.f } : null; this.uidNow = uid;
-      this.put = v => db.set(me, { ...(this.plain ? only(v, FIRST) : v), at: db.serverTimestamp() }).catch(e => { if (!code && !this.plain && denied(e)) { this.plain = true; this.old = ''; } });
-      const off = [...code ? [db.onValue(db.ref(D, 'servers/' + code), s => { const v = s.val(); if (!v || v.ban?.[uid]) { this.home().catch(() => 0); this.say?.(v ? 'เจ้าของเซิร์ฟให้ออกจากเซิร์ฟนี้แล้ว' : 'เซิร์ฟนี้ถูกปิดแล้ว'); return; } if (this.server?.code === code) { this.server.free = !!v.f; this.server.name = word(v.n, 20) || 'เซิร์ฟ'; this.change(); } }, () => 0)] : [], db.onChildAdded(room, see), db.onChildChanged(room, see), db.onChildRemoved(room, s => drop(s.key))], sweep = setInterval(() => { for (const [k, t] of heard) if (performance.now() - t > QUIET) drop(k); }, 3000);
-      this.leave = async () => { clearInterval(sweep); off.forEach(f => f()); this.put = null; this.live = false; this.others.clear(); this.leave = async () => 0; await db.remove(me).catch(() => 0); }; this.change();
+    /* the shared town. Once somebody is in, they stay in until they say otherwise: a dropped line, a slow phone or a change of account only means trying again */
+    let turn = 0, holding = null, skew = 0, second = null; const now = () => Date.now() + skew, here = (L, not) => { let k = 0; L.forEach(s => { if (s.key !== not && !this.past.has(s.key) && now() - (s.val()?.at || 0) < STALE) k++; }); return k; };
+    const tab = v => { try { if (v) sessionStorage.setItem('npt-live', v); return sessionStorage.getItem('npt-live'); } catch { return ''; } }, within = (p, ms) => Promise.race([p, nap(ms).then(() => { throw Error('net'); })]);
+    db.onValue(db.ref(D, '.info/serverTimeOffset'), s => { skew = s.val() || 0; }); this.leave = async () => 0;
+    const enter = async () => { await auth.authStateReady(); if (!auth.currentUser) await au.signInAnonymously(auth); return auth.currentUser.uid; };
+    /* one account can be open on two screens; the second screen gets a guest pass of its own so the two can see each other */
+    const pass = async () => {
+      if (!second) { const B = app.initializeApp(c.firebase, 'second'), a = au.initializeAuth(B, { persistence: [au.browserSessionPersistence, au.inMemoryPersistence] }), d = db.getDatabase(B); if (c.emulator) { au.connectAuthEmulator(a, c.emulator.auth, { disableWarnings: true }); db.connectDatabaseEmulator(d, ...c.emulator.database); } second = { a, D: d }; }
+      await second.a.authStateReady(); if (!second.a.currentUser) await au.signInAnonymously(second.a); return { D: second.D, who: second.a.currentUser.uid };
     };
+    /** One try at getting in. code: a private server. Without one, the first shared town with room. */
+    const attempt = async code => {
+      const my = ++turn, still = () => { if (my !== turn) throw Error('old'); }, uid = await enter(); still(); const heard = new Map(); let n = 1, meta = null, L = null;
+      if (code) { const s = await db.get(db.ref(D, 'servers/' + code)).catch(e => { throw Error(denied(e) ? 'rules' : 'net'); }); meta = s.val(); if (!meta) throw Error('gone'); if (meta.ban?.[uid]) throw Error('ban'); L = await db.get(db.query(db.ref(D, 'live/' + code), db.limitToFirst(40))); if (here(L, uid) >= TOWN) throw Error('full'); }
+      else for (; n < 60; n++) { L = await db.get(db.query(db.ref(D, 'live/t' + n), db.limitToFirst(40))); if (here(L, uid) < TOWN) break; }
+      still(); let P = { D, who: uid }; const other = L.child(uid).val(); if (this.twin === uid || other && now() - other.at < 12000 && tab() !== uid) { P = await pass(); still(); if (meta?.ban?.[P.who]) throw Error('ban'); }
+      const who = P.who, at = code || 't' + n, room = db.ref(P.D, 'live/' + at), me = db.ref(P.D, `live/${at}/${who}`), drop = k => { heard.delete(k); this.others.delete(k); }; let sent = null, odd = 0, no = 0;
+      const see = s => {
+        const r = s.val(); if (s.key === who) { if (sent && r && ['x', 'z', 'h', 'a'].some(k => r[k] !== sent[k])) { if (++odd > 1 && who === uid) { this.twin = uid; again(); } } else odd = 0; return; }
+        if (this.past.has(s.key) || s.key === uid && who === uid) return; const v = clean(r); if (!v || now() - (r.at || 0) > STALE) return; heard.set(s.key, performance.now()); this.others.set(s.key, v);
+      };
+      await db.onDisconnect(me).remove(); still(); tab(who); this.uidNow = who; this.town = n; this.live = this.linked = true; this.why = ''; this.old = ''; this.last = 0; this.server = code ? { code, name: word(meta.n, 20) || 'เซิร์ฟ', mine: meta.o === uid, free: !!meta.f } : null;
+      this.put = v => { sent = v; return db.set(me, { ...(this.plain ? only(v, FIRST) : v), at: db.serverTimestamp() }).then(() => { no = 0; }, e => { if (my !== turn || !denied(e)) return; this.old = ''; no++; if (no === 3 && !code) this.plain = !this.plain; else if (no > 6) again(); }); };
+      const off = [...code ? [db.onValue(db.ref(D, 'servers/' + code), s => { const v = s.val(); if (!v || v.ban?.[uid] || v.ban?.[who]) { this.home().catch(() => 0); this.say?.(v ? 'เจ้าของเซิร์ฟให้ออกจากเซิร์ฟนี้แล้ว' : 'เซิร์ฟนี้ถูกปิดแล้ว'); return; } if (this.server?.code === code) { this.server.free = !!v.f; this.server.name = word(v.n, 20) || 'เซิร์ฟ'; this.change(); } }, () => 0)] : [],
+        db.onValue(db.ref(P.D, '.info/connected'), s => { const on = s.val() === true; if (on && this.linked === false) { db.onDisconnect(me).remove().catch(() => 0); this.old = ''; this.last = 0; } this.linked = on; }), db.onChildAdded(room, see, () => my === turn && again()), db.onChildChanged(room, see, () => 0), db.onChildRemoved(room, s => drop(s.key), () => 0)], sweep = setInterval(() => { for (const [k, t] of heard) if (performance.now() - t > QUIET) drop(k); }, 3000);
+      this.leave = async (gone = true) => { turn++; clearInterval(sweep); off.forEach(f => f()); this.put = null; this.live = false; this.others.clear(); this.leave = async () => 0; const od = db.onDisconnect(me).cancel().catch(() => 0); if (gone) await Promise.race([Promise.all([od, db.remove(me)]).catch(() => 0), nap(1500)]); }; this.change();
+    };
+    const hold = () => holding ||= (async () => { let w = 500; while (this.want != null && !this.live) { const code = this.want; try { await within(attempt(code), 12000); } catch (e) { if (this.live) break; if (e.message === 'old') { await nap(60); continue; } turn++; if (code && FINAL.test(e.message)) { this.want = ''; this.server = null; this.say?.('ออกจากเซิร์ฟส่วนตัวแล้ว กลับมาเมืองรวม'); continue; } console.warn('online:', e.message); this.tries++; this.why = denied(e) || e.message === 'rules' ? 'rules' : 'net'; this.change(); await nap(w); w = Math.min(w * 1.8, 10000); } } this.tries = 0; holding = null; })(), again = () => { this.leave(false); hold(); };
+    this.join = (code = '') => { this.want = code; return hold(); };
     /* private servers: whoever has the code may come in; only the owner can change or close one */
-    this.make = async name => { const uid = await enter(), code = fresh(); await db.set(db.ref(D, 'servers/' + code), { n: word(name, 20) || 'เซิร์ฟ', o: uid, at: db.serverTimestamp() }).catch(e => { throw Error(denied(e) ? 'rules' : 'net'); }); await this.go(code); return code; };
-    this.go = async code => { if (!CODE.test(code)) throw Error('gone'); const was = this.server?.code; await this.leave(); this.server = null; try { await this.join(code); } catch (e) { await this.join(was || '').catch(() => 0); throw e; } this.keep(code, this.server.name); };
-    this.home = async () => { await this.leave(); this.server = null; await this.join(''); };
+    this.make = async name => { const code = fresh(), put = async () => db.set(db.ref(D, 'servers/' + code), { n: word(name, 20) || 'เซิร์ฟ', o: await enter(), at: db.serverTimestamp() }); await within(put().catch(e => nap(900).then(put)), 12000).catch(e => { throw Error(denied(e) ? 'rules' : 'net'); }); await this.go(code); return code; };
+    this.go = async code => {
+      if (!CODE.test(code)) throw Error('gone'); const was = this.want ?? ''; this.want = null; await this.leave(); this.server = null;
+      for (let i = 1; ; i++) try { await within(attempt(code), 12000); break; } catch (e) { if (this.live) break; if (FINAL.test(e.message) || i > 3) { turn++; this.want = was; hold(); throw e; } await nap(i * 500); }
+      this.want = code; this.keep(code, this.server.name);
+    };
+    this.home = async () => { this.want = ''; await this.leave(); this.server = null; await this.join(''); };
     this.set = p => db.update(db.ref(D, 'servers/' + this.server.code), p); this.kick = id => db.set(db.ref(D, `servers/${this.server.code}/ban/${id}`), true); this.close = async () => { const c = this.server.code; await this.home(); await db.remove(db.ref(D, 'servers/' + c)); this.drop(c); };
     au.onAuthStateChanged(auth, seen);
   }
