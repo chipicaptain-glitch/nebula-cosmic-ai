@@ -3,16 +3,16 @@ import * as THREE from 'three';
 import { U } from './kit.js';
 
 const base = new URL('../people/', import.meta.url), cache = new Map();
-const cut = async (name, first) => { const b = await (await fetch(new URL(name, base))).arrayBuffer(), n = new Uint32Array(b, 0, 1)[0]; return [JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), b, 4 + n]; };
+const cut = async name => { const { head, data } = await (await fetch(new URL(name, base))).json(); return [head, Uint8Array.from(atob(data), c => c.charCodeAt(0)).buffer, 0]; };
 const once = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
 
 const moves = g => once('moves-' + g, async () => {
-  const [h, b, o] = await cut(`moves-${g}.bin`), n = h.names.length;
+  const [h, b, o] = await cut(`moves-${g}.json`), n = h.names.length;
   for (const c of Object.values(h.clips)) { c.Q = new Int16Array(b, o + c.q, c.n * n * 4); c.R = new Int16Array(b, o + c.r, c.n * 3); c.T = (c.n - 1) / c.fps; c.slide = [0, 2].map(k => (c.R[(c.n - 1) * 3 + k] - c.R[k]) / (c.n - 1)); }
   h.high = h.clips.idle.R[1] / 5000; return h;
 });
 const body = id => once(id, async () => {
-  const [[h, b, o0], pic] = await Promise.all([cut(id + '.bin'), fetch(new URL(id + '.webp', base)).then(r => r.blob()).then(x => createImageBitmap(x, { imageOrientation: 'flipY', premultiplyAlpha: 'none' }))]); let o = o0; const v = h.verts, take = (A, n) => { const a = new A(b, o, n); o += Math.ceil(a.byteLength / 4) * 4; return a; };
+  const [[h, b, o0], pic] = await Promise.all([cut(id + '.json'), fetch(new URL(id + '.webp', base)).then(r => r.blob()).then(x => createImageBitmap(x, { imageOrientation: 'flipY', premultiplyAlpha: 'none' }))]); let o = o0; const v = h.verts, take = (A, n) => { const a = new A(b, o, n); o += Math.ceil(a.byteLength / 4) * 4; return a; };
   const P = Float32Array.from(take(Int16Array, v * 3), x => x / 1e4), N = take(Int8Array, v * 3), T = take(Uint16Array, v * 2), SI = take(Uint8Array, v * 4), SW = take(Uint8Array, v * 4), at = { position: new THREE.BufferAttribute(P, 3), normal: new THREE.BufferAttribute(N, 3, true), uv: new THREE.BufferAttribute(T, 2, true), skinIndex: new THREE.BufferAttribute(SI, 4), skinWeight: new THREE.BufferAttribute(SW, 4, true) };
   const lods = [h.tris, ...h.lod].map(n => { const g = new THREE.BufferGeometry(); for (const k in at) g.setAttribute(k, at[k]); g.setIndex(new THREE.BufferAttribute(take(Uint16Array, n * 3), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.4); g.boundingBox = new THREE.Box3(new THREE.Vector3(-1, -.1, -1), new THREE.Vector3(1, 2.1, 1)); return g; });
   const map = new THREE.Texture(pic); map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; map.needsUpdate = true;

@@ -1,5 +1,5 @@
 {
   "database": { "rules": "firebase/database.rules.json" },
-  "hosting": { "public": "web", "ignore": ["**/.*"], "headers": [{ "source": "**/*.@(webp|bin)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] }] },
+  "hosting": { "public": "web", "ignore": ["**/.*"], "headers": [{ "source": "**/people/*.@(webp|json)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] }] },
   "emulators": { "auth": { "port": 9099 }, "database": { "port": 9000 }, "ui": { "enabled": false }, "singleProjectMode": true }
 }
