@@ -49,6 +49,24 @@ It picks one of three ways to keep accounts, in this order:
 
 Tested against the Firebase emulator with two browsers (sign-up, wrong password, saving, seeing each other, refusing writes to someone else's data). Real Google, Facebook, Apple and SMS sign-in have not been tested: they need a real project.
 
+## The street race
+
+`web/race.html` is a second game on the same town: three closed circuits on real streets, eight cars, always landscape on a phone. No account and no server; best laps stay in the player's own browser.
+
+| Circuit | Length | Streets |
+| --- | --- | --- |
+| วงแหวนองค์พระ | 1.82 km | ซ้ายพระ, หน้าพระ, ขวาพระ, หลังพระ |
+| คตกฤช พุทธรักษา | 2.29 km | ขวาพระ, คตกฤช, ทวาราวดี, หน้าพระ, พุทธรักษา, ราชวิถี and two unnamed streets |
+| ราชวิถี หน้าวัง | 3.18 km | ราชวิถี, หน้าวัง, พญาพาน, หลังพระ |
+
+- `tools/tracks.py` lays the circuits on the street map and writes `web/data/tracks.json` (about 3 s).
+- `web/js/track.js` lap geometry, the quickest line, barriers, fence, boards, stands. `racers.js` the three cars and their liveries. `pace.js` driving rules, rivals, driver aids. `fans.js` the crowd. `fx.js` tyre marks, smoke, sparks. `race.js` the race and the screen.
+- Keys: W A S D or arrows, Space drift, Shift turbo, C camera, R back to the road, P pause. A gamepad works too, but has not been tried on a real one.
+- Add `?shot` to get `window.api` for tests and filming.
+- `teaser/race_film.js`, `race_sound.js` and `race_score.py` make the clip: every frame is the game itself, the engine and tyre sounds are the ones the game asked for, and the music is computed.
+
+What is real: the course of every street, its name, the buildings and the canal beside it. What is not: the road closure, the event, the teams, the cars and their speeds. The road is widened to 7.6 to 12.4 m between barriers; on คตกฤช พุทธรักษา 23 small building footprints step back by up to 3.4 m, on ราชวิถี หน้าวัง 5 by up to 0.8 m. The barriers, fence and boards follow photographs of the Bang Saen street circuit.
+
 ## What is measured and what is not
 
 - **From the map:** building outlines, roads, bridges, tracks, platforms, water, highway footbridges, traffic lights, car parks, fuel stations, shop names and positions.
