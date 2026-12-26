@@ -51,7 +51,7 @@ Tested against the Firebase emulator with two browsers (sign-up, wrong password,
 
 ## The street race
 
-`web/race.html` is a second game on the same town: three closed circuits on real streets, eight cars, always landscape on a phone. No account and no server; best laps stay in the player's own browser.
+`web/race.html` is a second game on the same town: three closed circuits on real streets, eight cars, always landscape on a phone. No account; best laps stay in the player's own browser.
 
 | Circuit | Length | Streets |
 | --- | --- | --- |
@@ -60,8 +60,12 @@ Tested against the Firebase emulator with two browsers (sign-up, wrong password,
 | ราชวิถี หน้าวัง | 3.18 km | ราชวิถี, หน้าวัง, พญาพาน, หลังพระ |
 
 - `tools/tracks.py` lays the circuits on the street map and writes `web/data/tracks.json` (about 3 s).
-- `web/js/track.js` lap geometry, the quickest line, barriers, fence, boards, stands. `racers.js` the three cars and their liveries. `pace.js` driving rules, rivals, driver aids. `fans.js` the crowd. `fx.js` tyre marks, smoke, sparks. `race.js` the race and the screen.
+- `web/js/track.js` lap geometry, the quickest line, barriers, fence, boards, stands. `racers.js` the three cars and their liveries. `pace.js` driving rules, rivals, driver aids. `fans.js` the crowd. `fx.js` tyre marks, smoke, sparks. `duo.js` and `lobby.js` two players. `race.js` the race and the screen.
 - Keys: W A S D or arrows, Space drift, Shift turbo, C camera, R back to the road, P pause. A gamepad works too, but has not been tried on a real one.
+- **Two players.** One opens a room, the other follows its link (`#room-k7m2`), looks up the owner's name in the list of open rooms, or types the four-letter code. `lobby.js` is the screens, `duo.js` the rooms and the sync. Each machine decides about its own car; one drives the rivals and the other takes over if it drops out. The start is called on a shared clock.
+  - On claude.ai the page declares the `room` capability. Only people signed in to Claude whom the owner invited can meet there; a visitor with just a public link can race alone.
+  - On your own website fill in `web/config.js` (Firebase, with Anonymous sign-in switched on) and deploy the rules in `firebase/`. Then anyone with the link can join without signing up.
+  - With neither, two windows on one computer can race each other.
 - Add `?shot` to get `window.api` for tests and filming.
 - `teaser/race_film.js`, `race_sound.js` and `race_score.py` make the clip: every frame is the game itself, the engine and tyre sounds are the ones the game asked for, and the music is computed.
 

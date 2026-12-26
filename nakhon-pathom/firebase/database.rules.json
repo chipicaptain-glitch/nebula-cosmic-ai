@@ -15,6 +15,36 @@
         "$other": { ".validate": false }
       }
     },
+    "race": {
+      "list": {
+        ".read": "auth != null",
+        "$code": {
+          ".write": "auth != null && $code.matches(/^[a-z0-9]{4}$/) && (!data.exists() || data.child('u').val() === auth.uid || data.child('at').val() < now - 86400000) && (!newData.exists() || newData.child('u').val() === auth.uid)",
+          ".validate": "newData.hasChildren(['c', 'u', 'n', 't', 'k', 'l', 'f', 'at'])",
+          "c": { ".validate": "newData.val() === $code" },
+          "u": { ".validate": "newData.val() === auth.uid" },
+          "n": { ".validate": "newData.isString() && newData.val().length <= 16" },
+          "t": { ".validate": "newData.isString() && newData.val().length <= 12" },
+          "k": { ".validate": "newData.isString() && newData.val().length <= 8" },
+          "l": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 9" },
+          "f": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2" },
+          "at": { ".validate": "newData.val() === now" },
+          "$other": { ".validate": false }
+        }
+      },
+      "play": {
+        "$code": {
+          ".read": "auth != null && $code.matches(/^[a-z0-9]{4}$/)",
+          "$id": {
+            ".write": "auth != null && $id.beginsWith(auth.uid + '_') && $code.matches(/^[a-z0-9]{4}$/)",
+            ".validate": "newData.hasChildren(['s', 'at'])",
+            "s": { ".validate": "newData.isString() && newData.val().length <= 4096" },
+            "at": { ".validate": "newData.val() === now" },
+            "$other": { ".validate": false }
+          }
+        }
+      }
+    },
     "live": {
       "$town": {
         ".read": "auth != null && $town.matches(/^t[0-9]{1,2}$/)",
