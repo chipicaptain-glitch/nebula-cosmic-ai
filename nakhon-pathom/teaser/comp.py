@@ -12,7 +12,7 @@ WORDS = [("know", 1.2, 4.5, 370, 540, "c"), ("walk", 5.4, 7.75, 1550, 540, "c"),
 ease = lambda u: (lambda v: v * v * (3 - 2 * v))(min(1, max(0, u)))
 out3 = lambda u: 1 - (1 - min(1, max(0, u))) ** 3
 yy, xx = np.mgrid[0:Y, 0:X].astype(np.float32); VIG = 1 - .30 * np.clip((((xx - X / 2) / (X * .62)) ** 2 + ((yy - Y / 2) / (Y * .72)) ** 2) - .35, 0, 1)[..., None]
-pics = {n: Image.open(f"{W}/{n}.png") for n in {w[0] for w in WORDS}}
+pics = {n: Image.open(f"{W}/{n}.png").copy() for n in {w[0] for w in WORDS}}
 
 def shot(n):
     a, name = [c for c in CUTS if c[0] <= n][-1]; return Image.open(f"{F}/{name}-{n - a:04d}.jpg").convert("RGB"), n - a, name
