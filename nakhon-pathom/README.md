@@ -25,7 +25,12 @@ The raw downloads are not included.
 
 ## The game
 
-Walk, run, call one of six vehicles and drive it, carry passengers and parcels for coins, check in at 48 real places.
+Walk, run, drive, work for coins, buy things, race, and play with friends in a town of your own. 48 real places to check in at.
+
+- **Jobs (`life.js`):** motorcycle taxi, food rider, parcel van, songthaew, ambulance, fire engine, police, town clean-up. Each lends its vehicle and uniform, tasks keep coming until you quit, and every five jobs raise the pay by 10% up to level 10.
+- **Shops (`stalls.js`):** food and hat stalls in front of the stupa, a car yard on the main road. Food gives a few minutes of faster running, better pay and so on; clothes and cars stay with the account. You have to stand at the shop to buy.
+- **Competitions:** a lap round the stupa block, across town to Sanam Chandra, motorcycles to Wat Phai Lom, a foot race, golden flags. Alone against three town racers, or invite the people online (20 seconds to join, then only people race).
+- **Private servers (`net.js`):** a six-character code or a link `game.html?s=code`, up to 16 people. The owner can make all cars free, remove people and close it. Typed chat works only there; the shared town has ready-made phrases.
 Phone: always sideways, even with rotation locked (the page turns itself; it stands upright while you type). Drag on the left to walk, on the right to look. Keyboard: WASD or arrows, Shift to run, Space to jump or brake, E to get in and out.
 
 It picks one of three ways to keep accounts, in this order:
@@ -42,7 +47,7 @@ It picks one of three ways to keep accounts, in this order:
 2. Authentication > Sign-in method เปิดวิธีที่อยากให้ใช้ (Google กับอีเมลเปิดได้ทันที ส่วน Facebook กับ Apple ต้องไปขอรหัสจากเจ้านั้นก่อน)
 3. Realtime Database > Create database เลือกสิงคโปร์ แบบ locked mode
 4. Project settings > Your apps > Web คัดลอกค่า config มาใส่ใน `web/config.js` แล้วลบวิธีที่ไม่ได้เปิดออกจาก `providers` (ใส่ของโปรเจกต์ `nakhon-game` ไว้แล้ว)
-5. วางเนื้อหาของ `firebase/database.rules.json` ในแท็บ Rules แล้วกด Publish
+5. วางเนื้อหาของ `firebase/database.rules.json` ในแท็บ Rules แล้วกด Publish (ไฟล์นี้เปลี่ยนเมื่อไรต้องวางใหม่ ถ้ายังเป็นชุดเก่า เกมเล่นได้ตามเดิมแต่สร้างเซิร์ฟส่วนตัวและคุยกันไม่ได้)
 6. เปิดเว็บ เลือกทางใดทางหนึ่ง
    - ไม่มีคอม: GitHub Pages ที่ Settings > Pages > Deploy from a branch เลือก branch และ `/ (root)` แล้วเพิ่ม `ชื่อบัญชี.github.io` ใน Authentication > Settings > Authorized domains หน้าแรกคือ `index.html` ที่โฟลเดอร์บนสุดของ repo ทุกครั้งที่ push เว็บอัปเดตเอง แต่กฎต้องวางเอง
    - มีคอม: ที่โฟลเดอร์ `firebase` สั่ง `npx firebase-tools login` แล้ว `npx firebase-tools deploy --only hosting,database` ได้ทั้งเว็บและกฎ
@@ -50,7 +55,7 @@ It picks one of three ways to keep accounts, in this order:
 ค่าใน config เปิดเผยได้ ตัวที่กันข้อมูลคือ `firebase/database.rules.json` ห้ามข้ามขั้นที่ 5
 แผนฟรี (Spark) ออนไลน์พร้อมกันได้ [ไม่เกิน 100 คน](https://firebase.google.com/docs/database/usage/limits) ส่วนสมัครด้วยเบอร์โทร [ต้องใช้แผนจ่ายเงิน Blaze](https://firebase.google.com/pricing) คิดเงินต่อ SMS ถ้าใช้แผนฟรีให้ลบ `'phone'` ออก
 
-Tested against the Firebase emulator with two browsers (sign-up, wrong password, saving, seeing each other, refusing writes to someone else's data). Real Google, Facebook, Apple and SMS sign-in have not been tested: they need a real project.
+Tested against the Firebase emulator with two browsers (sign-up, wrong password, saving, seeing each other, private servers, race invitations, chat, removing someone, refusing writes to someone else's data or server, and running on the previous rules). Real Google, Facebook, Apple and SMS sign-in have not been tested: they need a real project.
 
 ## The street race
 
@@ -82,7 +87,7 @@ What is real: the course of every street, its name, the buildings and the canal 
 - **From the map:** building outlines, roads, bridges, tracks, platforms, water, highway footbridges, traffic lights, car parks, fuel stations, shop names and positions.
 - **From satellites:** ground and large-roof colours and the white tents (6 December 2026), building heights (2023), tree positions and heights.
 - **Worked out:** the use of most buildings, which wall a sign hangs on, road widths by class, bridge heights.
-- **Invented:** facade patterns, wall colours, rooftop clutter, poles and wires, lamp posts, parked cars, traffic, trains, the shape of the other shopping centres. In the game also the gates of most schools, flagpoles, people and how they walk about.
+- **Invented:** facade patterns, wall colours, rooftop clutter, poles and wires, lamp posts, parked cars, traffic, trains, the shape of the other shopping centres. In the game also the gates of most schools, flagpoles, people and how they walk about. The stalls, the car yard, the prices, the uniforms and all job tasks are made up; the workplaces are the real places on the map.
 - **From photographs:** the places in `landmarks.js`. Each stands on its mapped outline; proportions are read off the pictures, and backs, roofs and small ornament that no picture showed are guesses. The king's statue at Phrapathom Witthayalai and the pens in the zoo are placed by eye. No usable photograph was found of the Mueang police station, Thepakorn hospital, Bangkok Hospital Sanam Chan or most of the municipal schools, so those keep the generic look.
 - **Stupa:** 120.45 m high, proportions measured from photographs, small ornament simplified. The older stupa inside is an impression.
 

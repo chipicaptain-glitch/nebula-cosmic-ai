@@ -14,18 +14,24 @@ const moves = g => once('moves-' + g, async () => {
 const body = id => once(id, async () => {
   const [[h, b, o0], pic] = await Promise.all([cut(id + '.json'), fetch(new URL(id + '.webp', base)).then(r => r.blob()).then(x => createImageBitmap(x, { imageOrientation: 'flipY', premultiplyAlpha: 'none' }))]); let o = o0; const v = h.verts, take = (A, n) => { const a = new A(b, o, n); o += Math.ceil(a.byteLength / 4) * 4; return a; };
   const P = Float32Array.from(take(Int16Array, v * 3), x => x / 1e4), N = take(Int8Array, v * 3), T = take(Uint16Array, v * 2), SI = take(Uint8Array, v * 4), SW = take(Uint8Array, v * 4), at = { position: new THREE.BufferAttribute(P, 3), normal: new THREE.BufferAttribute(N, 3, true), uv: new THREE.BufferAttribute(T, 2, true), skinIndex: new THREE.BufferAttribute(SI, 4), skinWeight: new THREE.BufferAttribute(SW, 4, true) };
+  /* how much of each point belongs to the trunk: a vest covers that and leaves the arms free; and how big the head is, for hats */
+  const trunk = new Set(h.bones.flatMap(([n], i) => /^B_(Pelvis|Spine\d?|[LR]_Clavicle)$/.test(n) ? [i] : [])), hd = h.bones.findIndex(b => b[0] === 'B_Head'), V = new Uint8Array(v), top = [-9, 0, 0, 0, 0], at0 = k => P[k * 3 + 1]; for (let i = 0; i < v; i++) { let w = 0, m = 0; for (let k = 0; k < 4; k++) { if (trunk.has(SI[i * 4 + k])) w += SW[i * 4 + k]; if (SI[i * 4 + k] === hd) m += SW[i * 4 + k]; } V[i] = Math.min(255, w); if (m > 128) top[0] = Math.max(top[0], at0(i)); } at.aV = new THREE.BufferAttribute(V, 1, true); for (let i = 0; i < v; i++) if (at0(i) > top[0] - .1) { top[1] = Math.max(top[1], Math.abs(P[i * 3])); top[2] = Math.max(top[2], P[i * 3 + 2]); } h.top = { y: top[0], w: top[1], f: top[2] };
   const lods = [h.tris, ...h.lod].map(n => { const g = new THREE.BufferGeometry(); for (const k in at) g.setAttribute(k, at[k]); g.setIndex(new THREE.BufferAttribute(take(Uint16Array, n * 3), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.4); g.boundingBox = new THREE.Box3(new THREE.Vector3(-1, -.1, -1), new THREE.Vector3(1, 2.1, 1)); return g; });
   const map = new THREE.Texture(pic); map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; map.needsUpdate = true;
-  const rest = tree(h.bones); rest[0].updateMatrixWorld(true); return { id, h, lods, map, inv: rest.map(b => b.matrixWorld.clone().invert()), moves: await moves(id[0]) };
+  const rest = tree(h.bones); rest[0].updateMatrixWorld(true); const Y = n => rest[h.bones.findIndex(b => b[0] === n)].getWorldPosition(new THREE.Vector3()).y; h.vest = [Y('B_Pelvis') - .05, Y('B_Neck') + .03]; return { id, h, lods, map, inv: rest.map(b => b.matrixWorld.clone().invert()), moves: await moves(id[0]) };
 });
 const tree = rows => { const B = rows.map(([name, p, x, y, z, a, b, c, w, s]) => { const o = new THREE.Bone(); o.name = name; o.position.set(x / 100, y / 100, z / 100); o.quaternion.set(a, b, c, w); return o; }); rows.forEach((r, i) => r[1] >= 0 && B[r[1]].add(B[i])); return B; };
 
+const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true;
 const skinMat = (map, tint) => {
-  const m = new THREE.MeshStandardMaterial({ map, roughness: .72, side: THREE.DoubleSide, alphaTest: .42, envMapIntensity: .8 }), t = { value: new THREE.Color(tint || '#fff') };
-  m.userData.tint = t; m.onBeforeCompile = s => { Object.assign(s.uniforms, { uTint: t, uNight: U.night }); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTint; uniform float uNight;')
-    .replace('#include <map_fragment>', `#include <map_fragment>\n if (vMapUv.x < .6655) { diffuseColor.rgb *= mix(uTint, vec3(1.), smoothstep(.80, .93, diffuseColor.a)); diffuseColor.a = 1.; }`)
+  const m = new THREE.MeshStandardMaterial({ map, roughness: .72, side: THREE.DoubleSide, alphaTest: .42, envMapIntensity: .8 }), t = { value: new THREE.Color(tint || '#fff') }, vest = { value: blank }, vk = { value: new THREE.Vector4(0, 0, 1, .46) };
+  m.userData = { tint: t, vest, vk }; m.onBeforeCompile = s => { Object.assign(s.uniforms, { uTint: t, uNight: U.night, uVest: vest, uVk: vk });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aV; varying vec3 vR, vRN; varying float vV; uniform vec4 uVk;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vR = position; vRN = normal; vV = aV; transformed += normal * .013 * uVk.x * smoothstep(.45, .75, aV) * step(uVk.y, position.y) * step(position.y, uVk.z);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTint; uniform float uNight; varying vec3 vR, vRN; varying float vV; uniform sampler2D uVest; uniform vec4 uVk;')
+    .replace('#include <map_fragment>', `#include <map_fragment>\n if (vMapUv.x < .6655) { diffuseColor.rgb *= mix(uTint, vec3(1.), smoothstep(.80, .93, diffuseColor.a)); diffuseColor.a = 1.; }
+ if (uVk.x > .5 && vV > .55) { float hy = (vR.y - uVk.y) / (uVk.z - uVk.y), bk = vRN.z < 0. ? 1. : 0.; if (hy > 0. && hy < 1.) { vec4 c = texture2D(uVest, vec2((clamp(.5 + vR.x / uVk.w * (1. - 2. * bk), .002, .998) + bk) * .5, hy)); if (c.a > .5) diffuseColor = vec4(c.rgb, 1.); } }`)
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(.10, .095, .09), vec3(.22, .163, .10), uNight);'); };
-  m.customProgramCacheKey = () => 'person'; return m;
+  m.customProgramCacheKey = () => 'person2'; return m;
 };
 
 const m1 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), a1 = new THREE.Vector3(), b1 = new THREE.Vector3(), c1 = new THREE.Vector3();
@@ -36,6 +42,11 @@ export class Person {
     this.mesh.bind(new THREE.Skeleton(this.bones, inv), new THREE.Matrix4()); this.high = this.bones[0].position.y; this.k = this.high / M.high; const at = new Map(M.names.map((n, i) => [n, i])); this.map = this.bones.map(b => at.has(b.name) ? at.get(b.name) * 4 : -1); this.by = Object.fromEntries(this.bones.map(b => [b.name, b])); this.cur = { c: M.clips.idle, t: Math.random() * 3 }; this.old = null; this.f = 1; this.name = 'idle'; this.level = 0; this.seat = 0;
   }
   tint(c) { this.mesh.material.userData.tint.value.set(c); }
+  /** A working vest over the clothes: a picture, front in the left half and back in the right. null takes it off. */
+  vest(tex) { const u = this.mesh.material.userData, [a, b] = this.kit.h.vest; u.vest.value = tex || blank; u.vk.value.set(tex ? 1 : 0, a, b, .46); }
+  /** Fix a thing to a bone. Its place is given for the person standing at rest, feet at 0, facing +z. */
+  hold(bone, o) { const i = this.bones.findIndex(b => b.name === bone); o.matrixAutoUpdate = false; o.updateMatrix(); o.matrix.premultiply(this.kit.inv[i]); this.bones[i].add(o); (this.worn ||= []).push(o); return o; }
+  bare() { for (const o of this.worn || []) o.removeFromParent(); this.worn = []; }
   /** Switch movement with a short cross-fade; walking and running keep the same foot in front. */
   play(name, fade = .22) { if (this.name === name) return; const c = this.kit.moves.clips[name], g = n => n === 'walk' || n === 'run' || n === 'stroll'; this.old = this.cur; this.cur = { c, t: g(name) && g(this.name) ? this.old.t / this.old.c.T * c.T : 0 }; this.name = name; this.f = 0; this.fade = fade; }
   speed(name = this.name) { return this.kit.moves.clips[name].speed * this.k; }
