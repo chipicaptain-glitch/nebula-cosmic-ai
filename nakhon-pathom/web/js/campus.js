@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Parts, mat, U } from './kit.js';
 
 const LOOK = { 'มหาวิทยาลัยศิลปากร': { post: '#f1f2ee', cap: '#dfe2dc', beam: '#2f6e52', bg: '#2f6e52', fg: '#ffffff', edge: '#2f6e52', steel: 1 }, 'โรงเรียนพระปฐมวิทยาลัย': { post: '#d98c6c', cap: '#f4f1ea', beam: '#f7f6f1', bg: '#f7f6f1', fg: '#1f3f8a', edge: '#f7f6f1', seal: '#1f4fa3' }, 'โรงเรียนวัดพระปฐมเจดีย์': { post: '#f1e7c8', cap: '#3aa497', beam: '#17191b', bg: '#17191b', fg: '#e8c35a', edge: '#e8c35a' } };
-export function campus({ gates, flags, courts }) {
+export function campus({ gates, flags, courts }, shut) {      // shut: the school gates are closed
   const root = new THREE.Group(), P = new Parts(), cream = '#f3ecd9', green = '#1f5b41';
   /* name boards share one picture */
   const W = 1024, H = 96, cv = document.createElement('canvas'); cv.width = W; cv.height = H * gates.length; const g = cv.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -13,7 +13,7 @@ export function campus({ gates, flags, courts }) {
     const k = LOOK[name] || {}, post = k.post || cream, cap = k.cap || green;
     const r = a * Math.PI / 180, ry = Math.PI / 2 + r; P.push(x, 0, -y, ry);                        // local +z looks out to the street
     for (const s of [-1, 1]) P.box(1.1, 4.3, 1.1, post, s * 4.6).box(1.4, .35, 1.4, cap, s * 4.6, 4.3).box(1.3, .5, 1.3, '#c9c1ac', s * 4.6).box(3.4, 1.7, .3, k.steel ? '#f1f2ee' : cream, s * 6.9).box(3.6, .14, .44, cap, s * 6.9, 1.7).add(new THREE.SphereGeometry(.34, 12, 8), '#fff7e2', s * 4.6, 5, 0);
-    P.box(9.6, 1.15, .5, k.beam || green, 0, 4.75).box(10, .16, .7, k.beam ? cap : '#e9c25a', 0, 5.9); if (k.seal) P.add(new THREE.CylinderGeometry(.85, .85, .3, 28), k.seal, 0, 6.8, 0, Math.PI / 2).add(new THREE.CylinderGeometry(.6, .6, .36, 28), '#e9c25a', 0, 6.8, 0, Math.PI / 2); if (k.steel) for (const s of [-1, 1]) for (let i = 0; i < 9; i++) P.box(.16, 1.1, .16, '#dfe2dc', s * (5.6 + i * .36), 1.8, 0); for (const s of [-1, 1]) { P.push(s * 4.0, 0, -.2, s * 1.25); for (let k = 0; k < 9; k++) P.box(.05, 1.75, .05, '#2b6a4c', s * -.2 - s * k * .38, .12, 0); P.box(3.4, .08, .07, '#2b6a4c', s * -1.72, 1.8, 0).box(3.4, .08, .07, '#2b6a4c', s * -1.72, .2, 0).pop(); } P.pop();
+    P.box(9.6, 1.15, .5, k.beam || green, 0, 4.75).box(10, .16, .7, k.beam ? cap : '#e9c25a', 0, 5.9); if (k.seal) P.add(new THREE.CylinderGeometry(.85, .85, .3, 28), k.seal, 0, 6.8, 0, Math.PI / 2).add(new THREE.CylinderGeometry(.6, .6, .36, 28), '#e9c25a', 0, 6.8, 0, Math.PI / 2); if (k.steel) for (const s of [-1, 1]) for (let i = 0; i < 9; i++) P.box(.16, 1.1, .16, '#dfe2dc', s * (5.6 + i * .36), 1.8, 0); for (const s of [-1, 1]) { P.push(s * 4.0, 0, -.2, shut ? 0 : s * 1.25); for (let k = 0; k < 9; k++) P.box(.05, 1.75, .05, '#2b6a4c', s * -.2 - s * k * .38, .12, 0); P.box(3.4, .08, .07, '#2b6a4c', s * -1.72, 1.8, 0).box(3.4, .08, .07, '#2b6a4c', s * -1.72, .2, 0).pop(); } P.pop();
     const c = Math.cos(ry), n = Math.sin(ry), q = (u, v, o) => [x + u * c + o * n, v, -y - u * n + o * c], v1 = 1 - i / gates.length, v0 = 1 - (i + 1) / gates.length;
     for (const s of [1, -1]) { const k = B.p.length / 3; for (const [u, v, a, b] of [[-4.5, 4.85, 0, v0], [4.5, 4.85, 1, v0], [4.5, 5.8, 1, v1], [-4.5, 5.8, 0, v1]]) { B.p.push(...q(u * s, v, s * .27)); B.t.push(a, b); B.n.push(n * s, 0, c * s); } B.i.push(k, k + 1, k + 2, k, k + 2, k + 3); }
   });
