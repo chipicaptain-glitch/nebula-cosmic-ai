@@ -108,7 +108,7 @@ export class Car {
   }
   /** Come to a stop, whichever way it is moving. Boats have no brakes, so they need the other gear. */
   halt() { this.drive(this.fwd < -.4 ? .7 : 0, this.fwd > .4 ? 1 : 0, 0, true); }
-  hurt(n, by) { if (this.dead || this.safe) return; if (this.armor) n *= this.armor; if (this.driver === 'player') n *= (this.s.boat ? .42 : .55) * (G.save?.tough ? .8 : 1); this.hp -= n; this.dmg = clamp(1 - this.hp / this.s.hp, 0, 1) * .9; if (this.hp <= 0 && !this.fire && !this.s.boat) { this.fire = 3.6; if (this.driver === 'player') G.ui?.hint('Your ride is on fire. Get out!', 3); } else if (this.hp <= 0 && this.s.boat && !this.fire) this.fire = 3; }
+  hurt(n, by) { if (this.dead || this.safe) return; if (this.armor) n *= this.armor; if (this.driver === 'player') n *= (this.s.boat ? .42 : .55) * (G.save?.tough ? .8 : 1) * (G.easy ? .7 : 1); this.hp -= n; this.dmg = clamp(1 - this.hp / this.s.hp, 0, 1) * .9; if (this.hp <= 0 && !this.fire && !this.s.boat) { this.fire = 3.6; if (this.driver === 'player') G.ui?.hint('Your ride is on fire. Get out!', 3); } else if (this.hp <= 0 && this.s.boat && !this.fire) this.fire = 3; }
   explode() {
     this.fire = 0; if (this.dead) return; this.dead = true; this.dmg = 1; this.hp = 0; const k = .035; this.c1 = [k, k, k]; this.c2 = [k, k, k]; this.lights = this.siren = false; this.vy = this.s.boat ? 0 : 5; this.ground = false; this.w += (Math.random() - .5) * 2; this.sleep = false; this.wreckT = 0; const out = this.driver; G.combat?.blast(this.x, this.y + .6, this.z, 7.5, 95, this); if (out === 'player') G.player.blown(this);
   }
