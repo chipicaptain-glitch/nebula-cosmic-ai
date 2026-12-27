@@ -1,0 +1,11 @@
+{
+  "name": "king-tide",
+  "version": "1.0.0",
+  "description": "King Tide: an original open-world crime game in a river city that floods.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node tests/serve.mjs",
+    "test": "node tests/plan.test.mjs && node tests/play.test.mjs"
+  }
+}
