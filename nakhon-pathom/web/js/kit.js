@@ -5,6 +5,20 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 export const U = { night: { value: 0 }, fair: { value: 0 }, time: { value: 0 }, lamp: { value: 1 } };   // shared by every material
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Eu = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3();
 
+/** Share equal corners: a sculpted figure shrinks to a quarter, a box to three quarters. The picture is the same. */
+export function weld(g) {
+  const P = g.attributes.position.array, N = g.attributes.normal.array, T = g.attributes.uv.array, C = g.attributes.color.array, n = P.length / 3; if (g.index || n < 3000) return g;
+  const size = 2 ** Math.ceil(Math.log2(n * 1.6)), mask = size - 1, slot = new Int32Array(size).fill(-1), keep = new Int32Array(n), id = new Int32Array(n), r = Math.round; let k = 0;
+  for (let i = 0; i < n; i++) {
+    const a = i * 3, b = i * 2, x = r(P[a] * 2048), y = r(P[a + 1] * 2048), z = r(P[a + 2] * 2048), u = r(N[a] * 60), v = r(N[a + 1] * 60), w = r(N[a + 2] * 60);
+    let h = Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791) ^ Math.imul(u * 121 + v, 2654435761) ^ Math.imul(w, 40503); h = (h ^ h >>> 15) & mask;
+    for (;; h = h + 1 & mask) { const s = slot[h]; if (s < 0) { slot[h] = k; keep[k] = i; id[i] = k++; break; } const q = keep[s], c = q * 3, d = q * 2; if (r(P[c] * 2048) === x && r(P[c + 1] * 2048) === y && r(P[c + 2] * 2048) === z && r(N[c] * 60) === u && r(N[c + 1] * 60) === v && r(N[c + 2] * 60) === w && C[c] === C[a] && C[c + 1] === C[a + 1] && C[c + 2] === C[a + 2] && Math.abs(T[d] - T[b]) < 1e-3 && Math.abs(T[d + 1] - T[b + 1]) < 1e-3) { id[i] = s; break; } }
+  }
+  if (k > n * .8) return g; const o = new THREE.BufferGeometry(), pick = (A, m) => { const B = new A.constructor(k * m); for (let i = 0; i < k; i++) for (let j = 0; j < m; j++) B[i * m + j] = A[keep[i] * m + j]; return B; };
+  for (const [name, m] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]) { const a = g.attributes[name]; o.setAttribute(name, new THREE.BufferAttribute(pick(a.array, m), m, a.normalized)); }
+  o.setIndex(new THREE.BufferAttribute(k < 65536 ? new Uint16Array(id) : new Uint32Array(id), 1)); return o;
+}
+
 export class Parts {
   constructor() { this.g = []; this.stack = [new THREE.Matrix4()]; }
   push(x = 0, y = 0, z = 0, ry = 0) { this.stack.push(this.top.clone().multiply(new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z))); return this; }
@@ -25,7 +39,7 @@ export class Parts {
   cyl(r0, r1, h, color, x = 0, y = 0, z = 0, n = 12) { return this.add(new THREE.CylinderGeometry(r1, r0, h, n), color, x, y + h / 2, z); }
   lathe(pts, color, n = 24, x = 0, y = 0, z = 0) { return this.add(lathe(pts, n), color, x, y, z); }
   geometry() { return mergeGeometries(this.g, false); }
-  mesh(mat, shadow = true) { const m = new THREE.Mesh(this.geometry(), mat); m.castShadow = m.receiveShadow = shadow; this.g = []; return m; }
+  mesh(mat, shadow = true) { const m = new THREE.Mesh(weld(this.geometry()), mat); m.castShadow = m.receiveShadow = shadow; this.g = []; return m; }
 }
 
 /** Revolve [r, y] points. Hard corners stay hard where the profile turns sharply. */

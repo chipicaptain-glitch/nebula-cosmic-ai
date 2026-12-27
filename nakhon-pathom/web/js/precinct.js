@@ -8,6 +8,8 @@ const D = Math.PI / 180, TAU = Math.PI * 2, Box = (...a) => new THREE.BoxGeometr
 const flat = g => { g = g.index ? g.toNonIndexed() : g; g.computeVertexNormals(); return g; };
 
 /* [x, y] north up, counter-clockwise, so that every stretch faces outwards */
+/** Inside the ring wall? x east, z south. */
+export const within = (x, z) => { let c = false; for (let i = 0, j = RING.length - 1; i < RING.length; j = i++) { const [a, b] = RING[i], [p, q] = RING[j]; if (b > -z !== q > -z && x < (p - a) * (-z - b) / (q - b) + a) c = !c; } return c; };
 const RING = [[-142.3, 99.4], [-101.7, -132.9], [139.1, -91], [107.8, 132.4], [-3.9, 118.3], [-4.5, 123.1], [-31.6, 120], [-31.3, 114.1]];
 export const GATES = [[-121.9, -20.8, 0, .8], [17.6, -111.9, 1, .8], [123.3, 20.3, 2, .8, 1], [-19.3, 121.3, 5, 1]];       // x, y, side of the ring, size; the east gate has a small gate on either side
 /* metres along the axes of the stupa: u to the right hand when looking in from the east (north), v outwards */
@@ -210,7 +212,7 @@ function hall(name, make, { x, y, h, w, d, Y }, S, block, M) {
     /* the altar */
     P.push(0, b, -L / 2 + 3.6); P.box(5, .5, 3, '#e9e2d2'); lotus(P, 4.2, 2.6, .5); const c = '#e9e5d8'; P.box(1.9, 1.62, 1.3, '#d8d2c2', 0, .96, -.35).box(2.3, .16, 1.5, '#e2dccb', 0, 2.5, -.35).box(2.1, 2.5, .22, '#d8d2c2', 0, 2.6, -.85).box(1.7, .1, 1.2, '#e2dccb', 0, .94, 1.1);
     stoneBuddha(P, c, 0, 1.04, .1);
-    block(P, 0, 0, 5, 3, Y + 6); for (const s of [-1, 1]) table(P, s * 1.4, 0, 2.2, 1.7); for (const s of [-1, 1]) P.cyl(.22, .3, .9, GOLD, s * 3.2, 0, 1.4, 10).add(new THREE.SphereGeometry(.4, 8, 6), '#f4f1e8', s * 3.2, 1.2, 1.4); P.pop(); for (const z of [-3, 0, 3]) P.box(.5, .06, .5, '#fff2c4', 0, b + e - .42, z + 1.2); P.pop().pop();
+    block(P, 0, 0, 5, 3, Y + 6); for (const s of [-1, 1]) table(P, s * 1.4, 0, 2.2, 1.7); for (const s of [-1, 1]) P.cyl(.22, .3, .9, GOLD, s * 2.9, 0, 1.4, 10).add(new THREE.SphereGeometry(.4, 8, 6), '#f4f1e8', s * 2.9, 1.2, 1.4); P.pop(); for (const z of [-3, 0, 3]) P.box(.5, .06, .5, '#fff2c4', 0, b + e - .42, z + 1.2); P.pop().pop();
   }, true, M);
 }
 

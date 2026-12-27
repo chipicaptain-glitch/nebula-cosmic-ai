@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Places for the game, from the December 2026 map: NPT_RAW=<folder with the parquet files> python3 game_data.py -> web/data/play.json
 
-spots  [name, kind, x, y, road x, road y, heading]   names and positions as mapped; the road point is the nearest street
+spots  [name, kind, x, y, road x, road y, heading, [door x, door y, highest floor, 1 = an open porch]]   names and positions as mapped; the road point is the
+       nearest street; the door only where the player can walk in (measured on our own models)
 gates  [x, y, heading, name]                         a school gate where the mapped grounds come closest to a street
 flags  [x, y]                                        the emptiest point of the school grounds (position is ours, not mapped)
 courts [kind, x, y, turn, length, width]             sports grounds, tightest rectangle round each mapped outline
@@ -13,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_data as bd
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../web/data"); RAW = os.environ.get("NPT_RAW", "data")
 SPOTS = """temple|องค์พระปฐมเจดีย์|0,-150
-museum|พิพิธภัณฑสถานแห่งชาติ พระปฐมเจดีย์|96,-134
+museum|พิพิธภัณฑสถานแห่งชาติ พระปฐมเจดีย์|96,-134|97.5,-146,2.5
 palace|พระราชวังสนามจันทร์|-1531,-5
 station|สถานีรถไฟนครปฐม|-150,512
 station|สถานีพระราชวังสนามจันทร์|-2027,464
@@ -28,7 +29,7 @@ school|โรงเรียนเทศบาล 3 สระกระเที�
 school|โรงเรียนเทศบาล 4|1624,720
 school|โรงเรียนเทศบาล 5|-44,-1892
 school|โรงเรียนวัดไผ่ล้อม|846,-268
-school|โรงเรียนอนุบาลนครปฐม|1051,109
+school|โรงเรียนอนุบาลนครปฐม|1051,109|1055.5,59.8,2.5|1055.5,59.8
 school|โรงเรียนอนุบาลจิตรมณี|-790,226
 school|โรงเรียนสาธิต ม.ศิลปากร|-1720,-420
 school|โรงเรียนวัดพระประโทณเจดีย์|4131,-519
@@ -59,7 +60,16 @@ sport|สนามกีฬาเทศบาลนครนครปฐม|-511
 sport|สนามฟุตบอล JD Arena|1270,696
 office|ศาลจังหวัดนครปฐม|787,22
 office|สถานีตำรวจภูธรเมืองนครปฐม|61,-247
-office|สถานีดับเพลิงเทศบาลนครนครปฐม|556,22""".split("\n")
+office|สถานีดับเพลิงเทศบาลนครนครปฐม|556,22
+wat|พระร่วงโรจนฤทธิ์|-10.9,65.1|-14.2,84.8,8,1|-19.3,121.3
+wat|วิหารพระนอน องค์พระปฐมเจดีย์|-61.1,-10.2|-75.9,-12.7,8|-121.9,-20.8
+wat|วิหารทิศตะวันออก องค์พระปฐมเจดีย์|61.1,10.2|75.9,12.7,8|123.3,20.3
+wat|วิหารทิศใต้ องค์พระปฐมเจดีย์|10.2,-61.1|12.7,-75.9,8|17.6,-111.9
+wat|พระอุโบสถ องค์พระปฐมเจดีย์|101.1,-2.4|99.7,5.3,8|123.3,20.3
+wat|ศาลเจ้าพ่อปราสาททอง|94,57.2|91.3,68.9,2.5|123.3,20.3
+wat|ถ้ำองค์พระปฐมเจดีย์|86.5,80|92,89.5,2.5|123.3,20.3
+market|ตลาดโต้รุ่งพระปฐมเจดีย์|-185,-21
+market|สนามพระเครื่ององค์พระปฐมเจดีย์|199,-128""".split("\n")
 
 def metres(col): g = shapely.from_wkb(col); return shapely.transform(g, lambda c: np.c_[(c[:, 0] - bd.LON) * bd.KX, (c[:, 1] - bd.LAT) * bd.KY])
 lu = pd.read_parquet(f"{RAW}/land_use.parquet", columns=["geometry", "names", "class"]); lu["g"] = metres(lu.geometry); lu["n"] = [(k or {}).get("primary") for k in lu.names]
@@ -84,7 +94,7 @@ def gate_cost(t):
     return d + 6 * max(0, 5.5 - room)
 spots, gates, flags = [], [], []
 for l in SPOTS:
-    kind, name, xy = l.split("|"); x, y = map(float, xy.split(",")); p = shapely.Point(x, y); rx, ry, h, w = road(p); area = None
+    kind, name, xy, door, by = (l.split("|") + ["", ""])[:5]; x, y = map(float, xy.split(",")); p = shapely.Point(x, y); rx, ry, h, w = road(shapely.Point(*map(float, by.split(","))) if by else p); area = None
     if kind in ("school", "college"):
         c = lu[lu["class"].isin(["school", "college", "university"]) & np.array([g.distance(p) < 12 for g in lu.g])]; area = min(c.g, key=lambda g: g.area) if len(c) else None
     if area is not None:
@@ -94,8 +104,9 @@ for l in SPOTS:
         rng = np.random.default_rng(1); b = area.bounds; c = [shapely.Point(*t) for t in rng.uniform(b[:2], b[2:], (500, 2))]; c = [t for t in c if area.contains(t)]; f = max(c, key=lambda t: min(bl[tree.nearest(t)].distance(t), 14) + min(area.exterior.distance(t), 10) - .05 * t.distance(shapely.Point(gx, gy))); flags.append([round(f.x, 1), round(f.y, 1)])
     elif kind in ("school", "college"):
         d = math.hypot(x - rx, y - ry) or 1; ux, uy = (x - rx) / d, (y - ry) / d; gx, gy = rx + ux * (w / 2 + 3.2), ry + uy * (w / 2 + 3.2)
+    if by: rx, ry, h, w = road(shapely.Point(*map(float, by.split(","))))
     if kind in ("school", "college"): gates.append([round(gx, 1), round(gy, 1), round(math.degrees(math.atan2(-uy, -ux))), name])
-    spots.append([name, kind, round(x), round(y), round(rx, 1), round(ry, 1), round(h)])
+    spots.append([name, kind, round(x), round(y), round(rx, 1), round(ry, 1), round(h), *([[float(v) for v in door.split(",")]] if door else [])])
 
 courts = []; pq = pd.read_parquet(f"{RAW}/land_use.parquet"); tags = [dict(t).get("sport") if t is not None else None for t in pq.source_tags] if "source_tags" in pq else [None] * len(pq)
 for i in np.where(lu["class"] == "pitch")[0]:
