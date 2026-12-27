@@ -2,17 +2,21 @@
 import { free } from './lite.js';
 import * as THREE from 'three';
 import { Parts, faces, lathe, mat, thaiRoof } from './kit.js';
+import { precinct, CLEARED, YARD, ROWS } from './precinct.js';
+import { anuban, TAKEN, SHADE } from './anuban.js';
 
 const D = Math.PI / 180, GL = '#1d2e38', LAMP = '#fff2c4', TILE = '#e3932b', OLIVE = '#9a8128', V2 = (x, y) => new THREE.Vector2(x, y), Box = (...a) => new THREE.BoxGeometry(...a);
 /* mapped boxes these models replace, by their first corner; the outlines still stop walkers and cars */
 export const HAND = new Set(['-12203,-14981', '-2233,5238', '16479,-448', '17060,-327', '2924,-2251', '-1747,-3163', '-6653,1536', '-5100,4650', '-5132,4172', '8716,-1676', '8788,-1048', '-15200,-2308', '-24855,3029']);
 
 /* houses swallowed by the old mound */
-export const GONE = new Set(['-6002,4816', '-5967,4676', '-6025,4861', '-5949,4923']);
+export const GONE = new Set(['-6002,4816', '-5967,4676', '-6025,4861', '-5949,4923', ...CLEARED, ...TAKEN]);
 const ROOM = [[-1270, -1580, 118], [-199, 514, 32], [-80, 521, 24], [1623, -62, 42], [1685, -57, 30], [297, -209, 24], [-155, -283, 46], [-662, 138, 26], [-527, 457, 21], [-533, 409, 22], [-603, 481, 24], [858, -159, 22], [857, -92, 28], [-1516, -264, 36], [-2508, 274, 38], [788, 10, 16], [1629, -20, 27], [-54.6, 386.5, 24], [1031, 29, 20]];
+/* pins of places inside the stupa's wall that the map had hung on the nearest shed */
+const AWAY = new Set(['-10,1234', '1011,568', '957,-1232', '-1505,-355', '10481,1206', '10867,659', '10244,677', '10284,678']);
 /** Shop signs, parked cars and trees that would stand in the way of the models are taken out. */
-export function clear(town, trees) { const free = (x, y, k = 1) => ROOM.every(([a, b, r]) => Math.hypot(x - a, y - b) > r * k); town.signs = town.signs.filter(s => free(s[0] / 10, s[1] / 10)); town.parked = town.parked.filter(c => free(c[0] / 10, c[1] / 10, .8)); const D = t => Math.hypot(t[0] + 603, t[1] - 481), wood = []; for (let i = 0; i < 26; i++) { const a = i * 2.39996, r = 11 + (i * 7.3 % 11); if (Math.abs(((a * 57.296 + 48) % 360 + 540) % 360 - 180) > 22) wood.push([-603 + Math.cos(a) * r, 481 + Math.sin(a) * r, 6 + i * 3.7 % 4]); }
-  return [...trees.filter(t => free(t[0], t[1], .62) || D(t) < 24 && D(t) > 9 && Math.abs(((Math.atan2(t[1] - 481, t[0] + 603) * 57.296 + 48) % 360 + 540) % 360 - 180) > 22), ...wood]; }
+export function clear(town, trees) { const free = (x, y, k = 1) => ROOM.every(([a, b, r]) => Math.hypot(x - a, y - b) > r * k); town.signs = town.signs.filter(s => free(s[0] / 10, s[1] / 10) && !AWAY.has(s[0] + ',' + s[1])); town.parked = town.parked.filter(c => free(c[0] / 10, c[1] / 10, .8)); const D = t => Math.hypot(t[0] + 603, t[1] - 481), wood = []; for (let i = 0; i < 26; i++) { const a = i * 2.39996, r = 11 + (i * 7.3 % 11); if (Math.abs(((a * 57.296 + 48) % 360 + 540) % 360 - 180) > 22) wood.push([-603 + Math.cos(a) * r, 481 + Math.sin(a) * r, 6 + i * 3.7 % 4]); }
+  return [...trees.filter(t => free(t[0], t[1], .62) || D(t) < 24 && D(t) > 9 && Math.abs(((Math.atan2(t[1] - 481, t[0] + 603) * 57.296 + 48) % 360 + 540) % 360 - 180) > 22), ...wood, ...YARD, ...ROWS, ...SHADE]; }
 
 /** Lettering for every place, packed in one picture. */
 class Boards {
@@ -60,7 +64,7 @@ export function landmarks() {
     color: `if (${near(TILE)} || ${near(OLIVE)}) { bool o = ${near(OLIVE)}; vec2 q = vT / (o ? .8 : .42), i = floor(q), f = fract(q); float k = 1. - smoothstep(.15, .7, fwidth(q.x) + fwidth(q.y)), r = h21(i); diffuseColor.rgb *= 1. + k * (.24 * h21(i + 7.) - .12); if (r > (o ? .84 : .93)) diffuseColor.rgb *= mix(vec3(1.), o ? vec3(1.7, 1.5, .8) : vec3(.72, .52, .30), k * .8 + .1); diffuseColor.rgb *= 1. - .2 * k * (1. - step(.05, f.x) * step(.05, f.y)); } else { diffuseColor.rgb *= .92 + .13 * vn(vec2(vW.x + vW.z, vW.y) * .55); diffuseColor.rgb *= .84 + .16 * smoothstep(0., 1.6, vW.y); }`,
     rough: `if (${near(GL)}) roughnessFactor = .10;`,
     emit: `{ vec3 e = diffuseColor.rgb * vec3(1., .80, .55) * .20; if (${near(GL)}) e = vec3(1., .80, .50) * (.12 + .95 * step(.42, h21(floor(vec2(vW.x + vW.z, vW.y) / 3.3)))); else if (${near(LAMP)}) e = vec3(2.6, 2., 1.15); else if (${near(TILE)} || ${near(OLIVE)}) e = diffuseColor.rgb * .62; totalEmissiveRadiance += e * uNight; }` });
-  const make = (name, f, solid) => { const P = new Parts(); P.at = (x, y, h) => P.push(x, 0, -y, Math.PI / 2 + h * D); f(P); const m = P.mesh(M); m.name = name; (solid ? climb : root).add(m); return m; };
+  const make = (name, f, solid, paint = M) => { const P = new Parts(); P.at = (x, y, h) => P.push(x, 0, -y, Math.PI / 2 + h * D); f(P); const m = P.mesh(paint); m.name = name; (solid ? climb : root).add(m); return m; };
   const block = (P, x, z, w, d, h) => { const v = new THREE.Vector3(), r = [[-w, d], [w, d], [w, -d], [-w, -d]].map(([a, b]) => { v.set(x + a / 2, 0, z + b / 2).applyMatrix4(P.top); return [Math.round(v.x * 10), Math.round(-v.z * 10)]; }), o = [4, h * 10, 0, '', ...r[0]]; for (let i = 1; i < 4; i++) o.push(r[i][0] - r[i - 1][0], r[i][1] - r[i - 1][1]); walls.push(o); };
 
   /* ---- Central Nakhon Pathom: the orange tiled wave wall on the highway, the zig-zag timber gables on the garden side ---- */
@@ -209,5 +213,6 @@ export function landmarks() {
     P.at(1784, 82.5, 81); P.box(9, .3, 9, '#d9d2c2').box(5.4, .5, 5.4, '#e8e2d4', 0, .3).box(2.6, 2.1, 2.6, '#c98a6c', 0, .8).box(3, .25, 3, '#f1ece0', 0, 2.9); P.push(0, 3.15, 0); person(P, '#4a4136', 3); P.pop(); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + .26; P.add(new THREE.SphereGeometry(.55, 10, 8), '#4f7a35', Math.cos(a) * 3.7, .75, Math.sin(a) * 3.7); }
     for (const s of [-1, 1]) for (const z of [-3.4, 3.4]) { P.push(s * 6.4, 0, z); P.lathe([[.34, 0], [.24, 1], [.26, 2.4], [.17, 4.6], [.12, 5.6]], '#b7ab97', 10).cyl(.13, .11, 1.1, '#6f9a48', 0, 5.5, 0, 8); for (let k = 0; k < 10; k++) { const a = k * .628; for (let j = 0; j < 4; j++) { const r = .3 + j * .55, y = 6.6 + Math.sin((j + .6) * .75) * .85 - j * .28; P.add(Box(.62, .05, .34 - j * .06), '#5d8a3a', Math.cos(a) * r, y, Math.sin(a) * r, 0, -a, .55 - j * .5); } } P.pop(); } block(P, 0, 0, 5.4, 5.4, 6); P.pop();
   });
+  precinct({ make, block, root, S }); anuban({ make, block, S });
   root.add(S.mesh(), climb); return { root, walls, climb };
 }

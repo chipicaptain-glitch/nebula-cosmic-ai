@@ -2,6 +2,7 @@
 // Local axes: x = the temple's own east, -z = its north. The group is turned 9.5 degrees like the real one.
 import * as THREE from 'three';
 import { Parts, lathe, faces, mat, thaiRoof, buddha, inst, glowTexture, U } from './kit.js';
+import { room, recline, seated, kneel, table, lotus, pointed, roomMat } from './precinct.js';
 
 export const TURN = 9.5 * Math.PI / 180;
 const T = 5, TAU = Math.PI * 2;                 // terrace height
@@ -125,14 +126,19 @@ export function temple() {
   const pd = new Parts(); pd.box(1.7, .35, 1.3, C.white).box(1.4, .3, 1.05, C.white, 0, .35).box(1.6, .2, 1.2, C.white, 0, .65); add(inst(pd.geometry(), wall, out.map(q => [q[0], T + .5, q[2], q[3]])));
 
   /* ---------- the four viharas ---------- */
-  const vihara = (ry, field, border, north) => {
+  const gd = new Parts(), rm = new Parts(), vihara = (ry, field, border, north, inside) => {
     ga.push(0, T, 0, ry); gr.push(0, T, 0, ry);
     const z0 = 54.2, z1 = north ? 75 : 74, mid = (z0 + z1) / 2, L = z1 - z0, W = 13;
-    ga.box(W, .7, L + 3, '#d9d3c6', 0, 0, mid); const bl = north ? 10.4 : L - 7, bz = north ? z0 + 1.8 + bl / 2 : mid - .6; ga.box(W - 2.4, 7.2, bl, C.white, 0, .7, bz); ga.box(W - 1.6, 1.1, bl + .8, C.white, 0, .7, bz);
+    ga.box(W, .7, L + 3, '#d9d3c6', 0, 0, mid); const bl = north ? 10.4 : L - 7, bz = north ? z0 + 1.8 + bl / 2 : mid - .6; ga.box(north ? 7 : 5.4, .35, .8, '#cfc8ba', 0, 0, mid + L / 2 + 1.9); if (north) { ga.box(W - 2.4, 7.2, bl, C.white, 0, .7, bz); ga.box(W - 1.6, 1.1, bl + .8, C.white, 0, .7, bz); }
+    else {                                                                // a real room: door to the outside, barred windows, a coffered ceiling
+      const win = [mid - 5, mid - 1, mid + 3], w = W - 2.4; rm.push(0, T, 0, ry).push(0, 0, bz); room(rm, w, bl, 7.2, .4, .7, { front: [[0, 2.6, 0, 3.9]], right: win.map(z => [bz - z, 1.3, 1.7, 4.9]), left: win.map(z => [z - bz, 1.3, 1.7, 4.9]) }, C.white); for (const q of [-1, 1]) for (const z of win) for (const k of [-.32, 0, .32]) rm.box(.08, 3.2, .06, '#6d3b28', q * (w / 2 - .2), 2.4, z - bz + k);
+      for (const q of [-1, 1]) { rm.box((w - 2.6) / 2, .9, .4, C.white, q * (w + 2.6) / 4, .7, bl / 2 + .18); for (const k of [-1, 1]) rm.box(.4, .9, bl + .8, C.white, q * (w / 2 + .2), .7, 0); rm.box(1.25, 3.7, .1, '#7a2f22', q * 1.95, .75, bl / 2 + .25); } rm.box(w - .7, .06, bl - .7, '#a84a3f', 0, .7, 0).box(w - .7, .12, bl - .7, '#54201c', 0, 7.5, 0); for (let i = 0; i < 5; i++) rm.box(w - .8, .2, .22, '#7b3429', 0, 7.32, (i - 2) * bl / 5.4); for (let i = 0; i < 12; i++) rm.box(.42, .04, .42, '#c9973a', (i % 4 - 1.5) * 2.3, 7.46, (Math.floor(i / 4) - 1) * bl / 3.6); pointed(rm, 2.6, 4.2, .34, '#f3efe6', 0, .7, bl / 2 + .02, .3);
+      gd.push(0, T, 0, ry).push(0, .76, bz); inside(rm, gd, w, bl); gd.pop().pop(); rm.pop().pop();
+    }
     for (const s of [-1, 1]) for (const z of north ? [mid - 6, mid - 2.4] : [mid - 5, mid - 1, mid + 3]) ga.box(.3, 3.2, 1.3, '#6d3b28', s * (W / 2 - 1.15), 2.4, z).box(.5, .35, 1.9, C.white, s * (W / 2 - 1.15), 5.7, z);
     for (const e of north ? [z0 + .8] : [z0 + .8, z1 - .9]) for (const x of [-5, -2.2, 2.2, 5]) { ga.box(.95, 7.4, .95, C.white, x, .7, e); ga.box(1.25, .7, 1.25, C.white, x, .7, e); ga.box(1.2, .5, 1.2, C.white, x, 7.5, e); }
-    ga.box(W - 1.5, .7, 1.1, C.white, 0, 7.9, z0 + .8); if (!north) { ga.box(W - 1.5, .7, 1.1, C.white, 0, 7.9, z1 - .9); ga.box(2.6, 4.4, .4, '#5a2a1c', 0, .8, z1 - 4.6); }
-    gr.push(0, 0, mid + (north ? -1.2 : 0)); thaiRoof(gr, { openEnd: north, w: W + 3.2, len: L + 2.6 - (north ? 2.6 : 0), y: 8.2, rise: 7.4, tiers: 3, step: 2.3, drop: .95, field, border }); gr.pop();
+    ga.box(W - 1.5, .7, 1.1, C.white, 0, 7.9, z0 + .8); if (!north) { ga.box(W - 1.5, .7, 1.1, C.white, 0, 7.9, z1 - .9);  }
+    gr.push(0, 0, mid + (north ? -1.2 : 0)); thaiRoof(gr, { openEnd: north, w: W + 3.2, len: L + 2.6 - (north ? 2.6 : 0), y: 8.2, rise: 7.4, tiers: 3, step: 2.3, drop: .95, field, border, ...ry === Math.PI / 2 ? { gable: '#d6ab45' } : {} }); gr.pop();
     if (north) {                                                        // tall arched front that shelters Phra Ruang Rojanarit
       const p = '#f0e2e0', f = z1 - 2.5;
       const s = new THREE.Shape(); s.moveTo(-4.7, 0); s.lineTo(-4.7, 10.2); s.lineTo(-5.4, 10.6); s.bezierCurveTo(-3.6, 12.2, -1.5, 15.2, 0, 19); s.bezierCurveTo(1.5, 15.2, 3.6, 12.2, 5.4, 10.6); s.lineTo(4.7, 10.2); s.lineTo(4.7, 0); s.lineTo(3.1, 0); s.lineTo(3.1, 8.2); s.bezierCurveTo(2.9, 10.2, .9, 11.2, 0, 13.4); s.bezierCurveTo(-.9, 11.2, -2.9, 10.2, -3.1, 8.2); s.lineTo(-3.1, 0);
@@ -143,9 +149,10 @@ export function temple() {
       for (let i = 1; i < 9; i++) for (const q of [-1, 1]) { const t = i / 9; ga.add(new THREE.ConeGeometry(.16, .75, 4), '#fbf3f0', q * 5.3 * Math.pow(1 - t, 1.25), 11.6 + 8 * t, f + 1.4, 0, 0, q * -.6); }
       ga.cyl(.2, .03, 3, p, 0, 19.4, f + 1.3, 6);
       ga.add(faces([['#6a2f28', [-3.4, .7, f - 5.4], [3.4, .7, f - 5.4], [3.4, 12.4, f - 5.4], [-3.4, 12.4, f - 5.4]], ['#5d2a24', [-3.4, 12.4, f - 5.4], [3.4, 12.4, f - 5.4], [3.4, 13.8, f + .8], [-3.4, 13.8, f + .8]], ['#8b4a3c', [-3.3, .7, f - 5.4], [-3.3, 12, f - 5.4], [-3.3, 12, f + .6], [-3.3, .7, f + .6]], ['#8b4a3c', [3.3, .7, f + .6], [3.3, 12, f + .6], [3.3, 12, f - 5.4], [3.3, .7, f - 5.4]]]));
-      for (const x of [-7.9, 7.9]) { ga.box(5.6, 8.6, 5.4, p, x, .7, f - 1.9); ga.box(6, .5, 5.8, p, x, 6.2, f - 1.9); ga.box(6.1, .5, 5.9, p, x, 9, f - 1.9); ga.box(1.3, 3.4, .2, '#5a3322', x, 1.6, f + .85); ga.add(new THREE.ConeGeometry(.95, 1.5, 4), p, x, 5.8, f + .85, 0, Math.PI / 4);
-        for (const q of [-2.7, 2.7]) ga.add(new THREE.ConeGeometry(.22, 2.2, 5), p, x + q, 10.5, f + .7);
-        gr.add(faces([[border, [x - 2.8, 9.5, f + .5], [x + 2.8, 9.5, f + .5], [x + 2.3, 12.2, f - 2], [x - 2.3, 12.2, f - 2]], [field, [x - 2.1, 10, f + .06], [x + 2.1, 10, f + .06], [x + 1.8, 11.7, f - 1.52], [x - 1.8, 11.7, f - 1.52]].map((v, i) => i ? [v[0], v[1] + .05, v[2] + .05] : v), [border, [x + 2.8, 9.5, f - 4.4], [x - 2.8, 9.5, f - 4.4], [x - 2.3, 12.2, f - 2], [x + 2.3, 12.2, f - 2]]])); }
+      for (const x of [-6.35, 6.35]) { const o = Math.sign(x); ga.box(3.7, 8.6, 5.4, p, x, .7, f - 1.9); for (const [y, h, e] of [[6, .3, .3], [6.3, .35, .5], [8.7, .3, .3], [9, .4, .6]]) ga.box(3.7 + e, h, 5.4 + e, '#f7ecea', x, y, f - 1.9); for (const q of [-1.5, 1.5]) ga.box(.55, 5.3, .4, '#f7ecea', x + q, .7, f + .9).box(.75, .7, .6, '#f7ecea', x + q, .7, f + .9); ga.box(1.3, 3.2, .1, '#4d2c22', x, 1.4, f + .82); ga.push(x, 1.4, f + .82); pointed(ga, 1.3, 3.5, .26, '#fbf3f0', 0, 0, 0, .2); ga.pop();
+        for (const [y, w] of [[6.65, 1.95], [9.4, 2.05]]) for (const q of [-1, 1]) ga.add(new THREE.ConeGeometry(.17, y > 9 ? 2.6 : 1.5, 5), p, x + q * w, y + (y > 9 ? 1.2 : .7), f + 1); const w0 = 1.95;
+        for (const [y0, y1, z0, z1, k] of [[6.65, 8.1, f + 1.3, f + .82, .9], [9.4, 12.4, f + 1, f - 1.6, 1]]) gr.add(faces([[border, [x - w0 * k, y0, z0], [x + w0 * k, y0, z0], [x + w0 * k, y1, z1], [x - w0 * k, y1, z1]], [field, [x - 1.35 * k, y0 + (y1 - y0) * .16, z0 - (z0 - z1) * .16 + .05], [x + 1.35 * k, y0 + (y1 - y0) * .16, z0 - (z0 - z1) * .16 + .05], [x + 1.35 * k, y0 + (y1 - y0) * .86, z0 - (z0 - z1) * .86 + .05], [x - 1.35 * k, y0 + (y1 - y0) * .86, z0 - (z0 - z1) * .86 + .05]]]));
+        gr.add(faces([[border, [x + w0, 9.4, f - 4.8], [x - w0, 9.4, f - 4.8], [x - w0, 12.4, f - 1.6], [x + w0, 12.4, f - 1.6]]])); ga.add(faces([[p, [x + o * w0, 9.4, f + 1], [x + o * w0, 9.4, f - 4.8], [x + o * w0, 12.4, f - 1.6]], [p, [x + o * w0, 9.4, f - 4.8], [x + o * w0, 9.4, f + 1], [x + o * w0, 12.4, f - 1.6]]])); ga.box(4.1, .3, .3, '#fbf3f0', x, 12.35, f - 1.6); }
       const g = new Parts(); g.push(0, T + .7, f - 2.6); const b = new Parts(); buddha(b, '#f2b23c', true);
       g.lathe([[1.7, 0], [1.75, .4], [1.35, .6], [1.45, 1], [1.2, 1.15]], C.gold, 20); g.add(b.geometry(), 0, 0, 1.1, 0, 0, 0, 0, 7.42);
       const mo = new THREE.Shape(); mo.moveTo(-2.5, 0); mo.lineTo(-2.5, 6.4); mo.bezierCurveTo(-2.4, 8.4, -.8, 9, 0, 11.4); mo.bezierCurveTo(.8, 9, 2.4, 8.4, 2.5, 6.4); mo.lineTo(2.5, 0); mo.lineTo(1.85, 0); mo.lineTo(1.85, 6.2); mo.bezierCurveTo(1.8, 7.7, .6, 8.2, 0, 9.6); mo.bezierCurveTo(-.6, 8.2, -1.8, 7.7, -1.85, 6.2); mo.lineTo(-1.85, 0);
@@ -153,22 +160,35 @@ export function temple() {
     }
     ga.pop(); gr.pop();
   };
-  vihara(Math.PI, '#3d6b45', '#c8662e', true); vihara(Math.PI / 2, '#c65a2c', C.green); vihara(0, '#c65a2c', C.green); vihara(-Math.PI / 2, '#c65a2c', C.green);
+  const G2 = '#f0b440', altar = (a, w, d, h, z, c = '#8e2f27') => { a.push(0, .76, z).box(w, h, d, c).box(w + .2, .14, d + .2, C.gold, 0, h).box(w + .2, .12, d + .2, C.gold, 0, 0).pop(); };
+  vihara(Math.PI, '#3d6b45', '#c8662e', true);
+  vihara(Math.PI / 2, '#c65a2c', C.green, false, (a, g, w, d) => {        // east: the seated Buddha before a dark arch, red carpet
+    const z = -d / 2; a.add(new THREE.BoxGeometry(5.6, .05, 7.5), '#b3262c', 0, .8, .6); a.push(0, .7, z + .42); pointed(a, 4.4, 6, .5, '#f4e4de', 0, 0, 0, .25); a.pop(); a.push(0, .7, z + .37); pointed(a, 4.4, 6, 0, '#1c2529', 0, 0, 0, .1); a.pop(); altar(a, 3.6, 2, 1.3, z + 1.7); seated(g, 3.5, '#8a6a34', 0, 1.44, z + 1.55, '#8a6a34'); a.push(0, .76, 0); for (const x of [-2.6, 0, 2.6]) table(a, x, 0, z + 3.7, 1.9); a.pop();
+  });
+  vihara(0, '#c65a2c', C.green, false, (a, g, w, d) => {                  // south: the Buddha teaching the first five disciples
+    const z = -d / 2; altar(a, 3.4, 2, 1.1, z + 1.7); seated(g, 3.3, G2, 0, 1.24, z + 1.55); a.box(8.2, .3, 1.6, '#8e2f27', 0, .76, z + 4.4).box(8.3, .06, 1.7, C.gold, 0, 1.04, z + 4.4); for (let i = 0; i < 5; i++) { g.push((i - 2) * 1.55, .34, z + 4.4, Math.PI - (i - 2) * -.14); kneel(g, 0, 0, 0, G2, 1.05); g.pop(); } a.push(0, .76, 0); table(a, 0, 0, z + 6.3, 2.2); a.pop();
+  });
+  vihara(-Math.PI / 2, '#c65a2c', C.green, false, (a, g, w, d) => {       // west: the reclining Buddha, head to the north, mourners at the front (length cut to the hall)
+    const z = -d / 2; altar(a, 9.6, 2.5, .95, z + 1.8); g.push(0, 0, z + 1.8); recline(g, 9.2, G2, 1.13); g.pop(); for (let i = 0; i < 24; i++) a.box(.3, .42, .06, i % 2 ? C.gold : '#c9892c', -4.6 + i * .4, 1.9 - .35, z + 3.1); a.box(9.4, .28, 1.1, '#8e2f27', 0, .76, z + 4.5).box(9.5, .06, 1.2, C.gold, 0, 1.02, z + 4.5); for (let i = 0; i < 4; i++) { g.push((i - 1.5) * 1.7, .32, z + 4.5, Math.PI); kneel(g, 0, 0, 0, G2, .95); g.pop(); } a.push(0, .76, 0); for (const x of [-2.8, 2.8]) table(a, x, 0, z + 6.6, 1.8); a.pop();
+  });
+  { const L = []; for (const a of [Math.PI / 2, 0, -Math.PI / 2]) for (const [r, k] of [[59.8, .85], [64, .75], [68, .5]]) L.push([Math.sin(a + TURN) * r, T + 6.6, Math.cos(a + TURN) * r, 4.6, k]);          // three lamps under each ceiling
+    const g = add(gd.mesh(roomMat(L, { roughness: .3, metalness: .45, envMapIntensity: .8 }, .9))), r = add(rm.mesh(roomMat(L))); g.name = 'statues'; r.name = 'rooms'; }
 
   /* ---------- outer terrace: retaining wall, balustrade, 24 bell towers, stairs ---------- */
   w.add(lathe([[91.2, 0], [91.2, .7], [90.4, 1], [90, 3.9], [90.5, 4.2], [90.5, 4.7], [89.4, 4.9], [89.4, 5]], 160), C.cream);
   const nb = 176, bal = new Parts(); bal.box(TAU * 89.6 / nb + .02, .22, .5, C.cream, 0, 1, 0).box(TAU * 89.6 / nb + .02, .2, .5, C.cream, 0, 0, 0); for (let i = -2; i <= 2; i++) bal.box(.24, .85, .24, C.cream, i * .62, .18, 0);
-  const stair = [[Math.PI, 11.5], [Math.PI / 2, 5.5], [0, 5.5], [-Math.PI / 2, 5.5]];
-  const nearStair = a => stair.some(([s, hw]) => { let d = Math.abs(a - s) % TAU; d = Math.min(d, TAU - d); return d * 89.6 < hw + .4; });
+  const stair = [[Math.PI, 6.5], [0, 5.5], [-Math.PI / 2, 5.5]];                                                      // the east side opens on to the platform in precinct.js
+  const nearStair = a => (a - Math.PI / 2 > -.362 && a - Math.PI / 2 < .43) || stair.some(([s, hw]) => { let d = Math.abs(a - s) % TAU; d = Math.min(d, TAU - d); return d * 89.6 < hw + .4; });
   const ba = Array.from({ length: nb }, (_, i) => i / nb * TAU).filter(a => !nearStair(a));
   add(inst(bal.geometry(), wall, ba.map(a => [Math.sin(a) * 89.7, T, Math.cos(a) * 89.7, a])));
   const post = new Parts(); post.box(.8, 1.5, .8, C.cream).lathe([[.42, 1.5], [.5, 1.7], [.2, 2.1], [.05, 2.6]], C.cream, 8); add(inst(post.geometry(), wall, ba.filter((_, i) => i % 6 === 0).map(a => [Math.sin(a) * 89.7, T, Math.cos(a) * 89.7, a])));
   for (const [ry, hw] of stair) {
-    const n = 26, far = 103.6; w.push(0, 0, 0, ry);
-    for (let i = 0; i < n; i++) w.box(hw * 2, T * (n - i) / n, (far - 89) / n + .02, i % 2 ? '#c9c5bc' : '#bcb8ae', 0, 0, 89 + (i + .5) * (far - 89) / n);
+    const n = 26, far = 103.6, north = ry === Math.PI; w.push(0, 0, 0, ry);
+    for (let i = 0; i < n; i++) { const h = T * (n - i) / n, z = 89 + (i + .5) * (far - 89) / n, m = north ? 7 : 1; for (let k = 0; k < m; k++) w.box(hw * 2 / m, h, (far - 89) / n + .02, north ? ['#eceeec', '#d5dbdb', '#c3cbcc', '#e2e5e3', '#b7c1c4'][(i * 7 + k * 3 + (i * k) % 4) % 5] : i % 2 ? '#c9c5bc' : '#bcb8ae', (k + .5 - m / 2) * hw * 2 / m, 0, z); if (north) w.box(hw * 2, .035, .05, '#f6f7f5', 0, h - .015, z + (far - 89) / n / 2 - .01); }
     for (const s of [-1, 1]) {
       w.add(faces([[C.cream, [s * hw, 0, 88.6], [s * hw, 0, far], [s * hw, 1.2, far], [s * hw, T + 1.2, 88.6]], [C.cream, [s * (hw + 1.2), T + 1.2, 88.6], [s * (hw + 1.2), 1.2, far], [s * (hw + 1.2), 0, far], [s * (hw + 1.2), 0, 88.6]], [C.cream, [s * hw, T + 1.2, 88.6], [s * (hw + 1.2), T + 1.2, 88.6], [s * (hw + 1.2), 1.2, far], [s * hw, 1.2, far]]]));
-      for (const [z, y] of [[88.8, T], [far + .3, 0]]) w.push(s * (hw + .6), y, z).box(1.7, 2.6, 1.7, C.cream).lathe([[1, 2.6], [1.1, 2.9], [.75, 3.2], [.8, 3.5], [.4, 3.9], [.42, 4.2], [.12, 4.9], [0, 5.6]], C.cream, 10).pop();
+      if (north) for (const [z, y, k] of [[89.4, T, 1], [94.6, T * .66, .8]]) { w.push(s * (hw + .6), y, z).box(1.5, 1.3, 1.6, '#efe9df').box(1.7, .2, 1.8, '#f6f1e9', 0, 1.3); for (let i = -3; i <= 3; i++) { const a = i * .3, r = (1.95 - Math.abs(i) * .16) * k; w.add(new THREE.CapsuleGeometry(.17 * k, r, 3, 6), '#f1ebe2', Math.sin(a) * r * .55, 1.5 + Math.cos(a) * r * .55, .35 - Math.abs(i) * .04, .12, 0, -a).add(new THREE.ConeGeometry(.12 * k, .55 * k, 5), '#f7f3ec', Math.sin(a) * (r + .42), 1.5 + Math.cos(a) * (r + .42), .3, 0, 0, -a).add(new THREE.SphereGeometry(1, 7, 5), '#e6dccd', Math.sin(a) * (r + .1), 1.5 + Math.cos(a) * (r + .1), .5, 0, 0, 0, .17 * k, .16 * k, .24 * k); } w.pop(); }
+      for (const [z, y] of north ? [[far + .3, 0]] : [[88.8, T], [far + .3, 0]]) w.push(s * (hw + .6), y, z).box(1.7, 2.6, 1.7, C.cream).lathe([[1, 2.6], [1.1, 2.9], [.75, 3.2], [.8, 3.5], [.4, 3.9], [.42, 4.2], [.12, 4.9], [0, 5.6]], C.cream, 10).pop();
     }
     w.pop();
   }
@@ -180,19 +200,10 @@ export function temple() {
   const towers = []; for (let q = 0; q < 4; q++) for (let i = 0; i < 6; i++) towers.push(q * Math.PI / 2 + (15 + i * 12) * Math.PI / 180);
   add(inst(bt.geometry(), wall, towers.map(a => [Math.sin(a) * 80.5, T, Math.cos(a) * 80.5, a])));
 
-  /* ---------- the outer wall and gates ---------- */
-  const E = 119, Wd = 115, Nn = 106, So = 109, side = (x0, z0, x1, z1, gate, gw) => {
-    const L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(-(z1 - z0), x1 - x0), n = Math.round(L / 6); w.push(x0, 0, z0, a);
-    for (let i = 0; i < n; i++) { const x = (i + .5) * L / n; if (Math.abs(x - gate) < gw) continue; w.box(L / n, .9, .7, C.cream, x, 0).box(L / n, .3, .6, C.cream, x, 2.1); for (let j = 0; j < 8; j++) w.box(.3, 1.2, .3, C.cream, x + (j - 3.5) * L / n / 8, .9); w.box(.8, 2.7, .9, C.cream, i * L / n, 0).add(new THREE.ConeGeometry(.42, 1, 6), C.cream, i * L / n, 3.2, 0); }
-    for (const s of [-1, 1]) { w.push(gate + s * (gw - 1.4), 0, 0).box(2, 4.6, 2, C.cream).box(2.4, .4, 2.4, C.cream, 0, 4.4).lathe([[1.2, 4.8], [1.3, 5.3], [.8, 5.6], [.9, 6], [.45, 6.5], [.5, 6.8], [.12, 7.8], [0, 8.8]], C.cream, 10).pop(); w.box(.16, 3.6, 3.4, C.red, gate + s * (gw - 2.6), .1, 1.6 * 1); }
-    w.pop();
-  };
-  side(-Wd, -Nn, E, -Nn, Wd, 11); side(E, So, -Wd, So, E, 7); side(E, -Nn, E, So, Nn, 7); side(-Wd, So, -Wd, -Nn, So, 7);
   add(w.mesh(wall)); add(ga.mesh(wall)); add(gr.mesh(roof));
 
   /* ---------- the replica of the first stupa, on the south side ---------- */
   const old = (P, c1, c2) => { P.lathe([[8.6, 0], [8.6, .8], [8, 1], [7.8, 2.6], [8.2, 2.8], [6.6, 3], [6.4, 3.6], [6.6, 5.2], [6, 7.6], [4.8, 9.4], [3, 10.4], [1.7, 10.7]], c1, 40); P.box(3.4, 1.6, 3.4, c2, 0, 10.2).box(2.8, 1.4, 2.8, c2, 0, 11.6); P.lathe([[1.35, 13], [1.5, 13.6], [1.45, 15.2], [1.1, 17], [.6, 18.4], [.15, 19], [.06, 20.4]], c2, 8); };
-  const rp = new Parts(); rp.push(44.2, 0, 74.5); old(rp, '#d8d0be', '#e3dccb'); rp.pop(); add(rp.mesh(wall));
 
   /* the earlier stupa inside, shown by the look-inside view */
   const inn = new Parts(); inn.lathe([[21, 5], [21, 7], [19.6, 7.4], [19.4, 9.4], [20, 9.8], [17.4, 10.2], [17.6, 13], [16.9, 17.5], [14.6, 21.6], [11, 24.4], [6.6, 26], [4.6, 26.3]], '#b8674a', 64);
@@ -212,7 +223,7 @@ export function temple() {
   for (let m = 0; m < 16; m++) { const a = (m + .5) / 16 * TAU; for (let i = 0; i < BELL.length - 7; i++) for (let j = 0; j < 3; j++) { const t = j / 3, r = BELL[i][0] + (BELL[i + 1][0] - BELL[i][0]) * t + .35, y = BELL[i][1] + (BELL[i + 1][1] - BELL[i][1]) * t; F(Math.cos(a) * r, y, Math.sin(a) * r, '#ffb35c'); } }
   for (const [r, y] of [[38.2, 23.4], [42.6, 19], [44.4, 16.7]]) for (let i = 0; i < 220; i++) { const a = i / 220 * TAU; F(Math.cos(a) * r, y, Math.sin(a) * r, warm); }
   for (let i = 0; i < 30; i++) { const a = i / 30 * TAU; F(Math.cos(a) * .9, 119.5 + Math.sin(a) * .9, .3, '#ff5a3c'); }
-  for (const s of [-1, 1]) for (let k = 0; k <= 16; k++) { const a = Math.PI * k / 16; for (let j = 5; j < 32; j++) { const r = j * .36; F(s * 13.5 + Math.cos(a) * r, 6.5 + Math.sin(a) * r, -104, j > 20 ? '#ff4fa3' : '#ffd8f4'); } }
+  for (const s of [-1, 1]) for (let k = 0; k <= 16; k++) { const a = Math.PI * k / 16; for (let j = 5; j < 32; j++) { const r = j * .36; F(s * 12.6 + Math.cos(a) * r, 6.5 + Math.sin(a) * r, -104, j > 20 ? '#ff4fa3' : '#ffd8f4'); } }
   const fair = add(pts(fp, fc, 620, true));
 
   /** 0 = whole, 1 = the outer stupa cut open on one side. */

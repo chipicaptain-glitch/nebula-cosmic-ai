@@ -5,6 +5,7 @@ import { Parts, mat, U } from './kit.js';
 
 const LOOK = { 'มหาวิทยาลัยศิลปากร': { post: '#f1f2ee', cap: '#dfe2dc', beam: '#2f6e52', bg: '#2f6e52', fg: '#ffffff', edge: '#2f6e52', steel: 1 }, 'โรงเรียนพระปฐมวิทยาลัย': { post: '#d98c6c', cap: '#f4f1ea', beam: '#f7f6f1', bg: '#f7f6f1', fg: '#1f3f8a', edge: '#f7f6f1', seal: '#1f4fa3' }, 'โรงเรียนวัดพระปฐมเจดีย์': { post: '#f1e7c8', cap: '#3aa497', beam: '#17191b', bg: '#17191b', fg: '#e8c35a', edge: '#e8c35a' } };
 export function campus({ gates, flags, courts }, shut) {      // shut: the school gates are closed
+  gates = gates.filter(g => g[3] !== 'โรงเรียนอนุบาลนครปฐม');                                   // that one has its own, in anuban.js
   const root = new THREE.Group(), P = new Parts(), cream = '#f3ecd9', green = '#1f5b41';
   /* name boards share one picture */
   const W = 1024, H = 96, cv = document.createElement('canvas'); cv.width = W; cv.height = H * gates.length; const g = cv.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle';
