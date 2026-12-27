@@ -10,8 +10,8 @@ export const refl = { tex: { value: null }, mat: { value: new THREE.Matrix4() },
 
 /* ---------- ground ---------- */
 export function ground(name, map, mask, holes, aniso) {
-  const [x0, y0, x1, y1] = PATCH[name], g = new THREE.PlaneGeometry(x1 - x0, y1 - y0); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, 0, -(y0 + y1) / 2);
-  g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(12).fill(255), 3, true));
+  const [x0, y0, x1, y1] = PATCH[name], g = new THREE.PlaneGeometry(x1 - x0, y1 - y0, 32, 32); /* one giant pair of triangles loses its exact height close by */ g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, 0, -(y0 + y1) / 2);
+  g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(33 * 33 * 3).fill(255), 3, true));
   map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = aniso; if (mask) mask.anisotropy = 4;
   const cut = holes.map(h => PATCH[h]).map(([a, b, c, d]) => `if (vW.x > ${a.toFixed(1)} && vW.x < ${c.toFixed(1)} && -vW.z > ${b.toFixed(1)} && -vW.z < ${d.toFixed(1)}) discard;`).join('');
   const edge = name === 'far' ? `{ vec2 e = min(vW.xz - vec2(${x0.toFixed(1)}, ${(-y1).toFixed(1)}), vec2(${x1.toFixed(1)}, ${(-y0).toFixed(1)}) - vW.xz); diffuseColor.rgb = mix(vec3(${new THREE.Color(FAR).toArray().map(v => v.toFixed(4)).join(', ')}), diffuseColor.rgb, smoothstep(0., 1700., min(e.x, e.y) + 500. * (vn(vW.xz * .002) - .5))); }` : '';
@@ -93,14 +93,17 @@ const FACADE = `
       float gl = bx(y, .2, 5.2, w) + bx(y, H * .55, H * .72, w) * step(.45, h21(vec2(floor(u / 18.) + 4., seed))); float mu = 1. - bx(mod(u, 1.5), .04, 1.46, w); c = mix(c, mix(glass, frame, mu), gl); g = gl * (1. - mu); float pn2 = h21(vec2(floor(u / 3.), floor(y / 2.7) + seed)); fEmit += mix(warm, cool, .45) * gl * mu * (.42 + .75 * pn2) + c * (1. - gl) * (.05 + .17 * exp(-max(y - 5., 0.) * .14));
     }
     fGlass = clamp(g, 0., 1.); return c; }`;
-const buildMat = () => mat({ roughness: .84, side: THREE.DoubleSide }, {
-  vpars: 'attribute vec2 aU; varying vec2 vU;', vert: 'vU = aU;', pars: 'varying vec2 vU; float sd; ' + FACADE,
-  color: `sd = floor(vColor.a * 255. + .5) / 255.; diffuseColor.a = 1.; fGlass = 0.; fEmit = vec3(0.);
+/** Doorways cut into the walls where a room stands open behind them (rooms.js): a = place and outward direction, b = half width and height. */
+export const HOLES = { uHa: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uHb: { value: Array.from({ length: 6 }, () => new THREE.Vector2()) }, uHn: { value: 0 } };
+const buildMat = () => { const m = mat({ roughness: .84, side: THREE.DoubleSide }, {
+  vpars: 'attribute vec2 aU; varying vec2 vU;', vert: 'vU = aU;', pars: 'varying vec2 vU; float sd; uniform vec4 uHa[6]; uniform vec2 uHb[6]; uniform int uHn; ' + FACADE,
+  color: `if (vW.y < 4. && uHn > 0 && abs(vNW.y) < .3) for (int i = 0; i < 6; i++) { vec2 q = vW.xz - uHa[i].xy; if (vW.y < uHb[i].y && abs(q.y * uHa[i].z - q.x * uHa[i].w) < uHb[i].x && abs(dot(q, uHa[i].zw)) < .22) discard; }
+    sd = floor(vColor.a * 255. + .5) / 255.; diffuseColor.a = 1.; fGlass = 0.; fEmit = vec3(0.);
     if (vNW.y < .3) { float w = max(max(fwidth(vT.x), fwidth(vT.y)) * .7, .012); vec3 a = facade(vColor.rgb, vT.x, vT.y, sd, vU.x, vU.y, w); diffuseColor.rgb = a; diffuseColor.rgb *= .80 + .20 * smoothstep(0., 2.2, vT.y); float st = vn(vec2(vT.x * .8, vT.y * .12) + sd * 40.); diffuseColor.rgb *= 1. - .13 * smoothstep(.45, .9, st) * (1. - fGlass); }
     else { float k = 1. - smoothstep(.2, .9, fwidth(vT.x) * 1.3), metal = step(.02, 1. - vNW.y) ; diffuseColor.rgb *= 1. - .15 * k * metal * smoothstep(.62, .95, fract(vT.x * 1.3)); float n = vn(vW.xz * .5 + sd * 40.) * .6 + vn(vW.xz * 1.7) * .4; diffuseColor.rgb *= .80 + .36 * n; if (metal < .5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.34, .34, .32) * (.7 + .5 * n), vU.x > 1.5 && vU.x < 3.5 ? .55 : .1); }`,
   rough: 'roughnessFactor = mix(roughnessFactor, .12, fGlass);',
   emit: `if (vNW.y < .3) totalEmissiveRadiance += (fEmit * 1.25 + diffuseColor.rgb * vec3(1., .70, .40) * (.26 * exp(-vT.y * .24) + .025)) * uNight; else totalEmissiveRadiance += diffuseColor.rgb * vec3(.15, .15, .19) * uNight * .3;`,
-});
+}); const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); Object.assign(s.uniforms, HOLES); }; return m; };
 
 /* wall colours by campus: Rachini Burana, Wat Phra Pathom, Phrapathom Witthayalai, the vocational college, Silpakorn, the hospital, the Christian hospital, the court, other schools */
 const LOOK = [['#ecdfb6'], ['#efe4c2'], ['#eadc7c'], ['#eceeee'], ['#e4e7e6'], ['#eef1f4'], ['#f1f3f2'], ['#f4f3ee'], ['#efe6cf'], ['#e8d9c8'], ['#dfe6e2']].map(([c]) => [new THREE.Color(c)]);

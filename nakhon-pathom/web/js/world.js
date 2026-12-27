@@ -8,13 +8,13 @@ const G = 16, key = (i, j) => i * 100003 + j, cells = (x0, x1, z0, z1, f) => { f
 const put = (m, k, v) => { const a = m.get(k); a ? a.push(v) : m.set(k, [v]); }, NONE = [];
 
 export class World {
-  constructor({ buildings, trees, net, masks, solid }) {
+  constructor({ buildings, mapped = 0, trees, net, masks, solid }) {
     this.walls = new Map(); this.trunks = new Map(); this.streets = new Map(); this.net = net; this.masks = masks;
-    for (const b of buildings) {
+    for (const [no, b] of buildings.entries()) {                                 // the first `mapped` of them come from the map and have doors (doors.js)
       if (b[0] === 6) continue; let x = b[4], y = b[5]; const p = [x / 10, -y / 10]; for (let i = 6; i < b.length; i += 2) p.push((x += b[i]) / 10, -(y += b[i + 1]) / 10);
       if (GONE.has(b[4] + ',' + b[5]) || b[0] === 0 && Math.abs(p[0] + 1520) < 9 && Math.abs(p[1] - 83) < 20) continue;
       let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, a = 0; const n = p.length; for (let i = 0; i < n; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]); a += p[i] * p[(i + 3) % n] - p[(i + 2) % n] * p[i + 1]; }
-      const o = { p, h: b[1] / 10 + (b[2] ? 1.5 : 0), s: Math.sign(a), x0, x1, z0, z1, use: b[0] }; cells(x0 - 2, x1 + 2, z0 - 2, z1 + 2, k => put(this.walls, k, o));
+      const o = { p, h: b[1] / 10 + (b[2] ? 1.5 : 0), s: Math.sign(a), x0, x1, z0, z1, use: b[0], b: no < mapped ? b : null }; cells(x0 - 2, x1 + 2, z0 - 2, z1 + 2, k => put(this.walls, k, o));
     }
     for (const r of net) for (let i = 1; i < r.p.length; i++) { const a = r.p[i - 1], b = r.p[i], s = { r, i, x0: a[0], z0: -a[1], x1: b[0], z1: -b[1], y0: a[2], y1: b[2], w: r.w / 2, l: Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-6 }; const m = s.w + 5; cells(Math.min(s.x0, s.x1) - m, Math.max(s.x0, s.x1) + m, Math.min(s.z0, s.z1) - m, Math.max(s.z0, s.z1) + m, k => put(this.streets, k, s)); }
     for (const [x, y, h] of trees) { const r = Math.min(.5, .12 + h * .022); if (this.street(x, -y, .8)) continue; put(this.trunks, key(Math.floor(x / G), Math.floor(-y / G)), [x, -y, r]); }
