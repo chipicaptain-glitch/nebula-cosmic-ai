@@ -119,4 +119,19 @@ python3 speak.py lines.json voice/m && python3 voice.py score.wav lines.json voi
 python3 comp.py frames words mix.wav teaser.mp4                                                   # or score.wav for music alone
 ```
 
+### The second one, being played
+
+54 seconds of the game with its own camera, map and buttons. `play_film.js` steps the game one frame at a time and works the real joystick and buttons with two scripted thumbs, so what is said on the screen (coins, places, 3-2-1, first across the line) is what the game itself said. `play_cut.json` holds the cuts, the lines spoken and the captions.
+
+```sh
+for s in start gate hall sleep cave jobs win fire cop shop gt count final drift pals hello night; do node play_film.js $s frames; done
+node text.js fonts words
+python3 play_score.py music.wav && python3 play_sound.py frames music.wav both.wav          # the music, then what the game would have sounded like
+python3 -c "import json; json.dump(json.load(open('play_cut.json'))['voice'], open('said.json', 'w'))"
+python3 speak.py said.json voice/n && python3 voice.py both.wav said.json voice/n mix.wav play,title,open,date
+python3 play_comp.py frames words mix.wav trailer2.mp4
+```
+
+The four friends in it are staged: they are drawn by the game's own code for other players, but nobody was at the other end.
+
 The line-up of ten characters is staged for the camera. The frames and the finished film are not kept in the repository.

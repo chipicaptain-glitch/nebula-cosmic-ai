@@ -1,10 +1,10 @@
 """Lays the spoken lines over the music, which steps back while someone speaks:
-     python3 voice.py score.wav lines.json <folder>/<voice prefix> out.wav      each line is <prefix>_<name>.mp3"""
+     python3 voice.py score.wav lines.json <folder>/<voice prefix> out.wav [names said in a wide room]      each line is <prefix>_<name>.mp3"""
 import sys, json, subprocess, wave
 import numpy as np
 from scipy.signal import butter, sosfilt, fftconvolve
 from scipy.ndimage import maximum_filter1d, uniform_filter1d
-SR = 48000; SCORE, LINES, PRE, OUT = sys.argv[1:5]; rng = np.random.default_rng(7)
+SR = 48000; SCORE, LINES, PRE, OUT = sys.argv[1:5]; WIDE = (sys.argv[5:6] or [''])[0].split(','); rng = np.random.default_rng(7)
 w = wave.open(SCORE); music = np.frombuffer(w.readframes(w.getnframes()), "<i2").reshape(-1, 2).T.astype(np.float64) / 32768; N = music.shape[1]
 db = lambda x: 20 * np.log10(x + 1e-9); rms = lambda x: np.sqrt((x ** 2).mean())
 def band(x, a, b): return sosfilt(butter(2, [a / (SR / 2), b / (SR / 2)], "band", output="sos"), x)
@@ -19,7 +19,7 @@ dry, small, big = np.zeros(N), np.zeros(N), np.zeros(N); talk = np.zeros(N); L =
 for i, (name, t0, t1, text, _) in enumerate(L):
     x = load(f"{PRE}_{name}.mp3"); room_ = (L[i + 1][1] if i + 1 < len(L) else 99) - t0 + .03; have = len(x) / SR - .05
     if have > room_: x = load(f"{PRE}_{name}.mp3", have / room_)                                                                                                       # a word that would run into the next is said a little faster
-    x = dress(x) * {"title": 1.18, "date": 1.12}.get(name, 1.); a = int(t0 * SR); n = min(len(x), N - a); dry[a:a + n] += x[:n]; (big if t0 < 9 or t0 > 24 else small)[a:a + n] += x[:n]; talk[a:a + n] = 1; spans.append((name, a, a + n, have / room_ if have > room_ else 1))
+    x = dress(x) * {"title": 1.18, "date": 1.12}.get(name, 1.); a = int(t0 * SR); n = min(len(x), N - a); dry[a:a + n] += x[:n]; (big if (name in WIDE if WIDE[0] else t0 < 9 or t0 > 24) else small)[a:a + n] += x[:n]; talk[a:a + n] = 1; spans.append((name, a, a + n, have / room_ if have > room_ else 1))
 def verb(x, h, g): return np.stack([fftconvolve(x, c / np.sqrt((c ** 2).sum()))[:N] for c in h]) * g
 voice = np.stack([dry, dry]) + verb(small, room(.5, 6000), .10) + verb(big, room(1.9, 4200), .17)
 g = maximum_filter1d(talk, int(.16 * SR)); s = np.empty(N // 48 + 1); v = 0.
