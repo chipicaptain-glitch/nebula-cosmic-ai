@@ -13,7 +13,7 @@ const SHOTS = {
   hall: { n: 60, fresh: 'พระอุโบสถ', coins: 350, js: `api.lit(9); door('พระอุโบสถ', 1.4); api.view.pitch = .02; settle(6, () => stick(0, .5)); return k => { stick(0, k < 46 ? .62 : 0); turn(-.0035, -.0008); };` },
   cave: { n: 60, fresh: 'ถ้ำองค์', coins: 400, js: `api.lit(9); door('ถ้ำองค์', 4.6); api.view.pitch = .06; settle(4); return k => { stick(0, .6); turn(.002, 0); };` },
   shrine: { n: 60, fresh: 'ศาลเจ้าพ่อ', coins: 450, js: `api.lit(9); door('ศาลเจ้าพ่อ', .6); settle(4); return k => { stick(0, .6); turn(.002, 0); };` },
-  sleep: { n: 60, fresh: 'วิหารพระนอน', coins: 400, js: `api.lit(9); door('วิหารพระนอน', 4.4); settle(4); return k => { stick(0, .6); turn(.002, 0); };` },
+  sleep: { n: 60, fresh: 'วิหารพระนอน', coins: 400, js: `api.lit(9); door('วิหารพระนอน', 6.6); settle(4); return k => { stick(0, .6); turn(.002, 0); };` },
   // eight jobs on a list, one tap
   jobs: { n: 90, coins: 450, js: `api.lit(8.6); stand(N(-6, 158), T); settle(20); return k => { tap(k, 12, '#b-jobs'); tap(k, 48, () => row('วินมอเตอร์ไซค์')); };` },
   win: { n: 75, coins: 450, js: `api.lit(16.2); api.life.hire('win'); wait(3.4); await ride2(); const d = await drive(null, 0, [-650, -150], null, 12); settle(45, k => { d(k); api.view.free = 9; api.view.yaw = api.me.car.yaw + .62; }); return k => { d(k); api.view.free = 9; api.view.yaw = api.me.car.yaw + .62 - .28 * k / 75; };` },
@@ -50,7 +50,7 @@ const HELP = `
   window.N = (e, n) => [e * Math.cos(TURN) + -n * Math.sin(TURN), -e * Math.sin(TURN) + -n * Math.cos(TURN)];                    // the temple's own axes -> three.js x, z
   window.stand = (p, yaw) => { api.stand(p[0], p[1], yaw); };
   window.step0 = () => { clock_(1000 / 30); api.dry(1 / 30); }; window.settle = (n, f) => { for (let i = 0; i < n; i++) { f?.(i - n); step0(); } }; window.wait = s => settle(Math.round(s * 30));
-  window.door = (n, further = 0) => { const s = api.pl.spots.find(s => s[0].includes(n)); api.warp(s, true); const m = api.me; m.x += Math.sin(m.yaw) * further; m.z += Math.cos(m.yaw) * further; api.G.cut(); };
+  window.door = (n, further = 0) => { const s = api.pl.spots.find(s => s[0].includes(n)); api.warp(s, true); const m = api.me; m.x += Math.sin(m.yaw) * further; m.z += Math.cos(m.yaw) * further; m.y = api.world.floor(m.x, m.z, m.y + 2.4); api.G.cut(); };
   window.thin = n => { const L = api.cars.cars; for (let i = L.length - 1, left = n; i >= 0; i--) { if (L[i] === api.life.runner || left-- > 0) continue; api.fleet.remove(L[i].car); L.splice(i, 1); } api.cars.fresh = true; };
   window.own = k => { const o = String(api.net.data.own || 'bike').split(','); if (!o.includes(k)) api.net.save({ own: [...o, k].join(',') }); };
   window.near = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)); window.clampf = (v, a, b) => Math.max(a, Math.min(b, v)); window.show = show;
