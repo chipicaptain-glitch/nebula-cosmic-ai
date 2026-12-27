@@ -145,7 +145,7 @@ export class Fleet {
     for (const k in this.sets) {
       const s = this.sets[k], as = plain(k), b = as === 'bike' ? 'bike' : 'car'; s.hi.count = s.lo.count = 0; for (const c of s.cars) { c.d = c.show ? Math.hypot(c.x - eye.x, c.z - eye.z) : 1e9; } s.cars.sort((a, b) => a.d - b.d);
       for (const c of s.cars) { if (c.d > far) break; let t = c.d < 38 && s.hi.count < s.hi.instanceMatrix.count ? s.hi : s.lo; if (t.count >= t.instanceMatrix.count) continue; const i = t.count++; this.matrix(c); t.setMatrixAt(i, M); t.geometry.attributes.aT.setXYZW(i, c.color.r, c.color.g, c.color.b, c.light);
-        const w = this.wheels[b + (t === s.hi ? 1 : 0)], R = s.o.R, half = { sedan: .77, pickup: .8, van: .8, songthaew: .79, tuktuk: .55, bike: 0 }[as] ?? .84; if (c.d > 170) continue;
+        const F = this.wheels[b + 1], w = t === s.hi && c.d < 24 && F.count + 4 <= F.instanceMatrix.count ? F : this.wheels[b + 0], R = s.o.R, half = { sedan: .77, pickup: .8, van: .8, songthaew: .79, tuktuk: .55, bike: 0 }[as] ?? .84; if (c.d > 170) continue;
         s.o.arch.forEach((z, a) => { const front = a === s.o.arch.length - 1, one = as === 'bike' || as === 'tuktuk' && front; for (const q of one ? [0] : [-1, 1]) { if (w.count >= w.instanceMatrix.count) return; E.set(c.spin / R, front ? c.steer : 0, 0); N.compose(W.set(q * half, R, z), Q.setFromEuler(E), P.set(k === 'tuktuk' ? .62 : 1, 1, 1).multiplyScalar(R)); if (b === 'car') { N.elements[0] *= .68 / R; N.elements[1] *= .68 / R; N.elements[2] *= .68 / R; } w.setMatrixAt(w.count++, N.premultiply(M)); } }); }
       for (const t of [s.hi, s.lo]) { t.instanceMatrix.needsUpdate = true; t.geometry.attributes.aT.needsUpdate = true; t.visible = t.count > 0; }
     }
