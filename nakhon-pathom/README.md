@@ -135,3 +135,7 @@ python3 play_comp.py frames words mix.wav trailer2.mp4
 The four friends in it are staged: they are drawn by the game's own code for other players, but nobody was at the other end.
 
 The line-up of ten characters is staged for the camera. The frames and the finished film are not kept in the repository.
+
+### How to get in
+
+35 seconds, upright, for TikTok: real phone screenshots with a ring round what to press and a zoom into it. TikTok's own browser refuses the game page, so the clip shows copying the link and opening it in Safari. `SIZE=844x390 node play_film.js start <folder>` films the game as a phone shows it, `how_film.js` draws the frames, `how_sound.py` makes the music and the taps, and `how_cut.json` holds every time, ring and line. The screenshots are not in the repo.
