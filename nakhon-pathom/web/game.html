@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<title>เกมเมืองนครปฐม</title>
+<title>เกม นครปฐม ซิตี้</title>
 <meta name="claude:search" content="An open-world 3D game set in present-day Nakhon Pathom, Thailand, built on the latest map. Players pick a lifelike character, walk the streets and the great stupa's terraces, call up a car, pickup, van, motorbike, tuk-tuk or songthaew, drive in traffic, check in at real schools, hospitals, temples and markets, carry passengers and parcels for coins, and see other players online. White, orange and green like the temple tiles. Also: city driving game, sandbox town, GTA-style map without violence.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -58,7 +58,7 @@ form { display: grid; gap: 8px } form.one { grid-template-columns: minmax(0, 1fr
 </head>
 <body>
 <div id="game">
-<canvas id="view" tabindex="0" aria-label="เกมเมืองนครปฐมสามมิติ"></canvas>
+<canvas id="view" tabindex="0" aria-label="เกม นครปฐม ซิตี้ สามมิติ"></canvas>
 <div id="tags" aria-hidden="true"></div>
 <section id="hud" hidden aria-label="หน้าจอเกม">
   <canvas id="mini" width="336" height="336" aria-label="แผนที่ย่อ"></canvas>
@@ -85,7 +85,7 @@ form { display: grid; gap: 8px } form.one { grid-template-columns: minmax(0, 1fr
 </section>
 <section class="sheet" id="sheet" hidden aria-label="เมนู"><header><h2 id="title"></h2><button id="close">ปิด</button></header><div id="body"></div></section>
 <section class="sheet" id="start" hidden aria-label="เริ่มเกม"><div>
-  <h1>นครปฐม</h1>
+  <h1>นครปฐม ซิตี้</h1>
   <label>ชื่อในเกม<input id="name" type="text" maxlength="16" autocomplete="off" placeholder="ผู้เล่น"></label>
   <div class="pick"><button id="prev" aria-label="ตัวละครก่อนหน้า">‹</button><span id="look"></span><button id="next" aria-label="ตัวละครถัดไป">›</button></div>
   <div class="row dots" id="tints" aria-label="สีเสื้อผ้า"></div>
@@ -93,7 +93,7 @@ form { display: grid; gap: 8px } form.one { grid-template-columns: minmax(0, 1fr
   <button id="enter" class="go">เข้าเมือง</button>
   <div id="account"></div>
 </div></section>
-<div id="load"><h2>นครปฐม</h2><p id="msg">กำลังวางเมืองทีละหลัง</p><i></i></div>
+<div id="load"><h2>นครปฐม ซิตี้</h2><p id="msg">กำลังวางเมืองทีละหลัง</p><i></i></div>
 </div>
 <script type="module" src="js/play.js"></script>
 </body>
