@@ -27,6 +27,8 @@ for (a, name, off), (b, *_) in zip(C, C[1:]):
         if m == "tap": add(t, tone(1450, .05, 80) + .5 * tone(2900, .05, 120), .16)
         elif m == "chime": [add(t + i * .085, tone(h, .7, 5) + .3 * tone(h * 2, .7, 8), .085) for i, h in enumerate((523, 659, 784, 1047)[:4 if q[:1] != [0] else 2])]
         elif m == "beep": add(t, lp(tone(q[0], max(.16, q[1]), 5, 1), 3800), .16)
+        elif m == "coin": f = 988 * 2 ** ((0, 2, 4, 7, 9, 12, 14, 16, 19)[min(8, int(q[0]))] / 12); [add(t + d, tone(f * h, .3, 15) + .11 * tone(f * h * 3, .3, 22), .13) for h, d in ((1, 0), (1.335, .055))]
+        elif m == "whoosh": add(t, whoosh(.8, 500, 4200, .9, True)[0] * np.linspace(1, .1, int(.8 * SR)), .14)
         elif m == "step": add(t, bp(nz[k * 911:k * 911 + 5000], 160, 900) * np.exp(-tt(5000 / SR)[:5000] * 42), .15, .12 * (-1) ** k)
         elif m == "hit" and len(q) > 3: d = max(.03, q[3]); n = int(d * 2 * SR); add(t, bp(nz[k * 577 % 90000:][:n], max(60, q[0] * .6), min(16000, q[0] * 1.5)) * np.exp(-tt(d * 2)[:n] * 3 / d), min(.3, q[2] * 1.2))
         elif m == "bump": add(t, lp(nz[:12000], 260) * np.exp(-tt(.25) * 18), .3)
@@ -35,7 +37,7 @@ for (a, name, off), (b, *_) in zip(C, C[1:]):
 for i0 in [c[0] / FPS for c in C if c[1] == "drift"]:
     t = tt(3.0); sl = np.interp(t, [0, .25, 1.75, 2.0, 3], [.5, 1, 1, .12, 0]); f = 1080 + 130 * np.sin(2 * np.pi * 5.1 * t) + 60 * np.sin(2 * np.pi * 13 * t); sq = np.sin(2 * np.pi * np.cumsum(f) / SR + 2.2 * lp(nz[:len(t)], 90) * 6); add(i0, bp(sq + .5 * nz[:len(t)], 700, 3400) * sl, .055)
     rv = np.interp(t, [0, .5, 1.6, 2.2, 3], [92, 70, 78, 105, 142]); add(i0, motor(rv, np.interp(t, [0, 1.6, 1.8, 3], [.8, .7, 1, 1]), False) * np.minimum(np.minimum(t / .04, (3 - t) / .08), 1), .10); w_ = whoosh(.9, 500, 5200, .8, True)[0] * np.linspace(1, .2, int(.9 * SR)); add(i0 + 1.75, w_, .12)
-S = S[:, :N]; w = wave.open(MUS); M = np.frombuffer(w.readframes(w.getnframes()), "<i2").reshape(-1, 2).T / 32768.; M = M[:, :N]; lvl = lambda x: 20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-9); mix = M * .88 + S * 1.5; LIM = 10 ** (-1.6 / 20)
+S = S[:, :N]; w = wave.open(MUS); M = np.frombuffer(w.readframes(w.getnframes()), "<i2").reshape(-1, 2).T / 32768.; M = M[:, :N]; lvl = lambda x: 20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-9); mix = M * .88 + S * P.get("game", 1.5); LIM = 10 ** (-1.6 / 20)
 pk = np.abs(mix).max(0); k = int(.004 * SR); gr = np.minimum(1, LIM / np.maximum(uniform_filter1d(maximum_filter1d(pk, 2 * k + 1), k), maximum_filter1d(pk, k) * .999)); mix = np.clip(mix * np.minimum(gr, LIM / np.maximum(pk, LIM)), -LIM, LIM)
 w = wave.open(OUT, "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix.T * 32767).astype("<i2").tobytes()); w.close()
 for (a, n, _), (b, *_) in zip(C, C[1:]): print(f"{n:7s} game {lvl(S[:, int(a / FPS * SR):int(b / FPS * SR)]):6.1f} dB  music {lvl(M[:, int(a / FPS * SR):int(b / FPS * SR)]):6.1f} dB ", seen.get(n, {}))
