@@ -15,12 +15,14 @@ Works on a phone. Drag to turn, pinch to zoom, slide the time from morning to ni
 | `web/js/places.js`, `sky.js`, `main.js` | palace and Phra Prathon, sun and sky, page and camera |
 | `web/js/landmarks.js` | places modelled from photographs: mall, both station halls, hospital, schools, temples, church, bridge, university buildings, court, zoo |
 | `web/js/play.js`, `world.js`, `cars.js`, `crowd.js`, `people.js`, `campus.js`, `sound.js` | the game: controls and screens, collisions and routes, vehicles, traffic and passers-by, people, school gates and pitches, sound |
+| `web/js/ui.js`, `web/data/ui/` | what the screens of the game are made of: line icons, cards and rows, and pictures of the cars, food, clothes and faces |
 | `web/js/doors.js`, `rooms.js`, `inside.js` | a door for every building, going in and out, what is inside |
 | `web/js/food.js` | what is sold to eat and drink, holding it, eating it |
 | `web/js/fun.js` | jump ramps, turbo, drifting and the town events |
 | `web/js/net.js`, `web/config.js` | accounts, saved progress, other players |
 | `tools/build_data.py`, `game_data.py` | turn the raw downloads into `web/data/` |
 | `tools/people_convert.js`, `people_textures.py` | turn Microsoft Rocketbox avatars into `web/people/` |
+| `tools/ui_pictures.js` | photographs the game's own models for the menus and writes `web/data/ui/`; run it again when a car, dish, hat or person changes (`NPM=/path/to/node_modules node tools/ui_pictures.js`) |
 
 `NPT_RAW=/path/to/raw PYTHONHASHSEED=1 python3 tools/build_data.py buildings trees roads extras ground:far ground:city ground:temple ground:palace`
 `NPT_RAW=/path/to/raw python3 tools/game_data.py`
