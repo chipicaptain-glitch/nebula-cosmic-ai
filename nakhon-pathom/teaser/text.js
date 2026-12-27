@@ -12,6 +12,12 @@ const W = {
   // the second trailer, where the game is being played
   p_play: ['คราวนี้ มาดูตอนเล่นกัน', 'k cap'], p_walk: ['เดินเที่ยวองค์พระปฐมเจดีย์', 'k cap'], p_in: ['เข้าไปข้างในได้ด้วย', 'k cap'], p_jobs: ['เลือกงานได้ 8 อาชีพ', 'k cap'], p_win: ['ส่งผู้โดยสาร', 'k cap'], p_fire: ['ดับเพลิง', 'k cap'], p_cop: ['ไล่จับรถหนีด่าน', 'k cap'],
   p_buy: ['เก็บเงินซื้อรถ', 'k cap'], p_race: ['แล้วไปลงแข่ง', 'k cap'], p_drift: ['อยากดริฟต์ก็มีสนามให้', 'k cap'], p_server: ['เปิดเซิร์ฟส่วนตัว', 'k cap'], p_pals: ['แล้วชวนเพื่อนเข้ามาเล่น', 'k cap'],
+  // the update film
+  u_new: ['นครปฐม ซิตี้ อัปเดตใหม่', 'k cap'], u_all: ['เข้าได้ทุกตึก', 'k cap'], u_shops: ['ร้านค้า 1,033 ร้าน', 'k cap'], u_buy: ['ซื้อแล้ว ถืออยู่ในมือ', 'k cap'], u_eat: ['นั่งกินที่ร้านก็ได้', 'k cap'], u_walk: ['เดินกินก็ได้', 'k cap'],
+  u_rain: ['เหรียญตกหน้าองค์พระ', 'k cap'], u_gold: ['ไล่ตามรถทอง', 'k cap'], u_chest: ['ล่าหีบสมบัติ', 'k cap'], u_jump: ['กระโดดเนิน', 'k cap'], u_pages: ['เมนูใหม่ทั้งเกม', 'k cap'], u_pals: ['กดไปหาเพื่อนได้เลย', 'k cap'],
+  u_title: ['นครปฐม ซิตี้', 'name'], u_open: ['เปิดเมืองแล้ว <b>เข้าเล่นได้เลย</b>', 'k open'], u_web: ['เล่นบนเว็บ ทั้งไอแพด มือถือ และคอม', 'k web'],
+  u_credit: ['ภาพจากในเกม จัดฉากเพื่อคลิปนี้ · แผนที่ © OpenStreetMap contributors, Overture Maps · ตัวละคร Microsoft Rocketbox', 'k credit'],
+  // the end of the second trailer
   p_title: ['นครปฐม ซิตี้', 'name'], p_date: ['27 ธันวาคม <b>4 โมงเย็น</b>', 'k open'], p_web: ['เล่นบนเว็บ ทั้งไอแพด มือถือ และคอม', 'k web'],
   p_credit: ['ภาพจากในเกม จัดฉากเพื่อคลิปนี้ · แผนที่ © OpenStreetMap contributors, Overture Maps · ตัวละคร Microsoft Rocketbox', 'k credit'],
 };

@@ -146,6 +146,22 @@ The four friends in it are staged: they are drawn by the game's own code for oth
 
 The line-up of ten characters is staged for the camera. The frames and the finished film are not kept in the repository.
 
+### The update film
+
+44 seconds of what was added after the second trailer: walking into any building, the shops, food in the hand, the town events, the ramps, the new menus and going to a friend. It is made the same way, with the shots in `update_shots.js`, the cuts and lines in `update_cut.json` and the music in `update_score.py`. `CUT=update_cut.json` tells the sound and the assembly which film it is.
+
+```sh
+export CUT=update_cut.json SIZE=960x540 DPR=2                                  # a small screen filmed sharp, so the buttons are big enough to read on a phone
+for s in enter home fruit hair jewel buy eat stroll rain gold chest jump pages friends dusk; do node play_film.js $s frames; done
+node text.js fonts words
+python3 update_score.py music.wav && python3 play_sound.py frames music.wav both.wav
+python3 -c "import json; json.dump(json.load(open('update_cut.json'))['voice'], open('said.json', 'w'))"
+python3 speak.py said.json voice/u && python3 voice.py both.wav said.json voice/u mix.wav new,title,open
+python3 play_comp.py frames words mix.wav update.mp4
+```
+
+The three friends are staged here too, and each event was started at the moment the camera needed it. In the game an event comes round every three minutes.
+
 ### How to get in
 
 35 seconds, upright, for TikTok: real phone screenshots with a ring round what to press and a zoom into it. TikTok's own browser refuses the game page, so the clip shows copying the link and opening it in Safari. `SIZE=844x390 node play_film.js start <folder>` films the game as a phone shows it, `how_film.js` draws the frames, `how_sound.py` makes the music and the taps, and `how_cut.json` holds every time, ring and line. The screenshots are not in the repo.
