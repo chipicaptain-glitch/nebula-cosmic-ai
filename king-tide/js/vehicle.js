@@ -36,15 +36,16 @@ export class Car {
     const s = this.s, S = Math.sin(this.yaw), C = Math.cos(this.yaw), lf = s.zf, lr = -s.zr, L = lf + lr, env = G.env;
     let vf = this.vx * S + this.vz * C, vl = this.vx * C - this.vz * S; const v = Math.abs(vf), wet = env ? env.wet : 0;
     // ground under the four wheels
+    this.rampT = Math.max(0, (this.rampT || 0) - dt);
     const tw = s.bike ? .12 : s.W / 2 - .2, yq = this.y + .85; let hs = this._h || (this._h = [0, 0, 0, 0]), kind = 0, low = 1e9;
-    for (let k = 0; k < 4; k++) { const l = k % 2 ? tw : -tw, f = k < 2 ? lf : -lr, gr = P.ground(this.x + l * C + f * S, this.z - l * S + f * C, yq); hs[k] = gr.h; if (k === 0) kind = gr.kind; low = Math.min(low, gr.h); }
+    for (let k = 0; k < 4; k++) { const l = k % 2 ? tw : -tw, f = k < 2 ? lf : -lr, gr = P.ground(this.x + l * C + f * S, this.z - l * S + f * C, yq); hs[k] = gr.h; if (gr.ramp) this.rampT = .5; if (k === 0) kind = gr.kind; low = Math.min(low, gr.h); }
     const hf = (hs[0] + hs[1]) / 2, hr = (hs[2] + hs[3]) / 2, h = (hf + hr) / 2, slope = clamp((hf - hr) / L, -1.2, 1.2), level = env ? env.level : P.SEA; this.kind = kind;
-    this.depth = Math.max(0, level - h); const deep = this.depth > 1.05 || (level > this.y + .75);
+    this.depth = Math.max(0, level - Math.max(h, this.y)); const deep = level - h > 1.05 && level - this.y > .3 || level > this.y + 1.05;
     // steering, throttle and brakes
     this.grip = this.ground || this.air < .1;
-    const mu = s.grip * (kind === P.K.BANK || kind === P.K.COAST ? .72 : 1) * (1 - .14 * wet) * (this.grip ? 1 : 0), lim = Math.min(s.bike ? .62 : s.three ? .66 : .6, Math.atan(L * s.grip * 19 / Math.max(9, v * v)) + .02);
+    const mu = s.grip * (kind === P.K.BANK || kind === P.K.COAST ? .72 : 1) * (1 - .14 * wet) * (this.flat ? .8 : 1) * (this.grip ? 1 : 0), lim = Math.min(s.bike ? .62 : s.three ? .66 : .6, Math.atan(L * s.grip * 19 / Math.max(9, v * v)) + .02);
     this.steer = damp(this.steer, clamp(this.st, -1, 1) * lim, v > 14 ? 9 : 12, dt);
-    let ax = 0; this.brake = false; const dead = this.dead || deep || this.drown, flood = smooth(.18, .75, this.depth), top = s.top * this.boost * (1 - .62 * flood) * (kind === P.K.BANK || kind === P.K.COAST ? .72 : 1), acc = s.acc * (this.boost > 1 ? 1.12 : 1) * (1 - .45 * flood);
+    let ax = 0; this.brake = false; const dead = this.dead || deep || this.drown, flood = smooth(.18, .75, this.depth), top = s.top * this.boost * (this.flat ? .5 : 1) * (1 - .62 * flood) * (kind === P.K.BANK || kind === P.K.COAST ? .72 : 1), acc = s.acc * (this.boost > 1 ? 1.12 : 1) * (1 - .45 * flood);
     if (this.grip) {
       const fwdIn = this.thr - this.brk;
       if (!dead && fwdIn > .02) { if (vf < -.8) { ax = 13 * s.grip * fwdIn; this.brake = true; } else ax = fwdIn * acc * Math.max(0, 1 - (vf / top) ** 2) * (vf < 7 ? 1.12 : 1); }
@@ -91,7 +92,7 @@ export class Car {
   /** Push out of walls and posts, losing the right amount of speed. */
   collide() {
     const s = this.s, l = P.near(this.x, this.z, this.r + .5).slice(); for (const c of l) {
-      if (c.off || this.y + .28 > c.y1 || this.y + s.H * .8 < c.y0 || c === this.skip) continue; const hit = c.box ? boxBox(this, c) : boxCyl(this, c); if (!hit) continue;
+      if (c.off || c.ramp && this.rampT > 0 || this.y + .28 > c.y1 || this.y + s.H * .8 < c.y0 || c === this.skip) continue; const hit = c.box ? boxBox(this, c) : boxCyl(this, c); if (!hit) continue;
       if (c.brk) { const v = this.speed; if (v > 1.6) { if (G.props) G.props.hit(c.prop, this.vx, this.vz); else c.off = 1; const k = 1 - clamp(.055 / s.mass, .01, .3) * (c.prop.t === 'lamp' || c.prop.t === 'planter' ? 2.2 : 1); this.vx *= k; this.vz *= k; if (s.bike && c.prop.t !== 'cone') this.w += (Math.random() - .5) * 2; G.snd?.clank(this, c.prop.t); if (this.driver === 'player') G.onSmash?.(c.prop); continue; } }
       this.bump(hit, 0, 0, 0, .22, c);
     }
@@ -105,7 +106,9 @@ export class Car {
     if (dv < 2.2) return; if (this.hitT <= 0 || dv > (this.lastDv || 0) * 1.5) { this.hitT = .18; this.lastDv = dv; G.snd?.crash(this, dv); if (G.fx) { G.fx.sparks(cx, this.y + .55, cz, dv); } } if (this.driver === 'player') { G.cam?.shake(clamp(dv * .022, .03, .5)); G.input?.rumble?.(clamp(dv / 20, .1, 1)); if (dv > 13 && G.player) G.player.hurt((dv - 13) * (this.s.open ? 3.2 : 1.7), 'crash'); if (this.s.bike && dv > 9 && G.player) G.player.thrown(this); }
     if (dv > 4) this.hurt((dv - 4) * 2.3, what); this.mode === 'rail' && G.traffic?.disturb(this, dv);
   }
-  hurt(n, by) { if (this.dead) return; if (this.armor) n *= this.armor; if (this.driver === 'player' && G.save?.tough) n *= .8; this.hp -= n; this.dmg = clamp(1 - this.hp / this.s.hp, 0, 1) * .9; if (this.hp <= 0 && !this.fire && !this.s.boat) { this.fire = 3.6; if (this.driver === 'player') G.ui?.hint('Your ride is on fire. Get out!', 3); } else if (this.hp <= 0 && this.s.boat && !this.fire) this.fire = 3; }
+  /** Come to a stop, whichever way it is moving. Boats have no brakes, so they need the other gear. */
+  halt() { this.drive(this.fwd < -.4 ? .7 : 0, this.fwd > .4 ? 1 : 0, 0, true); }
+  hurt(n, by) { if (this.dead || this.safe) return; if (this.armor) n *= this.armor; if (this.driver === 'player') n *= (this.s.boat ? .42 : .55) * (G.save?.tough ? .8 : 1); this.hp -= n; this.dmg = clamp(1 - this.hp / this.s.hp, 0, 1) * .9; if (this.hp <= 0 && !this.fire && !this.s.boat) { this.fire = 3.6; if (this.driver === 'player') G.ui?.hint('Your ride is on fire. Get out!', 3); } else if (this.hp <= 0 && this.s.boat && !this.fire) this.fire = 3; }
   explode() {
     this.fire = 0; if (this.dead) return; this.dead = true; this.dmg = 1; this.hp = 0; const k = .035; this.c1 = [k, k, k]; this.c2 = [k, k, k]; this.lights = this.siren = false; this.vy = this.s.boat ? 0 : 5; this.ground = false; this.w += (Math.random() - .5) * 2; this.sleep = false; this.wreckT = 0; const out = this.driver; G.combat?.blast(this.x, this.y + .6, this.z, 7.5, 95, this); if (out === 'player') G.player.blown(this);
   }

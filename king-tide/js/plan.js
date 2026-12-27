@@ -50,7 +50,7 @@ export function vE(i, j) {
 }
 // Places where a street humps over a canal. axis 1 = street runs north-south.
 export const HUMPS = [{ ax: 1, i: 2, j: 6 }, { ax: 1, i: 4, j: 6 }, { ax: 1, i: 5, j: 6 }, { ax: 0, i: 3, j: 7 }];
-const HUMP_R = 17, HUMP_H = 1.9;
+const HUMP_R = 18.5, HUMP_H = 3.3;
 const hump = d => (d >= HUMP_R ? 0 : HUMP_H * (.5 + .5 * Math.cos(PI * d / HUMP_R)));
 export const isCross = (i, j) => HUMPS.some(h => h.i === i && h.j === j);
 
@@ -124,14 +124,23 @@ function slot(L, hw, x) {                      // line index when on a road line
   if (Math.abs(x - L[k]) <= hw(k)) return k;
   return -((x < L[k] ? k - 1 : k) + 2);
 }
-const gi = { h: 0, base: 0, kind: 0, si: 0, sj: 0 };
+// Wooden stunt ramps. dir: 0 south, 1 east, 2 north, 3 west (the way you drive up them).
+export const RAMPS = [
+  { u: -74, v: 27, dir: 0, w: 5, l: 9, h: 2.3, name: 'Canal Mouth' }, { u: -64, v: 64, dir: 2, w: 5, l: 9, h: 2.3, name: 'Canal Return' },
+  { u: -262, v: 397, dir: 1, w: 5.4, l: 10, h: 2.6, name: 'Beach Run' }, { u: 541, v: 158, dir: 0, w: 5.4, l: 10, h: 2.6, name: 'Quayside' },
+  { u: -346, v: -276, dir: 0, w: 5, l: 9, h: 3.9, name: 'Kite Hill' }, { u: 172.8, v: -76, dir: 0, w: 5, l: 9, h: 2.4, name: 'Banyan Flyer' },
+];
+const RMAP = new Map(), rkey = (u, v) => Math.floor(u / 16) * 4096 + Math.floor(v / 16);
+for (const r of RAMPS) { const n = r.dir % 2 ? [r.l / 2, r.w / 2] : [r.w / 2, r.l / 2]; r.hu = n[0]; r.hv = n[1]; for (let a = Math.floor((r.u - r.hu) / 16); a <= Math.floor((r.u + r.hu) / 16); a++) for (let b = Math.floor((r.v - r.hv) / 16); b <= Math.floor((r.v + r.hv) / 16); b++) RMAP.set(a * 4096 + b, r); }
+const rampAt = (u, v) => { const r = RMAP.get(rkey(u, v)); if (!r || Math.abs(u - r.u) > r.hu || Math.abs(v - r.v) > r.hv) return 0; gi.ramp = 1; const t = r.dir === 0 ? v - r.v + r.hv : r.dir === 2 ? r.v + r.hv - v : r.dir === 1 ? u - r.u + r.hu : r.u + r.hu - u; return .02 + t / r.l * r.h; };
+const gi = { h: 0, base: 0, kind: 0, si: 0, sj: 0, ramp: 0 };
 /** Height and kind of the ground at world x,z for something whose feet are at height y. Returns a shared object. */
 export function ground(x, z, y = 1e9) {
   const v = z - Gz(x), u = x - F(v);
-  gi.si = gi.sj = -99;
+  gi.si = gi.sj = -99; gi.ramp = 0;
   for (let k = 0; k < PLATS.length; k++) {
     const p = PLATS[k];
-    if (u > p.u0 && u < p.u1 && v > p.v0 && v < p.v1 && y > p.y - .9) { gi.h = gi.base = p.y; gi.kind = K.PLAT; return gi; }
+    if (u > p.u0 && u < p.u1 && v > p.v0 && v < p.v1 && y > p.y - .9) { gi.h = gi.base = p.y; if (!k) gi.h += rampAt(u, v); gi.kind = K.PLAT; return gi; }
   }
   if (u > U0 && u < U1 && v > V0 && v < V1) {
     if (u > -92 && u < 92) {
@@ -143,7 +152,7 @@ export function ground(x, z, y = 1e9) {
           gi.h = gi.base = Math.min(soil(u, v), d - 1); gi.kind = K.BANK; return gi;
         }
       }
-      gi.h = gi.base = soil(u, v); gi.kind = K.BANK; return gi;
+      gi.h = gi.base = soil(u, v); gi.h += rampAt(u, v); gi.kind = K.BANK; return gi;
     }
     const si = slot(UL, uhw, u), sj = slot(VL, vhw, v);
     gi.si = si; gi.sj = sj;
@@ -155,13 +164,14 @@ export function ground(x, z, y = 1e9) {
     if (t === 2) { gi.h = gi.base = -3.8; gi.kind = K.CANAL; return gi; }
     let h = H(u, v);
     if (t) {
-      if (si === 2 || si === 4 || si === 5) h += hump(Math.abs(v - 45));
-      if (sj === 7) h += hump(Math.abs(u + 225));
+      let span = 99; if (si === 2 || si === 4 || si === 5) { span = Math.abs(v - 45); h += hump(span); }
+      if (sj === 7) { const q = Math.abs(u + 225); h += hump(q); span = Math.min(span, q); }
+      if (span < 6 && y < h - 1.25) { gi.h = gi.base = -3.8; gi.kind = K.CANAL; return gi; } // under a canal bridge
       gi.h = gi.base = h; gi.kind = K.ROAD; return gi;
     }
-    gi.base = h; gi.h = h + CURB; gi.kind = K.WALK; return gi;
+    gi.base = h; gi.h = h + CURB + rampAt(u, v); gi.kind = K.WALK; return gi;
   }
-  gi.h = gi.base = soil(u, v); gi.kind = K.COAST; return gi;
+  gi.h = gi.base = soil(u, v); gi.h += rampAt(u, v); gi.kind = K.COAST; return gi;
 }
 export const groundH = (x, z, y) => ground(x, z, y).h;
 /** Height used when drawing roads (logical coords, includes canal humps). */
@@ -568,6 +578,8 @@ BLOCKS.forEach(b => {
   if (special[b.key]) special[b.key](b, R); else gen[b.d](b, R);
 });
 
+// The barrier gatehouse on the west bank.
+{ const g = bld(-66, 349, 9, 8, GF + FLOOR, 3, { kind: 'gate', lay: L.BRICK, gl: L.SHOP1, col: 0xb7644a, dist: 'K', name: 'gate' }), f = g.d / 2 + 1.5; SITES.gate = { x: g.x + Math.sin(g.th) * f, z: g.z + Math.cos(g.th) * f, yaw: g.th }; }
 // Named shops take over an ordinary corner building.
 function claim(key, name, dir) {
   const [i, j] = key.split(',').map(Number), b = BLOCKS.find(q => q.i0 === i && q.j0 === j);
@@ -586,7 +598,7 @@ SITES.noodle = claim('4,5', 'noodle', 3); SITES.noodle2 = claim('6,8', 'noodle',
 SITES.clinic2 = claim('2,7', 'clinic', 0);
 {
   const at = (u, v) => { const [x, z] = toWorld(u, v); return { x, z, yaw: yawV(u, v) }; };
-  SITES.home = at(-50, 3.8); SITES.boat = at(-15.6, -5); SITES.kwan = at(-55, 75.6); SITES.kwanBoat = at(PLATS[2].u1 + 2.5, 75.6);
+  SITES.home = at(-20.6, -6.5); SITES.pier = at(-47, 3.8); SITES.start = at(-24, 3.8); SITES.kwanSpot = at(-28.5, 75.6); SITES.boat = at(-15.6, -5); SITES.kwan = at(-55, 75.6); SITES.kwanBoat = at(PLATS[2].u1 + 2.5, 75.6);
   SITES.barrier = at(-88, 356); SITES.barrierE = at(88, 356);
   SITES.beach = at(-300, 402); SITES.ship = at(DOCK.u1 + 16, 262);
 }
@@ -654,7 +666,7 @@ SITES.clinic2 = claim('2,7', 'clinic', 0);
   for (const p of PROPS) {
     const r = (solid[p.t] || .3) * (p.t.startsWith('tree') ? p.s : 1);
     if (p.t !== 'banyan') {
-      let bad = false;
+      let bad = false; { const [pu, pv] = toLogic(p.x, p.z); for (const q of RAMPS) { const f = q.dir % 2 ? [q.hu + 20, q.hv + 2] : [q.hu + 2, q.hv + 20]; if (Math.abs(pu - q.u) < f[0] && Math.abs(pv - q.v) < f[1]) bad = true; } }
       for (const c of near(p.x, p.z, r + .3)) {
         if (c.box) { const dx = p.x - c.x, dz = p.z - c.z, lx = Math.abs(dx * c.c - dz * c.s) - c.hx, lz = Math.abs(dx * c.s + dz * c.c) - c.hz; if (lx < r + .15 && lz < r + .15) { bad = true; break; } } else if (Math.hypot(p.x - c.x, p.z - c.z) < c.r + r + .25) { bad = true; break; }
       }
@@ -666,6 +678,14 @@ SITES.clinic2 = claim('2,7', 'clinic', 0);
   }
   PROPS.length = 0; PROPS.push(...kept);
 }
+for (const r of RAMPS) {
+  const F = [[0, 1], [1, 0], [0, -1], [-1, 0]][r.dir]; r.yaw = r.dir % 2 ? yawU(r.u, r.v) + (r.dir === 3 ? PI : 0) : yawV(r.u, r.v) + (r.dir === 2 ? PI : 0); const pt = (a, b) => toWorld(r.u + F[0] * b + F[1] * a, r.v + F[1] * b - F[0] * a); [r.x, r.z] = toWorld(r.u, r.v); r.y = ground(...pt(0, -r.l / 2 - .3)).h;
+  { const [x, z] = pt(0, r.l / 2 + .1); addBox(x, z, r.yaw, r.w / 2, .1, Math.min(r.y, ground(x, z).h) - 1, ground(...pt(0, r.l / 2 - .2)).h - .1, { thin: 1, ramp: 1 }); }
+  for (let k = 1; k < 4; k++) for (const s of [-1, 1]) { const [x, z] = pt(s * (r.w / 2 - .05), -r.l / 2 + (k + .5) * r.l / 4); addBox(x, z, r.yaw, .08, r.l / 8, ground(...pt(s * (r.w / 2 + .3), -r.l / 2 + (k + .5) * r.l / 4)).h - 1, ground(...pt(s * (r.w / 2 - .05), -r.l / 2 + k * r.l / 4)).h - .05, { thin: 1, ramp: 1 }); }
+}
+// Paper boats hidden round the city (logical coordinates).
+export const PAPER = [[-21, -12], [-48, 75.6], [38, 97.6], [15, -118.4], [-52, -208.4], [-346, -318], [172.8, -128], [-255, 30], [208.8, 178], [432, 224], [560, 300], [-300, 412], [-395, 333], [293.8, 32], [375, -38], [-84, 352], [84, 384], [-60, -420], [62, -300], [-186, 226], [-440, -20], [505, -400], [575, 122], [-150, 396]].map(([u, v]) => { const [x, z] = toWorld(u, v); return { x, z, u, v }; });
+for (const b of PAPER) { for (let k = 0; k < 40; k++) { const g = ground(b.x, b.z), bad = g.kind === K.ROAD || g.h < SEA + .3 || near(b.x, b.z, .7).some(c => c.box ? Math.abs((b.x - c.x) * c.c - (b.z - c.z) * c.s) < c.hx + .7 && Math.abs((b.x - c.x) * c.s + (b.z - c.z) * c.c) < c.hz + .7 : Math.hypot(b.x - c.x, b.z - c.z) < c.r + .7); if (!bad) break; const a = k * 2.4, r = 1 + k * .45; [b.x, b.z] = toWorld(b.u + Math.cos(a) * r, b.v + Math.sin(a) * r); } b.y = ground(b.x, b.z).h; }
 // Solid parts of the extra scenery.
 for (const e of EXTRA) {
   const [x, z] = toWorld(e.u, e.v), y = H(e.u, e.v) + CURB; e.x = x; e.z = z; e.gy = y;
@@ -677,7 +697,6 @@ for (const e of EXTRA) {
   if (e.t === 'arch') for (const a of [-1, 1]) { const w = toWorld(e.u + a * 5, e.v); addCyl(w[0], w[1], .4, y - 1, y + 6); }
 }
 // Bridge rails and piers, canal walls, hump parapets.
-export const RAILS = [];
 for (const b of BRIDGES) {
   for (const s of [-1, 1]) for (let u = -86; u < 86; u += 8.6) {
     const uu = u + 4.3, vv = b.v + s * (b.hw - .15), [x, z] = toWorld(uu, vv), d = deckY(b, uu);
@@ -687,11 +706,11 @@ for (const b of BRIDGES) {
     const [x, z] = toWorld(u, b.v); addBox(x, z, yawV(u, b.v), 1.6, b.hw - .5, -9, deckY(b, u) - 1);
   } else for (const u of [-46, 46]) for (const s of [-1, 1]) { const [x, z] = toWorld(u, b.v + s * (b.hw + 1.1)); addBox(x, z, yawV(u, b.v), 1.3, 1.1, -9, 48); }
 }
-for (const h of HUMPS) for (const s of [-1, 1]) for (let k = -2; k <= 2; k++) {
-  const hw = h.ax ? uhw(h.i) : vhw(h.j), a = k * 6.4, u = h.ax ? UL[h.i] + s * (hw + .2) : UL[h.i] + a, v = h.ax ? VL[h.j] + a : VL[h.j] + s * (hw + .2);
-  const [x, z] = toWorld(u, v), y = H(u, v), top = y + hump(Math.abs(a)) + .75;
-  RAILS.push({ u, v, x, z, yaw: h.ax ? yawV(u, v) : yawU(u, v), y: y - 1, top, len: 6.5 });
-  addBox(x, z, h.ax ? yawV(u, v) : yawU(u, v), .2, 3.25, y - .3, top, { thin: 1 });
+// Stone parapets either side of each canal bridge. Over the water they stop just below the deck, so boats fit underneath.
+export const HUMP_T = [-18.5, -15.4, -12.3, -9.2, -6, -3, 0, 3, 6, 9.2, 12.3, 15.4, 18.5];
+for (const h of HUMPS) for (const s of [-1, 1]) for (let k = 0; k < HUMP_T.length - 1; k++) {
+  const hw = h.ax ? uhw(h.i) : vhw(h.j), a = (HUMP_T[k] + HUMP_T[k + 1]) / 2, u = h.ax ? UL[h.i] + s * (hw + .2) : UL[h.i] + a, v = h.ax ? VL[h.j] + a : VL[h.j] + s * (hw + .2), [x, z] = toWorld(u, v), y = H(u, v), d = hump(Math.abs(a));
+  addBox(x, z, h.ax ? yawV(u, v) : yawU(u, v), .2, (HUMP_T[k + 1] - HUMP_T[k]) / 2 + .03, Math.abs(a) < 6 ? y + d - .6 : y - .3, y + d + .78, { thin: 1 });
 }
 // Elevated rail line above Skyline Avenue.
 export const RAIL = { i: 8, y: 9.4, u: UL[8], v0: V0 + 6, v1: V1 - 4, piers: [], stations: [-142, 82] };

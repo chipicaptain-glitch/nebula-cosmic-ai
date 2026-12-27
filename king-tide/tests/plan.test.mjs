@@ -40,4 +40,11 @@ for (const [n, s] of Object.entries(P.SITES)) {
 }
 console.log(`plan: ${P.B.length} buildings, ${P.PROPS.length} props, ${P.COL.length} colliders, ${P.EDGES.length} street segments, ${P.PARKS.length} parking spots, ${P.CONTAINERS.length} containers, ${P.BLOCKS.length} blocks (${Date.now() - t0} ms)`);
 const byT = {}; P.PROPS.forEach(p => byT[p.t] = (byT[p.t] || 0) + 1); console.log(JSON.stringify(byT));
+// 7. ramps rise smoothly, face the right way, and have a clear run-up and landing.
+for (const r of P.RAMPS) {
+  const S = Math.sin(r.yaw), C = Math.cos(r.yaw), h = d => P.ground(r.x + S * d, r.z + C * d).h;
+  ok(h(r.l / 2 - .3) - h(-r.l / 2 + .3) > 1, 'ramp climbs: ' + r.name);
+  for (let d = -r.l / 2 - 16; d < r.l / 2 + 26; d += 1.5) for (const o of [-1.6, 0, 1.6]) { const x = r.x + S * d + C * o, z = r.z + C * d - S * o, y = P.ground(x, z).h; for (const c of P.near(x, z, .9).slice()) { if (c.y1 < y + .6 || c.y0 > y + 2 || c.brk || Math.abs(d) < r.l / 2 + .6) continue; const X = x - c.x, Z = z - c.z; ok(c.box ? Math.abs(X * c.c - Z * c.s) > c.hx + .5 || Math.abs(X * c.s + Z * c.c) > c.hz + .5 : Math.hypot(X, Z) > c.r + .5, `ramp ${r.name} blocked at ${d.toFixed(1)}`); } }
+}
+for (const b of P.PAPER) { const g = P.ground(b.x, b.z); ok(g.kind !== P.K.ROAD && g.kind !== P.K.CANAL && g.h > P.SEA, 'paper boat on dry ground ' + b.u + ',' + b.v); }
 console.log(bad ? `${bad} problems` : 'plan OK'); process.exit(bad ? 1 : 0);

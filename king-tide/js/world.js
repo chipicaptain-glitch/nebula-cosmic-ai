@@ -80,8 +80,12 @@ export class World {
       if (n.cross) { const ax = P.HUMPS.find(h => h.i === n.i && h.j === n.j).ax, w = (ax ? a : b) * 2; this.gridQ(ax ? [n.u - a, n.u, n.u + a] : cuts(n.u - a, n.u + a, 3), ax ? cuts(n.v - b, n.v + b, 3) : [n.v - b, n.v, n.v + b], (u, v) => P.roadY(u, v, ax ? n.i : -1, ax ? -1 : n.j), GL.ST, ax ? (u, v) => [(u - n.u + a) / w, v / w] : (u, v) => [(v - n.v + b) / w, u / w]); }
       else this.gridQ([n.u - a, n.u, n.u + a], [n.v - b, n.v, n.v + b], (u, v) => P.roadY(u, v, n.i, -1), GL.ASPH, (u, v) => [u / 10, v / 10]);
     }
-    // parapets on the canal humps
-    for (const r of P.RAILS) this.chunk(r.x, r.z).det.box(r.x, (r.y + r.top) / 2, r.z, .2, (r.top - r.y) / 2, r.len / 2, r.yaw, 0xb9b09a);
+    // stone parapets and soffits on the canal bridges
+    for (const h of P.HUMPS) {
+      const hw = h.ax ? P.uhw(h.i) : P.vhw(h.j), U0 = P.UL[h.i], V0 = P.VL[h.j], ry = (u, v) => P.roadY(u, v, h.ax ? h.i : -1, h.ax ? -1 : h.j), T0 = P.HUMP_T, at = (o, t) => (h.ax ? [U0 + o, V0 + t] : [U0 + t, V0 + o]), top = (u, v) => ry(u, v) + .78, face = (o, a, b, drop) => this.kerb(...at(o, a), ...at(o, b), top, drop, GL.STONE, [.95, .92, .86]);
+      for (const s of [-1, 1]) for (let k = 0; k < T0.length - 1; k++) { const a = T0[k], b = T0[k + 1], fwd = (s > 0) === !!h.ax, i = s * (hw + .03), o = s * (hw + .37), wet = Math.abs(a + b) < 12; fwd ? face(i, a, b, .9) : face(i, b, a, .9); fwd ? face(o, b, a, wet ? 1.36 : 5) : face(o, a, b, wet ? 1.36 : 5); const e = [Math.min(i, o), Math.max(i, o)]; h.ax ? this.gridQ([U0 + e[0], U0 + e[1]], [V0 + a, V0 + b], top, GL.STONE, (u, v) => [u / 4, v / 4], [1, .97, .9]) : this.gridQ([U0 + a, U0 + b], [V0 + e[0], V0 + e[1]], top, GL.STONE, (u, v) => [u / 4, v / 4], [1, .97, .9]); }
+      const w = hw + .37, L = [-6, -3, 0, 3, 6], soff = (u, v) => ry(u, v) - .56; h.ax ? this.gridQ([U0 - w, U0, U0 + w], L.map(t => V0 + t), soff, GL.STONE, (u, v) => [u / 4, v / 4], [.5, .5, .5], true) : this.gridQ(L.map(t => U0 + t), [V0 - w, V0, V0 + w], soff, GL.STONE, (u, v) => [u / 4, v / 4], [.5, .5, .5], true);
+    }
   }
   blocks() {
     const { cuts } = this, S = P.SIDE;
@@ -115,7 +119,7 @@ export class World {
     const bed = () => -3.8, uv = (u, v) => [u / 8, v / 8];
     this.gridQ(cuts(-379, -92, 14), [39, 45, 51], bed, GL.MUD, uv); this.gridQ([-231, -225, -219], cuts(-21.5, 194, 14), bed, GL.MUD, uv);
     // walls under the hump bridges
-    for (const h of P.HUMPS) { const a = h.ax ? P.uhw(h.i) : P.vhw(h.j); for (const s of [-1, 1]) { const u = P.UL[h.i], v = P.VL[h.j]; if (h.ax) { s < 0 ? this.kerb(u - a, v - 6, u + a, v - 6, (p, q) => P.roadY(p, q, h.i, -1) - .3, 5, GL.STONE) : this.kerb(u + a, v + 6, u - a, v + 6, (p, q) => P.roadY(p, q, h.i, -1) - .3, 5, GL.STONE); } else { s < 0 ? this.kerb(u - 6, v + a, u - 6, v - a, (p, q) => P.roadY(p, q, -1, h.j) - .3, 5, GL.STONE) : this.kerb(u + 6, v - a, u + 6, v + a, (p, q) => P.roadY(p, q, -1, h.j) - .3, 5, GL.STONE); } const m = toWorld(h.ax ? u + s * a : u, h.ax ? v : v + s * a), yy = P.roadY(u, v, h.ax ? h.i : -1, h.ax ? -1 : h.j); this.chunk(...m).det.box(m[0], yy - .35, m[1], .22, .35, 6.2, h.ax ? P.yawV(u, v) : P.yawU(u, v), 0xa9a08a); } }
+    for (const h of P.HUMPS) { const a = h.ax ? P.uhw(h.i) : P.vhw(h.j); for (const s of [-1, 1]) { const u = P.UL[h.i], v = P.VL[h.j]; if (h.ax) { s < 0 ? this.kerb(u - a, v - 6, u + a, v - 6, (p, q) => P.roadY(p, q, h.i, -1) - .3, 6, GL.STONE) : this.kerb(u + a, v + 6, u - a, v + 6, (p, q) => P.roadY(p, q, h.i, -1) - .3, 6, GL.STONE); } else { s < 0 ? this.kerb(u - 6, v + a, u - 6, v - a, (p, q) => P.roadY(p, q, -1, h.j) - .3, 6, GL.STONE) : this.kerb(u + 6, v - a, u + 6, v + a, (p, q) => P.roadY(p, q, -1, h.j) - .3, 6, GL.STONE); } } }
   }
   land() {
     const { cuts } = this, W = P.RECT, n1 = [1, 1, 1];
