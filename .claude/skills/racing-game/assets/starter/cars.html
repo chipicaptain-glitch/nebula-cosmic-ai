@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cars</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&family=Sarabun:wght@400;600&display=swap">
+<style>
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent } html, body { height: 100%; overflow: hidden; background: #cfd5d6; color: #1c2530; font: 400 15px/1.4 Sarabun, system-ui, sans-serif } button { font: 600 15px/1.2 Kanit, system-ui, sans-serif; color: inherit; border: 0; border-radius: 7px; background: #fff9ef; min-height: 46px; padding: 6px 14px; cursor: pointer } button:focus-visible { outline: 3px solid #d9331b; outline-offset: 2px } button[aria-pressed=true] { background: #1c2530; color: #fff }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none } header { position: fixed; left: max(18px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); pointer-events: none } h1 { font: 600 34px/1.1 Kanit, sans-serif }
+#bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px max(18px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center } #bar > div { display: flex; flex-wrap: wrap; gap: 6px } #teams button { width: 44px; min-height: 44px; padding: 4px } #teams i { display: block; height: 36px; border-radius: 4px } #save { background: #d9331b; color: #fff; margin-left: auto } .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/" } }</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<header><h1 id="name"></h1><p id="note"></p></header>
+<div id="bar"><div id="cars"></div><div id="teams"></div><button id="save" type="button"></button></div>
+<script type="module" src="js/showroom.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+#!/usr/bin/env node
+// Joins a page and its own modules into one HTML file, for places that take a single file (a chat, an e-mail, a simple web host). three.js still comes from the CDN.
+//   node pack.js <game folder> [out.html] [--page cars.html]        default: <game folder>/one-file.html
+// Works on the plain style of the starter: import { a, b as c } from './x.js' or import * as X from 'pkg', one import per line; export const|let|function|class with ONE name each.
+const fs = require('fs'), path = require('path'), args = process.argv.slice(2), at = args.indexOf('--page'), page = at < 0 ? 'index.html' : args.splice(at, 2)[1], dir = path.resolve(args[0] || '.'), out = path.resolve(args[1] || path.join(dir, 'one-file.html'));
+const html = fs.readFileSync(path.join(dir, page), 'utf8'), tag = html.match(/<script type="module" src="([^"]+)"><\/script>/); if (!tag) throw Error(`${page} has no <script type="module" src="...">`); const done = new Map(), outside = new Map(), parts = [];
+const bind = (spec, from) => spec.startsWith('*') ? `const ${spec.split(/\s+as\s+/)[1].trim()} = ${from};` : `const ${spec.replace(/\s+as\s+/g, ': ')} = ${from};`;
+function take(file) {
+  const id = path.relative(dir, file); if (done.has(id)) return id; done.set(id, new Set()); let s = fs.readFileSync(file, 'utf8'); const head = [];
+  s = s.replace(/^import\s+(\{[^}]*\}|\*\s+as\s+\w+)\s+from\s+'([^']+)';.*$/gm, (_, spec, from) => { if (from.startsWith('.')) { const k = take(path.resolve(path.dirname(file), from)); for (const n of spec.replace(/[{}]/g, '').split(',').map(x => x.trim().split(/\s+as\s+/)[0]).filter(Boolean)) if (!done.get(k).has(n)) throw Error(`${id} wants "${n}" from ${k}, which does not export it under a name of its own (one name per export)`); head.push(bind(spec, `own[${JSON.stringify(k)}]`)); } else { if (!outside.has(from)) outside.set(from, 'lib' + outside.size); head.push(bind(spec, outside.get(from))); } return ''; });
+  if (/^\s*import\s/m.test(s)) throw Error(`${id} has an import this tool cannot read`); s = s.replace(/(^|[;}]\s*)export\s+(const|let|function|class)\s+(\w+)/gm, (_, a, k, n) => { done.get(id).add(n); return `${a}${k} ${n}`; }); if (/^\s*export\s/m.test(s)) throw Error(`${id} has an export this tool cannot read`);
+  parts.push(`// ---- ${id}\nown[${JSON.stringify(id)}] = await (async () => {\n${head.join('\n')}\n${s}\nreturn { ${[...done.get(id)].join(', ')} };\n})();`); return id;
+}
+take(path.join(dir, tag[1])); const code = [...[...outside].map(([from, n]) => `import * as ${n} from '${from}';`), 'const own = {};', ...parts].join('\n').replace(/<\/script/gi, '<\\/script'); fs.writeFileSync(out, html.replace(tag[0], () => `<script type="module">\n${code}\n</script>`)); console.log(`${out}  ${(fs.statSync(out).size / 1024).toFixed(0)} kB, ${done.size} modules joined`);

@@ -1,0 +1,9 @@
+#!/usr/bin/env node
+// Photographs every car: front, straight from the side (flat, to lay next to a real side-view photo), back and from above.
+//   node cars.js <game folder> [--car gt] [--team platu] [--out <folder>]        default folder: <game folder>/shots
+const fs = require('fs'), path = require('path'), args = process.argv.slice(2), opt = n => { const i = args.indexOf('--' + n); return i < 0 ? null : args[i + 1]; }, dir = path.resolve(args[0]?.startsWith('--') ? '.' : args[0] || '.'), out = path.resolve(opt('out') || path.join(dir, 'shots'));
+(async () => {
+  const B = await require('./lib.js').browser(dir); if (!B) { console.log('Playwright is not installed (npm i playwright && npx playwright install chromium). Without it: open cars.html in a browser and look there.'); process.exit(2); } const p = await B.page({ viewport: { width: 1000, height: 560 } }, 'cars.html?still'); fs.mkdirSync(out, { recursive: true }); await p.addStyleTag({ content: '#bar, header { display: none !important }' });
+  const [cars, teams] = await p.evaluate('[api.CARS.map(c => c.id), api.TEAMS.map(t => t.id)]'); for (const [i, id] of cars.entries()) { if (opt('car') && opt('car') !== id) continue; const t = opt('team') ? teams.indexOf(opt('team')) : i % teams.length; for (const [n, v] of Object.entries({ front: '38, 1.7, 7.6', side: '90, .7, 40, 8.6', back: '207, 1.9, 7.6', above: '60, 5.5, 5' })) { await p.evaluate(`api.show(${i}, ${t}); api.from(${v}); api.frame()`); await p.screenshot({ path: path.join(out, `car-${id}-${n}.jpg`), type: 'jpeg', quality: 88 }); } console.log(`ok   ${id} in the colours of ${teams[t]}`); }
+  for (const e of p.errs) console.log('FAIL ' + e); await B.close(); console.log('pictures in ' + out); process.exit(p.errs.length ? 1 : 0);
+})().catch(e => { console.error('FAIL ' + e.message); process.exit(1); });

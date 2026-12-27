@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Racing game</title>
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&family=Sarabun:wght@400;600&display=swap">
+<style>
+:root { --paper: #fff9ef; --ink: #1c2530; --soft: #5a6672; --line: #e2d8c6; --hot: #d9331b; --sea: #0d7480; --st: env(safe-area-inset-top, 0px); --sr: env(safe-area-inset-right, 0px); --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px); --l: max(14px, var(--sl)); --r: max(14px, var(--sr)); --t: max(12px, var(--st)); --b: max(14px, var(--sb)) }
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent } html, body { height: 100%; overflow: hidden; background: #17303a; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none }
+body { font: 400 15px/1.4 Sarabun, system-ui, sans-serif; color: var(--ink) } h1, h2, b, button { font-family: Kanit, system-ui, sans-serif; font-weight: 600 } [hidden] { display: none !important } button { font-size: 15px; color: inherit; border: 0; cursor: pointer; background: none } button:focus-visible { outline: 3px solid #ffc53a; outline-offset: 2px } .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+#game { position: fixed; inset: 0 } #view { position: absolute; inset: 0; width: 100%; height: 100%; outline: none }
+/* A phone held upright: the whole page is turned a quarter, so the race is always sideways, also with rotation locked. */
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 700px) { :root { --sl: env(safe-area-inset-top, 0px); --st: env(safe-area-inset-right, 0px); --sr: env(safe-area-inset-bottom, 0px); --sb: env(safe-area-inset-left, 0px) } #game { inset: 0 auto auto 100%; width: 100vh; width: 100dvh; height: 100vw; transform-origin: 0 0; transform: rotate(90deg) } }
+#load { position: absolute; inset: 0; z-index: 9; display: grid; place-content: center; background: #17303a; color: #fff; font: 600 20px Kanit, sans-serif }
+.panel { position: absolute; background: var(--paper); overflow-y: auto; touch-action: pan-y; scrollbar-width: none }
+#menu { inset: 0 auto 0 0; width: clamp(330px, 44%, 470px); padding: var(--t) 18px var(--b) var(--l); display: flex; flex-direction: column; gap: 11px } #menu h1 { font-size: clamp(27px, 7.2vh, 42px); line-height: 1.1; letter-spacing: -.01em } #sub, #hint { color: var(--soft); font-size: 14px } #menu h2 { font-size: 14px; font-weight: 500; color: var(--soft); margin-bottom: 4px }
+.chips { display: grid; gap: 6px } .chips button { min-height: 44px; padding: 5px 10px; text-align: start; border-radius: 6px; background: #f3eadb; line-height: 1.2 } .chips button[aria-pressed=true] { background: var(--ink); color: #fff } .chips small { display: block; font: 400 13px/1.25 Sarabun, sans-serif; opacity: .8 } #cars, #tracks { grid-template-columns: 1fr 1fr } #teams { grid-template-columns: repeat(8, minmax(0, 1fr)) } #teams button { padding: 3px; min-height: 38px } #teams i { display: block; height: 32px; border-radius: 4px } #tracks button { display: grid; grid-template-columns: 40px 1fr; gap: 8px; align-items: center } #tracks svg { width: 40px; height: 40px; fill: none; stroke: currentColor; stroke-width: 7; stroke-linejoin: round }
+#levels, #laps { grid-auto-flow: column; grid-auto-columns: 1fr } #levels button, #laps button { text-align: center } .two { display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px } #stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; font-size: 13px; color: var(--soft); margin-top: 7px } #stats i { display: block; height: 6px; border-radius: 3px; background: #e9dfcd; overflow: hidden } #stats b { display: block; height: 100%; background: var(--sea) }
+.main { background: var(--hot); color: #fff; font-size: 19px; min-height: 52px; border-radius: 8px; padding: 8px 22px } .side { background: #f3eadb; min-height: 46px; border-radius: 8px; padding: 8px 16px } .foot { position: sticky; bottom: calc(var(--b) * -1); margin: auto -18px calc(var(--b) * -1) calc(var(--l) * -1); padding: 8px 18px var(--b) var(--l); background: var(--paper); display: grid; gap: 6px } #best { font: 600 14px Kanit, sans-serif; color: var(--sea) }
+#hud { position: absolute; inset: 0; pointer-events: none; color: #fff; text-shadow: 0 1px 5px rgba(0, 0, 0, .55); font-family: Kanit, sans-serif; font-weight: 600 } #hud button { pointer-events: auto } #place { position: absolute; left: var(--l); top: calc(var(--t) - 8px); font-size: 24px; line-height: 1 } #place b { font-size: 62px } #laptime { position: absolute; left: var(--l); top: calc(var(--t) + 62px); font-size: 17px; font-variant-numeric: tabular-nums } #laptime span + span { margin-left: 10px }
+#map { position: absolute; right: var(--r); top: calc(var(--t) + 50px); width: 112px; height: 112px; overflow: visible; fill: none; stroke: rgba(255, 255, 255, .92); stroke-width: 4.5; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .5)) } #map circle { stroke: #fff; stroke-width: 1.2 } #map .me { stroke: #10151a; stroke-width: 2; r: 5.4px } #tools { position: absolute; right: var(--r); top: var(--t); display: flex; gap: 6px } #tools button { min-width: 44px; height: 42px; padding: 0 12px; border-radius: 8px; background: rgba(16, 24, 32, .62); color: #fff; font-size: 14px; text-shadow: none }
+#gauge { position: absolute; left: 50%; bottom: var(--b); transform: translateX(-50%); text-align: center; line-height: 1 } #speed { font-size: 48px; font-variant-numeric: tabular-nums } #tank { width: 150px; height: 9px; margin: 6px auto 0; border-radius: 5px; background: linear-gradient(90deg, #49c3f2 calc(var(--f, 0) * 100%), rgba(16, 24, 32, .6) 0) } #tank[data-tier="1"] { box-shadow: 0 0 0 3px #ff8a1f } #tank[data-tier="2"] { box-shadow: 0 0 0 3px #45b8ff } #tank[data-tier="3"] { box-shadow: 0 0 0 3px #ff48a5 }
+#say, #wrong, #count { position: absolute; left: 50%; top: 23%; transform: translate(-50%, -50%); font: 600 34px/1.1 Kanit, sans-serif; color: #fff; text-shadow: 0 2px 10px rgba(0, 0, 0, .6); white-space: nowrap } #count { font-size: 92px; top: 34% } #wrong { top: 36%; background: var(--hot); padding: 4px 18px; border-radius: 8px; text-shadow: none }
+#pads { position: absolute; inset: 0; pointer-events: none } #pads > * { pointer-events: auto; position: absolute; touch-action: none } #steer { left: var(--l); bottom: var(--b); width: clamp(170px, 27%, 270px); height: 104px; border-radius: 52px; background: rgba(16, 24, 32, .38); border: 2px solid rgba(255, 255, 255, .5); display: grid; place-items: center } #steer i { width: 76px; height: 76px; border-radius: 50%; background: #fff; opacity: .93; pointer-events: none }
+.pad { border-radius: 50%; background: rgba(255, 252, 246, .93); color: var(--ink); font-size: 16px; width: 82px; height: 82px } .pad.on { background: #ffc53a } #p-drift { width: 104px; height: 104px; right: calc(var(--r) + 84px); bottom: var(--b); font-size: 19px } #p-brake { right: var(--r); bottom: calc(var(--b) + 2px); width: 74px; height: 74px } #p-boost { right: calc(var(--r) + 14px); bottom: calc(var(--b) + 88px); background: linear-gradient(0deg, #79d0f5 calc(var(--f, 0) * 100%), rgba(255, 252, 246, .93) 0) }
+#pause, #result { z-index: 4; padding: 20px max(20px, var(--l)); display: flex; flex-direction: column; gap: 9px } #pause { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 300px; border-radius: 10px } #result { inset: 0 auto 0 0; width: clamp(300px, 42%, 420px); padding-top: var(--t) } #result h2 { font-size: 34px; line-height: 1.1 } #rows { list-style: none; padding: 0; display: grid } #rows li { display: grid; grid-template-columns: 22px 14px 1fr auto; gap: 10px; align-items: center; min-height: 31px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums } #rows i { height: 16px; border-radius: 3px } #rows em { font-style: normal } #rows .me { background: #ffe9b8; font-weight: 600 } .row { display: flex; gap: 8px; flex-wrap: wrap } .row > * { flex: 1 }
+.short #menu { width: clamp(480px, 70%, 660px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 16px; align-content: start }
+.short #menu header, .short #menu .foot, .short #hint { grid-column: 1 / -1 }
+.short #menu > div:nth-of-type(2) { grid-area: 3 / 1 }
+.short #menu > div:nth-of-type(3) { grid-area: 2 / 2 }
+.short #menu h1 { font-size: 27px; display: inline; margin-right: 10px }
+.short #sub { display: inline }
+.short .two { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 10px }
+.short .two button { padding: 4px 2px; min-width: 0 }
+.short #levels { grid-auto-columns: auto }
+.short #tracks { grid-template-columns: 1fr }
+.short .chips button { min-height: 42px }
+.short #hint { font-size: 13px }
+.short .foot { grid-template-columns: 1fr auto; align-items: center }
+.short #menu .main { min-width: 210px }
+.short #rows li { min-height: 27px; line-height: 1.2 }
+.short #result { gap: 6px; padding-bottom: var(--b) }
+.short #result h2 { font-size: 27px }
+.short #result .main { min-height: 46px; font-size: 17px; padding: 4px 10px }
+.tall #menu { gap: 16px; padding-left: max(26px, var(--l)); padding-right: 26px }
+.tall .chips button { min-height: 50px }
+.tall #menu h2 { font-size: 15px }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/" } }</script>
+</head>
+<body>
+<main id="game">
+  <canvas id="view" tabindex="-1"></canvas>
+  <section id="menu" class="panel" hidden>
+    <header><h1 id="title"></h1><p id="sub"></p></header>
+    <div><h2 data-t="car"></h2><div id="cars" class="chips"></div><div id="stats"></div></div>
+    <div><h2 data-t="team"></h2><div id="teams" class="chips"></div></div>
+    <div><h2 data-t="track"></h2><div id="tracks" class="chips"></div></div>
+    <div class="two"><div><h2 data-t="level"></h2><div id="levels" class="chips"></div></div><div><h2 data-t="laps"></h2><div id="laps" class="chips"></div></div></div>
+    <p id="hint"></p>
+    <div class="foot"><span id="best"></span><button id="go" class="main" type="button" data-t="start"></button></div>
+  </section>
+  <section id="hud" hidden>
+    <div id="place"></div><div id="laptime"><span id="lap"></span><span id="time"></span></div>
+    <div id="tools"><button id="b-back" type="button" data-t="back"></button><button id="b-view" type="button" data-t="camera"></button><button id="b-pause" type="button" data-t="rest"></button></div>
+    <svg id="map" viewBox="0 0 100 100" aria-hidden="true"></svg>
+    <div id="gauge"><div id="speed">0</div><small data-t="kmh"></small><div id="tank"></div></div>
+    <div id="say" role="status" hidden></div><div id="wrong" data-t="wrong" hidden></div><div id="count" hidden></div>
+  </section>
+  <section id="pads" hidden><div id="steer"><i></i></div><button id="p-boost" class="pad" type="button" data-t="turbo"></button><button id="p-drift" class="pad" type="button" data-t="drift"></button><button id="p-brake" class="pad" type="button" data-t="brake"></button></section>
+  <section id="pause" class="panel" hidden><h2 data-t="pause"></h2><button id="z-go" class="main" type="button" data-t="resume"></button><button id="z-again" class="side" type="button" data-t="again"></button><button id="z-sound" class="side" type="button" data-t="soundOff"></button><button id="z-menu" class="side" type="button" data-t="menu"></button></section>
+  <section id="result" class="panel" hidden><div><h2 id="r-title"></h2><p id="r-note"></p></div><ol id="rows"></ol><div class="row"><button id="r-again" class="main" type="button" data-t="again"></button><button id="r-menu" class="side" type="button" data-t="menu"></button></div></section>
+  <div id="load" data-t="loading">Loading</div>
+</main>
+<script type="module" src="js/game.js"></script>
+</body>
+</html>
