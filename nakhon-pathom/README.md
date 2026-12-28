@@ -23,7 +23,7 @@ Works on a phone. Drag to turn, pinch to zoom, slide the time from morning to ni
 | `web/js/club.js`, `halls.js` | names with a password, friends, the list of servers, admins; and the two menu pages for them |
 | `web/js/voice.js`, `mic-tap.js` | talking with whoever stands near |
 | `web/js/newyear.js` | the New Year event |
-| `firebase/make-rules.js` | writes `firebase/database.rules.json`; edit the rules here |
+| `firebase/make-rules.js` | writes `firebase/database.rules.json`; edit the rules here. `web/rules.html` copies them on a phone or tablet, for pasting into the Firebase console |
 | `tools/build_data.py`, `game_data.py` | turn the raw downloads into `web/data/` |
 | `tools/people_convert.js`, `people_textures.py` | turn Microsoft Rocketbox avatars into `web/people/` |
 | `tools/ui_pictures.js` | photographs the game's own models for the menus and writes `web/data/ui/`; run it again when a car, dish, hat or person changes (`NPM=/path/to/node_modules node tools/ui_pictures.js`) |
