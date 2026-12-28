@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>King Tide</title>
+<meta name="claude:search" content="King Tide is an open-world crime game you play in the browser. Drive, ride and steer boats around Tamarind, a rainy river city whose streets flood at high tide. Take on ten story missions, outrun the Wardens, or just roam: taxi fares, races, stunt jumps and hidden paper boats. Works with touch, keyboard and mouse, or a gamepad, in English and Thai.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#12474a">
+<link rel="preload" href="fonts/dela-gothic-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="booting">
+<canvas id="view" aria-label="Game view"></canvas>
+<div id="touch" hidden></div>
+<div id="hud" hidden></div>
+<div id="pain" aria-hidden="true"></div>
+<div id="veil" aria-hidden="true"></div>
+<div id="bars" aria-hidden="true"><i></i><i></i></div>
+<div id="title">
+  <h1 class="sr">King Tide</h1>
+  <svg class="dusk" viewBox="0 0 1200 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path class="far" d="M0 500V318h40v-26h22v26h58v-70h16v-20h30v20h16v70h30v-128h12v-24h44v24h12v96h50v-54h58v54h22v-150l22-26 22 26v128h34V212h56v88h20v-40h70v40h14v-116h10v-32h8v-26h12v26h8v32h12v116h46v-66h64v66h24v-94h48v94h40v-46h60v46h30v-104l16-14 16 14v104h52v-36h54v36h72v200z"/><path class="near" d="M0 500V398l34-20 34 20v-14h40v-30h10v30h34l30-22 32 22h22v-44h8v-14h26v14h8v44h36l40-26 40 26v14h26v-50h54v50h22l36-24 36 24v-32h50v-22h6v22h34v32h30l40-28 42 28h20v-58h12v-10h28v10h12v58h44l34-22 34 22v-16h58v16h26l38-26 38 26h22v-40h56v40h24l34-22 32 22v102z"/></svg>
+  <svg id="sea" aria-hidden="true"><defs><linearGradient id="wet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f8a80" stop-opacity=".72"/><stop offset=".16" stop-color="#155a5a" stop-opacity=".84"/><stop offset="1" stop-color="#0d3335" stop-opacity=".95"/></linearGradient><clipPath id="dry"><path/></clipPath><clipPath id="under"><path/></clipPath></defs><path class="deep" fill="url(#wet)"/><path class="crest"/><g clip-path="url(#dry)"><text class="lg a"></text><text class="lg a"></text></g><g clip-path="url(#under)"><text class="lg b"></text><text class="lg b"></text></g></svg>
+  <div class="load"><p id="msg" role="status">Loading the city</p><b id="pct">0%</b></div>
+  <nav id="start" hidden></nav>
+</div>
+<div id="menu" hidden></div>
+<noscript><p class="noscript">King Tide needs JavaScript to run.</p></noscript>
+<script>
+// Title water and loading progress. Runs before the game itself has arrived.
+(function () {
+  var $ = function (s) { return document.querySelector(s); }, sea = $('#sea'), P = sea.querySelectorAll('path'), L = sea.querySelectorAll('text'), calm = false; try { calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { }
+  var K = window.KT = { p: 0, want: 0, y: 1, goal: null, show: 1, t: 0, msg: $('#msg'), pct: $('#pct'), rest: 0.6, w: 0, h: 0, done: false };
+  K.size = function () {
+    var w = K.w = innerWidth, h = K.h = innerHeight, two = w / h < 1.05, f = two ? Math.min(w * 0.245, h * 0.15) : Math.min(w * 0.138, h * 0.3), x = two ? w * 0.075 : Math.max(w * 0.055, 22), wl; sea.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    wl = two ? h * 0.44 : h * (h < 480 ? 0.5 : 0.56); K.rest = wl / h; var base = wl + f * 0.27, i; for (i = 0; i < 4; i++) { var k = i % 2, below = i > 1; L[i].textContent = two ? (k ? 'Tide' : 'King') : (k ? '' : 'King Tide'); L[i].setAttribute('font-size', f); L[i].setAttribute('x', x + (below ? f * 0.055 : 0)); L[i].setAttribute('y', two && !k ? base - f * 0.98 : base); }
+    document.documentElement.style.setProperty('--wl', wl + 'px'); document.documentElement.style.setProperty('--lx', x + 'px'); document.documentElement.style.setProperty('--sy', (base + f * 0.24 + Math.max(14, h * 0.022)) + 'px');
+  };
+  K.draw = function (dt) {
+    K.t += calm ? 0 : dt; K.p += (K.want - K.p) * Math.min(1, dt * 3); var g = K.goal !== null ? K.goal : 1.02 - (1.02 - K.rest) * K.p, w = K.w, h = K.h, t = K.t, a = Math.min(9, h * 0.011), y0, d, x, i; K.y += (g - K.y) * Math.min(1, dt * (K.goal === null ? 5 : 3.4)); y0 = K.y * h; d = '';
+    for (i = 0; i <= 28; i++) { x = w * i / 28; d += (i ? 'L' : '') + x.toFixed(1) + ' ' + (y0 + Math.sin(x * 0.011 + t * 1.1) * a + Math.sin(x * 0.027 - t * 1.7) * a * 0.45).toFixed(1); }
+    P[0].setAttribute('d', 'M0 -50H' + w + 'L' + d.split('L').reverse().join('L') + 'Z'); P[1].setAttribute('d', 'M' + d + 'V' + (h + 60) + 'H0Z'); P[2].setAttribute('d', 'M' + d + 'V' + (h + 60) + 'H0Z'); P[3].setAttribute('d', 'M' + d);
+  };
+  K.say = function (m, p) { if (m) K.msg.textContent = m; if (p !== undefined) { K.want = Math.max(K.want, p); K.pct.textContent = Math.round(K.want * 100) + '%'; } };
+  K.fail = function (m) { K.msg.textContent = m; K.pct.textContent = ''; $('#title').classList.add('stuck'); };
+  K.size(); K.y = 1.02; addEventListener('resize', K.size); var last = performance.now(); (function tick(n) { if (K.done) return; requestAnimationFrame(tick); var dt = Math.min(0.1, (n - last) / 1000 || 0); last = n; if (K.show && !document.hidden) K.draw(dt); })(last);
+  // the game's own files, with their share of the download
+  var gl = null; try { gl = document.createElement('canvas').getContext('webgl2'); } catch (e) { } if (!gl) { K.fail('This browser cannot draw 3D (WebGL 2). Try a recent version of Safari, Chrome, Edge or Firefox.'); return; } var x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
+  var F = { '../lib/three.module.min': 60, plan: 6, textures: 5, world: 6, missions: 6, models: 4, people: 4, peds: 3, story: 3, traffic: 3, player: 3, vehicle: 3, map: 3, ui: 3, audio: 3, synth: 3, songs: 2, extras: 2, gfx: 2, fx: 2, jobs: 2, props: 2, police: 2, combat: 1, driver: 1, fleet: 1, env: 1, geo: 1, input: 1, icons: 2, menu: 2, touch: 1, title: 1, view: 1, sim: 2, shops: 1, main: 2, marks: 1, save: 1, camera: 1, body: 1, paint: 1, state: 1, util: 1, lang: 1 }, sum = 0, got = 0, k;
+  for (k in F) sum += F[k]; for (k in F) (function (n, s) { var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = new URL('js/' + n + '.js', document.baseURI).href; l.onload = l.onerror = function () { got += s; K.say('', got / sum * 0.35); }; document.head.appendChild(l); })(k, F[k]);
+  import('./js/main.js').catch(function (e) { console.error(e); K.fail('The game could not load. Check your connection and reload the page.'); });
+})();
+</script>
+</body>
+</html>

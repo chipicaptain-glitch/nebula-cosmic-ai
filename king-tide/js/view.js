@@ -23,13 +23,13 @@ export class View {
       vec3 fit(vec3 x){ vec3 a=x*(x+.0245786)-.000090537; vec3 b=x*(.983729*x+.4329510)+.238081; return a/b; }
       vec3 aces(vec3 c){ const mat3 I=mat3(vec3(.59719,.07600,.02840),vec3(.35458,.90834,.13383),vec3(.04823,.01566,.83777)); const mat3 O=mat3(vec3(1.60475,-.10208,-.00327),vec3(-.53108,1.10813,-.07276),vec3(-.07367,-.00605,1.07602)); return clamp(O*fit(I*c*ex/.6),0.,1.); }
       void main(){ vec3 c=texture2D(t,v).rgb+texture2D(b1,v).rgb*.42+texture2D(b2,v).rgb*.5; vec2 q=v-.5; c*=1.-dot(q,q)*.52; c=aces(c); float l=dot(c,vec3(.3,.59,.11));
-        c=mix(vec3(l),c,1.12*satn); c=mix(c,c*c*(3.-2.*c),.22); c+=vec3(-.006,.006,.012)*(1.-l); c=mix(c,vec3(.55,.05,.03),hurt*smoothstep(.12,.6,dot(q,q)*1.7)); c*=1.-fade;
+        c=mix(vec3(l),c,1.12*satn); c=mix(c,c*c*(3.-2.*c),.22); c+=vec3(-.006,.006,.012)*(1.-l); c=mix(c,vec3(.42,.035,.02),hurt*smoothstep(.16,.86,dot(q,q)*1.7)); c*=1.-fade;
         c=pow(max(c,0.),vec3(1./2.2)); c+=(fract(sin(dot(v*911.+time,vec2(12.9,78.2)))*43758.5)-.5)/170.; gl_FragColor=vec4(c,1.); }`, { t: { value: null }, b1: { value: null }, b2: { value: null }, ex: { value: 1 }, time: { value: 0 }, hurt: { value: 0 }, fade: { value: 0 }, satn: { value: 1 } });
     this.resize();
   }
   setQuality(q) { this.q = q; this.scale = 1; this.resize(true); }
   resize() {
-    const w = Math.max(2, innerWidth), h = Math.max(2, innerHeight), d = Math.min(devicePixelRatio || 1, 3), dpr = Math.min(d, this.q.dpr * (d > 1.5 ? 1 : 1)) * this.scale; this.w = w; this.h = h; this.dpr = dpr; this.r.setPixelRatio(dpr); this.r.setSize(w, h, false);
+    const w = Math.max(2, innerWidth), h = Math.max(2, innerHeight), d = Math.min(devicePixelRatio || 1, 3), dpr = Math.min(d, this.q.dpr, this.q.px ? Math.sqrt(this.q.px / (w * h)) : 9) * this.scale; this.w = w; this.h = h; this.dpr = dpr; this.r.setPixelRatio(dpr); this.r.setSize(w, h, false);
     this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); const W = Math.max(2, Math.floor(w * dpr)), H = Math.max(2, Math.floor(h * dpr)); this.W = W; this.H = H;
     for (const k of ['rt', 'a1', 'a2', 'b1', 'b2', 'mr']) { this[k]?.dispose(); this[k] = null; }
     if (this.q.post) { const o = { type: T.HalfFloatType, depthBuffer: false }; this.rt = new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType, samples: this.q.msaa, depthBuffer: true }); this.a1 = new T.WebGLRenderTarget(W >> 2 || 1, H >> 2 || 1, o); this.a2 = this.a1.clone(); this.b1 = new T.WebGLRenderTarget(W >> 4 || 1, H >> 4 || 1, o); this.b2 = this.b1.clone(); }
