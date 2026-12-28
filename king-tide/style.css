@@ -24,7 +24,7 @@ button:disabled { cursor: default; }
 html:lang(th) :is(.banner b, .ticket b, .race b, .count, h2) { font-weight: 700; font-synthesis: none; }
 
 /* ---------- title ---------- */
-#title { position: fixed; inset: 0; overflow: hidden; background: transparent; transition: opacity .5s; }
+#title { position: fixed; inset: 0; overflow: hidden; scroll-padding-left: var(--pl); background: transparent; transition: opacity .5s; }
 #title .dusk { position: absolute; inset: 0; width: 100%; height: 100%; background: linear-gradient(#1c6076, #6f9f94 42%, #f1cf8f 78%, #f3b25a); transition: opacity 1.2s; }
 .dusk .far { fill: #4c8583; } .dusk .near { fill: #1b4c50; }
 #title.live .dusk { opacity: 0; }

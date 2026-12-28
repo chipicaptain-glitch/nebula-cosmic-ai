@@ -31,7 +31,7 @@
   var $ = function (s) { return document.querySelector(s); }, sea = $('#sea'), P = sea.querySelectorAll('path'), L = sea.querySelectorAll('text'), calm = false; try { calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { }
   var K = window.KT = { p: 0, want: 0, y: 1, goal: null, show: 1, t: 0, msg: $('#msg'), pct: $('#pct'), rest: 0.6, w: 0, h: 0, done: false };
   K.size = function () {
-    var w = K.w = innerWidth, h = K.h = innerHeight, two = w / h < 1.05, f = two ? Math.min(w * 0.245, h * 0.15) : Math.min(w * 0.138, h * 0.3), x = two ? w * 0.075 : Math.max(w * 0.055, 22), wl; sea.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    var w = K.w = innerWidth, h = K.h = innerHeight, two = w / h < 1.05, f = two ? Math.min(w * 0.245, h * 0.15) : Math.min(w * 0.138, h * 0.3), x = Math.max(two ? w * 0.075 : Math.max(w * 0.055, 22), (parseFloat(getComputedStyle($('#title')).scrollPaddingLeft) || 0) + 6), wl; sea.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
     wl = two ? h * 0.44 : h * (h < 480 ? 0.5 : 0.56); K.rest = wl / h; var base = wl + f * 0.27, i; for (i = 0; i < 4; i++) { var k = i % 2, below = i > 1; L[i].textContent = two ? (k ? 'Tide' : 'King') : (k ? '' : 'King Tide'); L[i].setAttribute('font-size', f); L[i].setAttribute('x', x + (below ? f * 0.055 : 0)); L[i].setAttribute('y', two && !k ? base - f * 0.98 : base); }
     document.documentElement.style.setProperty('--wl', wl + 'px'); document.documentElement.style.setProperty('--lx', x + 'px'); document.documentElement.style.setProperty('--sy', (base + f * 0.24 + Math.max(14, h * 0.022)) + 'px');
   };
