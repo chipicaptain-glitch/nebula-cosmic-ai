@@ -28,7 +28,7 @@ const KT = window.KT, media = q => { try { return matchMedia(q).matches; } catch
 const PIXELS = { low: .8e6, medium: 1.6e6, high: 3.2e6 }, REACH = { low: 85, medium: 125, high: 170 }, _v = {};
 
 class Game {
-  constructor() { this.settings = loadSet(); this.small = media('(pointer: coarse)'); this.last = 0; this.redraw = true; this.acc = 0; this.n = 0; this.lx = 1e9; this.lz = 1e9; this.stops = 0; }
+  constructor() { this.settings = loadSet(); this.small = media('(pointer: coarse)'); this.last = 0; this.redraw = true; this.acc = 0; this.n = 0; this.lx = 1e9; this.lz = 1e9; this.stops = this.look = 0; }
 
   /* ---------- loading ---------- */
   async boot(hot) {
@@ -70,14 +70,14 @@ class Game {
   menuClosed() { G.paused = false; const I = this.input; I.clear(); setTimeout(() => I.clear(), 0); if (G.playing) I.lock(); this.snd.pause(false); this.last = performance.now(); }
   tide(on) { if (!G.playing || G.title) return; this.snd.play('tide'); if (!G.story.active) this.ui.toast(on ? 'King tide. The water is coming up.' : 'The tide has turned. The water is going down.', 4.5); if (on && !G.save.seen.tide) { G.save.seen.tide = 1; this.ui.teach('tide'); } }
   events() {
-    const v = this.view, rs = () => { v.scale = v.scale || 1; v.resize(); G.aspect = v.w / v.h; this.ui.size(); this.redraw = true; }; let t = 0; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(rs, 60); }); addEventListener('orientationchange', () => setTimeout(rs, 250)); rs();
+    const v = this.view, rs = this.fit = () => { KT.size(); if (this.turned !== KT.turn) { this.turned = KT.turn; this.touch.drop(); } v.scale = v.scale || 1; v.resize(); G.aspect = v.w / v.h; this.ui.size(); this.redraw = true; }; let t = 0; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(rs, 60); }); addEventListener('orientationchange', () => setTimeout(rs, 250)); rs();
     document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.playing) autosave(); cloud.flush(); this.snd.pause(true); if (G.playing && !this.ui.menus.open && !this.intro) this.ui.menus.pause(); } else { this.last = performance.now(); this.redraw = true; if (!this.ui.menus.open) this.snd.pause(false); } }); addEventListener('pagehide', () => { if (G.playing) autosave(); cloud.flush(); });
     this.cv.addEventListener('webglcontextlost', e => { e.preventDefault(); v.lost = true; setTimeout(() => { if (v.lost) this.ui.menus.ask('The picture stopped', 'The graphics chip was reset. Your progress is saved. Reload the page to carry on.', 'Reload', 'Wait', () => location.reload(), () => this.ui.menus.close()); }, 2500); }); this.cv.addEventListener('webglcontextrestored', () => { v.lost = false; if (this.ui.menus.kind === 'ask') this.ui.menus.close(); rs(); }); for (const k of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(k, () => this.wake(), { passive: true }); addEventListener('pointerdown', () => { const I = this.input; if (!G.playing || !(G.story.block || this.intro) || this.ui.menus.open) return; I.press('skip'); setTimeout(() => I.release('skip'), 60); }, { passive: true }); addEventListener('gesturestart', e => e.preventDefault()); addEventListener('dblclick', e => e.preventDefault());
   }
 
   /* ---------- every frame ---------- */
   frame(now) {
-    requestAnimationFrame(this.loop); if (this.hold) return; const raw = (now - this.last) / 1000; if (raw < .0104) return; this.last = now; if (document.hidden || this.view.lost) return; const dt = Math.min(.1, raw), I = this.input, M = this.ui.menus; I.poll(dt);
+    requestAnimationFrame(this.loop); if (this.hold) return; const raw = (now - this.last) / 1000; if (raw < .0104) return; this.last = now; if (++this.look % 40 === 0 && (innerWidth !== KT.vw || innerHeight !== KT.vh)) this.fit(); if (document.hidden || this.view.lost) return; const dt = Math.min(.1, raw), I = this.input, M = this.ui.menus; I.poll(dt);
     if (M.open && !G.title) { this.ui.frame(dt); this.snd.frame(dt); if (this.redraw) { this.redraw = false; this.draw(0); } return; }
     if (G.playing && !this.intro) { if (I.pauseHit) { M.pause(); return; } if (I.mapHit && !G.story.block && !G.locked) { M.pause('map'); return; } if (cloud.other && !G.story.block && !G.locked) { this.askOther(); return; } }
     if (I.radioHit && !G.title && G.player.state === 'drive') this.snd.next(); this.tune(raw); const n = clamp(Math.ceil(dt * 60 - .15), 1, 4), h = dt / n * G.slow; for (let k = 0; k < n; k++) { this.sim.step(h, G.title ? BLANK : I); this.extras.step(h); if (k === 0) I.used(); }

@@ -7,6 +7,7 @@ import { cloud } from './cloud.js';
 import { icon } from './icons.js';
 import { MISSIONS } from './missions.js';
 import { tr, lang } from './lang.js';
+import { stage } from './stage.js';
 import { PI, clamp, lerp, smooth, money } from './util.js';
 
 const KT = () => window.KT, wait = ms => new Promise(r => setTimeout(r, ms)), T = s => tr(s);
@@ -39,14 +40,14 @@ export class Title {
   }
   /** The water rises over the screen, the game is set up behind it, and it drains away again. */
   async leave(save) {
-    const K = KT(), g = this.g; if (this.busy) return; this.busy = true; this.nav.hidden = true; this.el.classList.add('flood'); K.goal = -.12; G.snd?.play('tide'); g.input.lock(); await wait(1050); this.el.classList.add('under'); await wait(60); this.stop(); g.begin(save); await wait(140); K.goal = 1.12; this.el.classList.remove('flood'); await wait(1100); this.el.hidden = true; this.el.className = ''; K.show = 0; K.done = true; this.busy = false;
+    const K = KT(), g = this.g; if (this.busy) return; this.busy = true; stage.start(); this.nav.hidden = true; this.el.classList.add('flood'); K.goal = -.12; G.snd?.play('tide'); g.input.lock(); await wait(1050); this.el.classList.add('under'); await wait(60); this.stop(); g.begin(save); await wait(140); K.goal = 1.12; this.el.classList.remove('flood'); await wait(1100); this.el.hidden = true; this.el.className = ''; K.show = 0; K.done = true; this.busy = false;
   }
   stop() { const e = G.env; G.title = false; e.lock = null; e.tide = e.tideTarget = 0; e.tideLeft = 330; e.tideAuto = true; e.rain = 0; e.cloud = .45; e.wet = .85; e.weather = { rain: 0, cloud: .45, left: 150 }; G.locked = null; G.fade = G.fadeTo = 0; G.cam.mode = 'play'; }
   next() {
     this.k = (this.k + 1) % TOUR.length; this.t = 0; const s = TOUR[this.k], e = G.env, p = G.player, f = at(s.to, s.up), [x, z] = [f[0], f[2]]; this.p0 = at(s.from, s.up); this.p1 = f; this.l0 = at(s.look); this.l1 = at(s.lto); e.lock = s.t; e.tideAuto = false; e.tide = e.tideTarget = s.tide || 0; e.weather = { rain: s.rain || 0, cloud: s.cloud, left: 1e9 }; e.rain = s.rain || 0; e.cloud = s.cloud; e.wet = s.wet; e.step(0, false);
     p.leaveNow(); p.state = 'scene'; p.safe = true; p.x = x; p.z = z; p.y = 400; p.vy = 0; G.locked = 'title'; G.cam.mode = 'free'; this.move(0); G.traffic.clear(); G.crowd2.clear(); G.traffic.fill(x, z); G.crowd2.fill(x, z);
   }
-  move(k) { const c = G.cam, m = (a, b, i) => lerp(a[i], b[i], k), s = TOUR[this.k]; c.x = m(this.p0, this.p1, 0); c.y = m(this.p0, this.p1, 1); c.z = m(this.p0, this.p1, 2); c.tx = m(this.l0, this.l1, 0); c.ty = m(this.l0, this.l1, 1); c.tz = m(this.l0, this.l1, 2); c.fov = s.fov * (innerWidth / innerHeight < .8 ? 1.28 : 1); c.yaw = Math.atan2(c.tx - c.x, c.tz - c.z); c.y = Math.max(c.y, G.env.level + .4); }
+  move(k) { const c = G.cam, m = (a, b, i) => lerp(a[i], b[i], k), s = TOUR[this.k]; c.x = m(this.p0, this.p1, 0); c.y = m(this.p0, this.p1, 1); c.z = m(this.p0, this.p1, 2); c.tx = m(this.l0, this.l1, 0); c.ty = m(this.l0, this.l1, 1); c.tz = m(this.l0, this.l1, 2); c.fov = s.fov * (G.aspect < .8 ? 1.28 : 1); c.yaw = Math.atan2(c.tx - c.x, c.tz - c.z); c.y = Math.max(c.y, G.env.level + .4); }
   frame(dt) {
     const s = TOUR[this.k]; this.t += dt; if (this.t > s.d && !this.busy) this.next(); const q = TOUR[this.k], k = clamp(this.t / q.d, 0, 1); this.move(G.calm ? .5 : k); G.player.y = 400; G.player.vy = 0; G.fade = this.busy ? 0 : Math.max(1 - smooth(0, .9, this.t), smooth(q.d - .8, q.d, this.t));
     const I = this.g.input; if (I.pad && !this.g.ui.menus.open && !this.busy) this.pad();

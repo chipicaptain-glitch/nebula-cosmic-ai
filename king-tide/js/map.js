@@ -5,6 +5,7 @@ import { ICON, iconPath } from './icons.js';
 import { SHOPS } from './shops.js';
 import { PI, TAU, clamp, lerp, wrapA, smooth } from './util.js';
 import { tr } from './lang.js';
+import { stage } from './stage.js';
 
 export const INK = '#10292b', CREAM = '#f6ecd6', GOLD = '#f2ae2e', CORAL = '#e8563a', TEAL = '#1f8a80', SEA = '#98c6ba';
 const X0 = -640, Z0 = -590, X1 = 680, Z1 = 540, W = P.toWorld;
@@ -94,14 +95,14 @@ export class Porthole {
 export class BigMap {
   constructor(cv, chart, guide) { this.cv = cv; this.c = cv.getContext('2d'); this.chart = chart; this.guide = guide; const b = G.player.pos(); this.x = b.x; this.z = b.z; this.k = 1; this.pts = new Map(); this.bind(); }
   bind() {
-    const cv = this.cv, at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2]; };
+    const cv = this.cv, at = e => { const r = stage.box(cv), [x, y] = stage.at(e); return [x - r.left - r.width / 2, y - r.top - r.height / 2]; };
     cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId); } catch { } this.pts.set(e.pointerId, at(e)); this.moved = this.pts.size > 1 ? 99 : 0; });
     cv.addEventListener('pointermove', e => { const o = this.pts.get(e.pointerId); if (!o) return; const n = at(e); if (this.pts.size === 1) { this.x -= (n[0] - o[0]) / this.k; this.z -= (n[1] - o[1]) / this.k; this.moved += Math.hypot(n[0] - o[0], n[1] - o[1]); } else { const q = [...this.pts.values()].find(v => v !== o), d0 = Math.hypot(o[0] - q[0], o[1] - q[1]), d1 = Math.hypot(n[0] - q[0], n[1] - q[1]); this.zoom(d1 / Math.max(8, d0), (n[0] + q[0]) / 2, (n[1] + q[1]) / 2); this.x -= (n[0] - o[0]) / 2 / this.k; this.z -= (n[1] - o[1]) / 2 / this.k; this.moved = 99; } this.pts.set(e.pointerId, n); this.dirty = 1; });
     const up = e => { const o = this.pts.get(e.pointerId); this.pts.delete(e.pointerId); if (o && e.type === 'pointerup' && this.moved < 7) this.tap(...o); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('wheel', e => { e.preventDefault(); this.zoom(Math.exp(-e.deltaY * .0016), ...at(e)); }, { passive: false });
   }
   zoom(f, px = 0, py = 0) { const k = clamp(this.k * f, this.min || .3, 4), wx = this.x + px / this.k, wz = this.z + py / this.k; this.x = wx - px / k; this.z = wz - py / k; this.k = k; this.dirty = 1; }
   tap(px, py) { const x = this.x + px / this.k, z = this.z + py / this.k; if (G.way && Math.hypot(G.way.x - x, G.way.z - z) < 22 / this.k + 6) { G.way = null; } else { let q = { x, z }, bd = 20 / this.k; for (const s of symbols(true)) { const d = Math.hypot(s.x - x, s.z - z); if (d < bd) { bd = d; q = { x: s.x, z: s.z }; } } G.way = q; } this.guide.t = 0; this.guide.step(0); this.dirty = 1; this.onMark?.(); }
-  size() { const r = this.cv.getBoundingClientRect(), D = Math.min(devicePixelRatio || 1, 2.5); if (!r.width) return; this.w = r.width; this.h = r.height; this.D = D; this.cv.width = Math.round(r.width * D); this.cv.height = Math.round(r.height * D); this.min = Math.min(r.width / 1180, r.height / 1000); this.k = Math.max(this.k, this.min); this.dirty = 1; }
+  size() { const r = stage.box(this.cv), D = Math.min(stage.dpr, 2.5); if (!r.width) return; this.w = r.width; this.h = r.height; this.D = D; this.cv.width = Math.round(r.width * D); this.cv.height = Math.round(r.height * D); this.min = Math.min(r.width / 1180, r.height / 1000); this.k = Math.max(this.k, this.min); this.dirty = 1; }
   draw() {
     const c = this.c, D = this.D; if (!D) return; this.x = clamp(this.x, X0 + 60, X1 - 60); this.z = clamp(this.z, Z0 + 60, Z1 - 60); c.setTransform(D, 0, 0, D, 0, 0); c.fillStyle = SEA; c.fillRect(0, 0, this.w, this.h); c.translate(this.w / 2, this.h / 2); c.imageSmoothingQuality = 'high'; this.chart.paint(c, this.x, this.z, this.k); this.guide.stroke(c, this.x, this.z, this.k, 4.5);
     const X = q => (q.x - this.x) * this.k, Y = q => (q.z - this.z) * this.k; c.textAlign = 'center'; c.textBaseline = 'middle'; for (const n of this.chart.names) { if (!n.big && this.k < 1.15) continue; c.save(); c.translate(X(n), Y(n)); if (n.a) { let a = wrapA(n.a); if (a > PI / 2) a -= PI; if (a < -PI / 2) a += PI; c.rotate(a); } c.font = n.big ? `700 ${clamp(13 + this.k * 3, 13, 21)}px Kanit` : `500 ${clamp(9 + this.k * 2.6, 13, 17)}px Kanit`; c.lineWidth = n.big ? 4.5 : 3.5; c.lineJoin = 'round'; c.strokeStyle = n.water ? 'rgba(191,224,212,.8)' : 'rgba(255,250,238,.88)'; const t = tr(n.t); c.strokeText(t, 0, 0); c.fillStyle = n.water ? '#1d5f5a' : INK; c.fillText(t, 0, 0); c.restore(); }

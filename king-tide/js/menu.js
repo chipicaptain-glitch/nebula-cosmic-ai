@@ -9,6 +9,7 @@ import { fmt } from './jobs.js';
 import { SPEC } from './models.js';
 import { tr, lang } from './lang.js';
 import { cloud } from './cloud.js';
+import { stage } from './stage.js';
 import { money } from './util.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), T = s => esc(tr(s));
@@ -37,6 +38,10 @@ export class Menus {
     this.ui = ui; this.g = game; this.box = document.getElementById('menu'); this.kind = null; this.tab = 'map'; this.pb = []; this.rep = 0;
     addEventListener('keydown', e => this.key(e)); this.box.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) { G.snd?.play('click'); this.act(b.dataset.a, b); } });
     this.box.addEventListener('input', e => { const i = e.target; if (i.type !== 'range') return; this.g.set(i.dataset.k, +i.value); this.fill(i); });
+    // Sliders under a finger. The browser's own only follow a finger that moves across its screen, and on a phone held upright the picture lies on its side.
+    let S = null; const slide = e => { const i = S.i, b = stage.box(i), r = 14, f = (stage.at(e)[0] - b.left - r) / Math.max(1, b.width - r * 2); i.value = +i.min + Math.max(0, Math.min(1, f)) * (i.max - i.min); if (i.value !== S.v) { S.v = i.value; i.dispatchEvent(new Event('input', { bubbles: true })); } };
+    this.box.addEventListener('pointerdown', e => { const r = e.target.closest('.range'), i = r?.querySelector('input'); if (!i || i === e.target || S) return; const x = stage.at(e)[0]; if (x > stage.box(i).right + 8) return; S = { i, x, id: e.pointerId, v: i.value }; try { r.setPointerCapture(e.pointerId); } catch { } });
+    this.box.addEventListener('pointermove', e => { if (S?.id === e.pointerId && (S.on ||= Math.abs(stage.at(e)[0] - S.x) > 5)) slide(e); }); this.box.addEventListener('pointerup', e => { if (S?.id === e.pointerId) slide(e); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) this.box.addEventListener(t, e => { if (S?.id === e.pointerId) S = null; });
   }
   get open() { return !!this.kind; }
   size() { if (this.map) { this.map.size(); this.map.draw(); } }
@@ -55,7 +60,7 @@ export class Menus {
   sheet() {
     const s = this.solo, e = G.env, tide = !e ? '' : e.tideTarget ? (e.tideLeft < 900 ? `Falls in ${clock(e.tideLeft)}` : 'King tide') : e.tideAuto ? `King tide in ${clock(e.tideLeft)}` : 'Low tide';
     this.show('sheet', `<div class="paper" role="dialog" aria-modal="true" aria-label="${T(s ? TABS.find(t => t[0] === this.tab)[1] : 'Paused')}"><header><button class="back" data-a="back">${icon(s ? 'left' : 'close')}<span>${T(s ? 'Back' : 'Resume')}</span></button>${s ? `<h2>${T(TABS.find(t => t[0] === this.tab)[1])}</h2>` : `<nav>${TABS.map(([k, n]) => `<button data-a="tab" data-t="${k}" ${k === this.tab ? 'aria-current="page"' : ''}>${T(n)}</button>`).join('')}</nav><p class="when"><b>${T(`Day ${e.day}`)}, ${e.clock()}</b><span>${T(tide)}</span></p>`}</header><section class="page p-${this.tab}">${this['page_' + this.tab]()}</section></div>`);
-    if (this.tab === 'map') { this.map = new BigMap(this.box.querySelector('canvas'), this.ui.chart, this.ui.guide); this.map.k = Math.min(innerWidth, innerHeight) < 500 ? .85 : 1.15; this.map.onMark = () => this.marks(); this.map.size(); this.map.draw(); this.marks(); }
+    if (this.tab === 'map') { this.map = new BigMap(this.box.querySelector('canvas'), this.ui.chart, this.ui.guide); this.map.k = Math.min(stage.w, stage.h) < 500 ? .85 : 1.15; this.map.onMark = () => this.marks(); this.map.size(); this.map.draw(); this.marks(); }
   }
   swap(d) { const k = TABS.findIndex(t => t[0] === this.tab); this.tab = TABS[(k + d + TABS.length) % TABS.length][0]; G.snd?.play('click'); this.sheet(); }
 
@@ -98,7 +103,7 @@ export class Menus {
     const g = this.g; if (a === 'back') return this.back(); if (a === 'tab') { this.tab = b.dataset.t; return this.sheet(); } if (a === 'no') return this.back(); if (a === 'yes') { const f = this.yes; this.yes = null; return f?.(); }
     if (a === 'retry' || a === 'quitjob') { const f = this.rq?.[a === 'retry' ? 0 : 1]; this.rq = null; this.close(); return f?.(); }
     if (a === 'opt') { const v = b.dataset.v, k = b.dataset.k, y = this.box.querySelector('.page').scrollTop; Promise.resolve(g.set(k, v === 'true' ? true : v === 'false' ? false : v)).then(() => { if (this.kind !== 'sheet') return; this.sheet(); this.box.querySelector('.page').scrollTop = y; this.box.querySelector(`[data-k="${k}"][data-v="${v}"]`)?.focus({ preventScroll: true }); }); return; }
-    if (a === 'full') { try { const d = document; (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen())?.catch?.(() => { }); } catch { } return; }
+    if (a === 'full') { stage.full(); return; }
     if (a === 'title') { const busy = G.story.active; const go = () => { this.close(); g.toTitle(); }; return busy ? this.ask('Leave this job?', 'The city is saved, but this job starts again from the beginning.', 'Leave', 'Keep playing', go, () => this.sheet()) : go(); }
     if (a === 'go') { G.way = { x: +b.dataset.x, z: +b.dataset.z }; this.ui.guide.t = 0; this.close(); this.ui.toast('Marked on your map'); return; }
     if (a === 'buy') { const q = this.items0[+b.dataset.i], ok = q.run(); if (ok && q.close) return this.close(); if (this.kind !== 'shop') return; const i = b.dataset.i, y = this.box.querySelector('.goods').scrollTop; this.shop(this.site, G.shops.items(this.site)); this.box.querySelector('.goods').scrollTop = y; (this.box.querySelector(`[data-i="${i}"]:not([disabled])`) || this.items()[0])?.focus({ preventScroll: true }); return; }
@@ -113,7 +118,7 @@ export class Menus {
     const d = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] }[k]; if (onMap) { if (d) { this.map.x += d[0] * 46 / this.map.k; this.map.z += d[1] * 46 / this.map.k; this.map.dirty = 1; e.preventDefault(); } if (k === 'Equal' || k === 'NumpadAdd') this.map.zoom(1.25); if (k === 'Minus' || k === 'NumpadSubtract') this.map.zoom(.8); if (k === 'Enter' || k === 'Space') { e.preventDefault(); this.map.tap(0, 0); } return; }
     if (d) { if (d[0] && a?.type === 'range') return; e.preventDefault(); this.move(...d); }
   }
-  move(dx, dy) { const L = this.items(), a = document.activeElement; if (!L.includes(a)) { this.first(); return; } const r = a.getBoundingClientRect(), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2; let b = null, bd = 1e9; for (const q of L) { if (q === a) continue; const s = q.getBoundingClientRect(), X = (s.left + s.right) / 2 - cx, Y = (s.top + s.bottom) / 2 - cy, al = X * dx + Y * dy; if (al < 5) continue; const ov = dx ? Math.max(0, Math.max(s.top, r.top) - Math.min(s.bottom, r.bottom)) : Math.max(0, Math.max(s.left, r.left) - Math.min(s.right, r.right)), d = al + ov * 3 + (dx ? Math.abs(Y) : Math.abs(X)) * .25; if (d < bd) { bd = d; b = q; } } if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } }
+  move(dx, dy) { const L = this.items(), a = document.activeElement; if (!L.includes(a)) { this.first(); return; } const r = stage.box(a), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2; let b = null, bd = 1e9; for (const q of L) { if (q === a) continue; const s = stage.box(q), X = (s.left + s.right) / 2 - cx, Y = (s.top + s.bottom) / 2 - cy, al = X * dx + Y * dy; if (al < 5) continue; const ov = dx ? Math.max(0, Math.max(s.top, r.top) - Math.min(s.bottom, r.bottom)) : Math.max(0, Math.max(s.left, r.left) - Math.min(s.right, r.right)), d = al + ov * 3 + (dx ? Math.abs(Y) : Math.abs(X)) * .25; if (d < bd) { bd = d; b = q; } } if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } }
   frame(dt) {
     if (this.map?.dirty) this.map.draw(); if (!this.kind) { this.pb = []; return; } let g = null; try { for (const q of navigator.getGamepads?.() || []) if (q && q.connected && q.mapping === 'standard') { g = q; break; } } catch { } if (!g) return; const b = i => (g.buttons[i]?.value || 0) > .5, pr = i => b(i) && !this.pb[i] && !this.held, x = g.axes[0], y = g.axes[1], M = this.map && document.activeElement === this.map.cv; if (this.held && !g.buttons.some(q => q.pressed)) this.held = false;
     if (M && (Math.abs(x) > .2 || Math.abs(y) > .2)) { this.map.x += x * 420 * dt / this.map.k; this.map.z += y * 420 * dt / this.map.k; this.map.dirty = 1; } if (M && (b(6) || b(7))) this.map.zoom(1 + (b(7) ? 1.4 : -1.2) * dt); this.rep -= dt; const dx = b(15) || !M && x > .6 ? 1 : b(14) || !M && x < -.6 ? -1 : 0, dy = b(13) || !M && y > .6 ? 1 : b(12) || !M && y < -.6 ? -1 : 0; if (!dx && !dy) this.rep = 0; else if (this.rep <= 0 && !this.held) { this.rep = this.rp1 ? .13 : .34; this.rp1 = 1; const a = document.activeElement; if (dx && a?.type === 'range') { a.value = +a.value + dx * a.step; a.dispatchEvent(new Event('input', { bubbles: true })); } else this.move(dx, dy); } if (!dx && !dy) this.rp1 = 0;

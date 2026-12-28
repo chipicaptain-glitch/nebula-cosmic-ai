@@ -6,6 +6,7 @@ import { Menus } from './menu.js';
 import { tr } from './lang.js';
 import { GUNS } from './player.js';
 import * as P from './plan.js';
+import { stage } from './stage.js';
 import { money, clamp, sat, wrapA, damp, PI } from './util.js';
 
 const mk = (cls, html = '', tag = 'div') => { const e = document.createElement(tag); e.className = cls; if (html) e.innerHTML = html; return e; };
@@ -40,7 +41,7 @@ export class UI {
   }
   /** Put everything on screen into the new language. */
   relabel() { const o = this.ob; this.ob = null; this.obj(o); if (this.gz) this.gauge(this.gz); this.pk = null; this.place0 = this.placeN = ''; this.pbtn.setAttribute('aria-label', tr('Pause')); this.spd.children[1].textContent = tr('km/h'); }
-  size() { const w = innerWidth, h = innerHeight, m = Math.min(w, h), r = m < 480 ? 48 : m < 820 ? 60 : 68; this.port.size(r, Math.min(devicePixelRatio || 1, 2.5)); this.root.style.setProperty('--port', r * 2 + 'px'); this.menus?.size(); }
+  size() { const m = Math.min(stage.w, stage.h), r = m < 480 ? 48 : m < 820 ? 60 : 68; this.port.size(r, Math.min(stage.dpr, 2.5)); this.root.style.setProperty('--port', r * 2 + 'px'); this.menus?.size(); }
   get keys() { const I = this.g.input; return I.touch ? 1 : I.pad ? 2 : 0; }
   /** Clear everything, for a fresh start or the title screen. */
   reset() { for (const e of [this.objE, this.subE, this.hintE, this.promptE, this.bannerE, this.ticket, this.countE, this.radioE, ...this.tc.children]) e.hidden = true; this.toasts.textContent = ''; this.dmgE.textContent = ''; this.dmg.length = 0; this.gz = this.tm = null; this.ob = null; this.cashN = G.save?.money || 0; this.cashT = -1; this.place0 = ''; this.bars(false); this.lastHint = 0; }
@@ -55,7 +56,7 @@ export class UI {
   race(place, total, t, f) { const e = this.raceE; if (place === null) { e.hidden = true; return; } e.hidden = false; text(e.children[0], tr(NTH[place])); text(e.children[1], tr(`of ${total}`)); text(e.children[2], clock(t)); e.children[3].firstChild.style.transform = `scaleX(${clamp(f, 0, 1).toFixed(3)})`; }
   toast(t, secs = 2.8) { const s = tr(t), last = this.toasts.lastElementChild; if (last && last._s === s && !last._out) { last._end = performance.now() + secs * 1000; return; } const e = mk('toast', esc(s)); e._s = s; e._end = performance.now() + secs * 1000; this.toasts.append(e); while (this.toasts.childElementCount > 3) this.toasts.firstElementChild.remove(); }
   /** On a phone held sideways the job slip and the lesson card share one place: the slip goes first, and an urgent message replaces it. */
-  tight() { return document.body.classList.contains('touch') && matchMedia('(max-height: 520px) and (min-aspect-ratio: 80/100)').matches; }
+  tight() { return document.body.classList.contains('touch') && stage.low; }
   hint(t, secs = 6, title = '') { if (this.tight() && !this.ticket.hidden) { if (title) secs += Math.max(0, this.tkEnd - performance.now()) / 1000; else this.ticket.hidden = true; } const e = this.hintE; e.innerHTML = (title ? `<b>${esc(tr(title))}</b>` : '') + `<span>${tr(t).replace(/<k>/g, '<kbd>').replace(/<\/k>/g, '</kbd>')}</span>`; e.hidden = false; play(e); this.hintEnd = performance.now() + secs * 1000; }
   teach(k) { const l = LESSON[k]; if (l) this.hint(l[1 + this.keys] || l[1], k === 'tide' || k === 'heat' || k === 'wash' || k === 'boat' ? 10 : 8, l[0]); }
   banner(t, sub = '', kind = '') { const e = this.bannerE; e.dataset.k = kind; text(e.children[0], tr(t)); text(e.children[1], tr(sub)); e.hidden = false; play(e); clearTimeout(this.bnT); this.bnT = setTimeout(() => (e.hidden = true), kind === 'bad' ? 2900 : 4200); }
@@ -98,7 +99,7 @@ export class UI {
   }
   /** Crosshair, target bracket and damage arrows. */
   sight(dt) {
-    const p = G.player, c = G.cam, gun = GUNS[p.gun], cam = this.g.view.cam, armed = p.gun !== 'fist' && (p.aimOn || p.lockHold > 0) && c.mode === 'play' && !G.story.block, t = armed ? p.target : null; show(this.aimE, armed && !t); show(this.lockE, !!t); if (t) { const v = this.v3 ||= cam.position.clone(); v.set(t.x, t.y + 1.25, t.z).project(cam); this.lockE.style.transform = `translate(${((v.x * .5 + .5) * innerWidth).toFixed(1)}px,${((-v.y * .5 + .5) * innerHeight).toFixed(1)}px)`; this.lockE.classList.toggle('soft', !(t.foe || t.cop)); }
+    const p = G.player, c = G.cam, gun = GUNS[p.gun], cam = this.g.view.cam, armed = p.gun !== 'fist' && (p.aimOn || p.lockHold > 0) && c.mode === 'play' && !G.story.block, t = armed ? p.target : null; show(this.aimE, armed && !t); show(this.lockE, !!t); if (t) { const v = this.v3 ||= cam.position.clone(); v.set(t.x, t.y + 1.25, t.z).project(cam); this.lockE.style.transform = `translate(${((v.x * .5 + .5) * stage.w).toFixed(1)}px,${((-v.y * .5 + .5) * stage.h).toFixed(1)}px)`; this.lockE.classList.toggle('soft', !(t.foe || t.cop)); }
     for (let k = this.dmg.length - 1; k >= 0; k--) { const d = this.dmg[k]; d.t += dt; if (d.t > 1.1) { d.e.remove(); this.dmg.splice(k, 1); continue; } const b = p.pos(), a = wrapA(Math.atan2(d.x - b.x, d.z - b.z) - c.yaw); d.e.style.transform = `rotate(${(-a * 180 / PI).toFixed(1)}deg)`; d.e.style.opacity = sat(1.6 - d.t * 1.5).toFixed(2); }
   }
 }

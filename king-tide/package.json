@@ -6,6 +6,6 @@
   "private": true,
   "scripts": {
     "start": "node tests/serve.mjs",
-    "test": "node tests/plan.test.mjs && node tests/cloud.test.mjs && node tests/play.test.mjs"
+    "test": "node tests/plan.test.mjs && node tests/stage.test.mjs && node tests/cloud.test.mjs && node tests/play.test.mjs"
   }
 }

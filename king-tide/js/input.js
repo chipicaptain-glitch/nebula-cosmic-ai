@@ -1,5 +1,6 @@
 // Keyboard, mouse, gamepad and touch, all folded into one set of actions.
 import { G } from './state.js';
+import { stage } from './stage.js';
 import { clamp } from './util.js';
 
 const HITS = ['jump', 'use', 'fire', 'reload', 'cam', 'radio', 'map', 'pause', 'horn', 'ok', 'skip'];
@@ -9,7 +10,7 @@ export class Input {
     addEventListener('keydown', e => { if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; const k = e.code; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(k) && G.playing) e.preventDefault(); if (e.repeat) return; this.key.add(k); this.edge.add(k); this.setTouch(false); });
     addEventListener('keyup', e => this.key.delete(e.code)); addEventListener('blur', () => { this.key.clear(); this.mb.clear(); this.t.hold.clear(); });
     el.addEventListener('mousedown', e => { if (this.sawTouch && performance.now() - this.sawTouch < 900) return; this.mb.add(e.button); this.edge.add('M' + e.button); if (G.playing && !this.locked && !this.touch) this.lock(); }); addEventListener('mouseup', e => this.mb.delete(e.button)); el.addEventListener('contextmenu', e => e.preventDefault());
-    addEventListener('mousemove', e => { this.cx = e.clientX / innerWidth; if (this.locked || (G.playing && (this.noLock && !this.touch || this.mb.size))) { this.mdx += clamp(e.movementX || 0, -160, 160); this.mdy += clamp(e.movementY || 0, -160, 160); } }); el.addEventListener('wheel', e => { this.wheel += Math.sign(e.deltaY); e.preventDefault(); }, { passive: false });
+    addEventListener('mousemove', e => { this.cx = stage.at(e)[0] / stage.w; if (this.locked || (G.playing && (this.noLock && !this.touch || this.mb.size))) { this.mdx += clamp(e.movementX || 0, -160, 160); this.mdy += clamp(e.movementY || 0, -160, 160); } }); el.addEventListener('wheel', e => { this.wheel += Math.sign(e.deltaY); e.preventDefault(); }, { passive: false });
     document.addEventListener('pointerlockchange', () => { const was = this.locked; this.locked = document.pointerLockElement === el; if (this.locked) this.everLocked = true; if (was && !this.locked && G.playing && !G.paused) this.pauseHit = this._pl = true; }); document.addEventListener('pointerlockerror', () => this.refused());
   }
   /** Some pages never allow the mouse to be captured. After a few refusals, steer the camera with the free mouse instead. */

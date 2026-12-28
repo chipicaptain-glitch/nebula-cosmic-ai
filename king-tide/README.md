@@ -6,6 +6,10 @@
 
 An open-world crime game in a rainy river city. At king tide the streets flood and boats go where cars did. Steal cars, outrun the Wardens, take on ten story jobs or just roam. It runs in the browser on phones, tablets and computers, in Thai and English.
 
+บนโทรศัพท์ เกมเป็นแนวนอนเสมอ ถือเครื่องตะแคงให้ด้านบนของเครื่องอยู่ทางซ้าย ล็อกการหมุนจอไว้ก็เล่นได้
+
+On a phone the game is always in landscape. Hold the phone sideways with its top to the left. It works with the rotation lock on.
+
 The city, characters, story, vehicles, art, music and sound are original, and all of it is made in code. There are no image or sound files.
 
 ## เปิดเล่นในเครื่อง · Run it
@@ -55,12 +59,14 @@ The game saves by itself in the browser. Opened from its claude.ai link, it also
 | Vehicles and people | `models.js`, `vehicle.js`, `fleet.js`, `body.js`, `people.js`, `peds.js`, `player.js` |
 | Traffic, police, fights | `traffic.js`, `driver.js`, `police.js`, `combat.js` |
 | Story, side jobs, shops | `missions.js`, `story.js`, `jobs.js`, `shops.js` |
-| Screen, menus, map, touch | `ui.js`, `menu.js`, `map.js`, `touch.js`, `input.js`, `title.js` |
+| Screen, menus, map, touch | `ui.js`, `menu.js`, `map.js`, `touch.js`, `input.js`, `title.js`, `stage.js` |
 | Music and sound | `audio.js`, `synth.js`, `songs.js` |
 | Saves | `save.js` (browser), `cloud.js` (the player's account) |
 | Thai text | `th.js` |
 
-`npm test` checks the city plan, the saves, and plays every story job, side job and chase with a robot player. It takes about a minute.
+On a phone held upright the whole page is turned a quarter, so the picture has its own size. The script at the top of `index.html` works it out. In `style.css`, use `--w` and `--h` and the classes that script sets (`.low`, `.tall`, `.slim`), not `vw`, `vh` or media queries for size. In code, ask `stage.at()` where a finger is and `stage.box()` where an element is.
+
+`npm test` checks the city plan, the saves and the shape of the picture on phones, tablets and computers, and plays every story job, side job and chase with a robot player. It takes about a minute.
 
 ## Credits
 

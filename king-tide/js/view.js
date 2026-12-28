@@ -1,6 +1,7 @@
 // Renderer, quality levels, mirror pass for wet streets and water, glow and final grading.
 import * as T from '../lib/three.module.min.js';
 import { U } from './gfx.js';
+import { stage } from './stage.js';
 import { clamp, damp } from './util.js';
 
 export const QUALITY = {
@@ -29,7 +30,7 @@ export class View {
   }
   setQuality(q) { this.q = q; this.scale = 1; this.resize(true); }
   resize() {
-    const w = Math.max(2, innerWidth), h = Math.max(2, innerHeight), d = Math.min(devicePixelRatio || 1, 3), dpr = Math.min(d, this.q.dpr, this.q.px ? Math.sqrt(this.q.px / (w * h)) : 9) * this.scale; this.w = w; this.h = h; this.dpr = dpr; this.r.setPixelRatio(dpr); this.r.setSize(w, h, false);
+    const w = Math.max(2, stage.w), h = Math.max(2, stage.h), d = Math.min(stage.dpr, 3), dpr = Math.min(d, this.q.dpr, this.q.px ? Math.sqrt(this.q.px / (w * h)) : 9) * this.scale; this.w = w; this.h = h; this.dpr = dpr; this.r.setPixelRatio(dpr); this.r.setSize(w, h, false);
     this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); const W = Math.max(2, Math.floor(w * dpr)), H = Math.max(2, Math.floor(h * dpr)); this.W = W; this.H = H;
     for (const k of ['rt', 'a1', 'a2', 'b1', 'b2', 'mr']) { this[k]?.dispose(); this[k] = null; }
     if (this.q.post) { const o = { type: T.HalfFloatType, depthBuffer: false }; this.rt = new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType, samples: this.q.msaa, depthBuffer: true }); this.a1 = new T.WebGLRenderTarget(W >> 2 || 1, H >> 2 || 1, o); this.a2 = this.a1.clone(); this.b1 = new T.WebGLRenderTarget(W >> 4 || 1, H >> 4 || 1, o); this.b2 = this.b1.clone(); }
