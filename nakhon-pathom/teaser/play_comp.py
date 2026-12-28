@@ -14,7 +14,7 @@ def frame(n):
     if a0 and k < 5: z = 1 + .035 * (1 - out3((k + 1) / 5)); w, h = X / z, Y / z; im = im.transform((X, Y), Image.AFFINE, (1 / z, 0, (X - w) / 2, 0, 1 / z, (Y - h) / 2), Image.BICUBIC)
     a = np.asarray(im, np.float32)
     if FLASH <= n < FLASH + 8: a = a + (255 - a) * .5 * (1 - (n - FLASH) / 8) ** 2                                                # green light
-    if t > DIM: a = a * (1 - .62 * LEFT * min(1, (t - DIM) / .8))
+    if t > DIM: a = a * (1 - P.get('dark', .62) * LEFT * min(1, (t - DIM) / .8))
     im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
     for w, t0, t1 in P["words"]:
         if not t0 <= t < t1: continue
