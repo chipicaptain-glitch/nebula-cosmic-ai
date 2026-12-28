@@ -68,6 +68,8 @@ export class Ctx {
   /** Walk up to someone or something and press the action button. */
   *use(ref, text, prompt, o = {}) { this.obj(text); const m = this.mark(ref.x, ref.z, { r: o.r || 1.3, y: ref.y, tall: 22 }); G.goal = m; this.task = { use: ref, r: 1.9 }; let hit = false; const near = () => { const p = G.player; return p.state === 'foot' && Math.hypot(p.x - ref.x, p.z - ref.z) < (o.reach || 2.4) && Math.abs(p.y - (ref.y ?? p.y)) < 2.5; }; this.pr = () => (near() ? { text: prompt, run: () => (hit = true) } : null); yield () => { if (m.m && ref.x !== m.x) { m.x = m.m.x = ref.x; m.z = m.m.z = ref.z; } return hit; }; this.pr = null; this.unmark(m); G.goal = null; this.task = null; }
   *scene(npc, lines, o = {}) { yield* this.s.scene(npc, lines, o); }
+  /** For waiting until a beaten vehicle stands still. It drags harder and harder, so that shoving it along cannot hold up the story. */
+  stopped(c, v = 1) { let t = 0; return () => { t += G.dt; const k = Math.exp(-(1.2 + t * 2.5) * G.dt); c.vx *= k; c.vz *= k; c.w *= k; return c.speed < v; }; }
   *talk(...l) { this.s.say(l); yield () => !this.s.queue.length && !this.s.cur; }
   *fade(f) { G.fadeTo = 1; G.locked = 'scene'; yield .75; f?.(); yield .1; G.fadeTo = 0; G.locked = null; yield .3; }
   put(u, v, dir, o = {}) { const [x, z] = W(u, v); G.player.teleport(x, z, Y(u, v, dir), o.y ?? 50); G.trail.length = 0; }

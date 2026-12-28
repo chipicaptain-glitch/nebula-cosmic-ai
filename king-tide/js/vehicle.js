@@ -9,6 +9,8 @@ const g0 = 16;                 // a little heavier than real, so jumps stay snap
 let nextId = 1;
 const curve = a => Math.sin(1.5 * Math.atan(8.5 * a));
 
+// points along a boat's hull (share of its length, share of its width) and the eight directions round a point
+const HULL = [[.47, 0], [.3, .42], [.3, -.42], [-.3, .42], [-.3, -.42], [-.47, 0]], ROSE = [0, 1, 2, 3, 4, 5, 6, 7].map(k => [Math.sin(k * PI / 4), Math.cos(k * PI / 4)]);
 export class Car {
   constructor(type, x, z, yaw, o = {}) {
     const s = this.s = SPEC[type], f = FIXED[type], n = nextId++; this.id = n; this.type = type; this.x = x; this.z = z; this.yaw = yaw; this.y = P.ground(x, z, o.y ?? 1e9).h; if (s.boat) this.y = G.env ? G.env.level : P.SEA; this.vy0 = this.y;
@@ -81,13 +83,25 @@ export class Car {
   }
   stepBoat(dt) {
     const s = this.s, S = Math.sin(this.yaw), C = Math.cos(this.yaw), env = G.env, level = env ? env.level : P.SEA; let vf = this.vx * S + this.vz * C, vl = this.vx * C - this.vz * S; const v = Math.abs(vf);
-    let h = -99; for (const f of [s.L * .36, 0, -s.L * .36]) h = Math.max(h, P.ground(this.x + S * f, this.z + C * f, this.y + .6).h); const dep = level - h, beach = smooth(s.draft + .12, s.draft - .22, dep); this.depth = dep; this.beached = beach > .6;
-    this.steer = damp(this.steer, this.st, 5, dt); const fwd = this.dead ? 0 : this.thr - this.brk; let ax = fwd > 0 ? fwd * s.acc * this.boost * Math.max(0, 1 - (vf / (s.top * this.boost)) ** 2) : fwd * s.acc * .55 * Math.max(0, 1 - (vf / 6) ** 2) * (vf < 0 ? 1 : 1.6); ax -= vf * (.16 + beach * 5) + Math.sign(vf) * .002 * vf * vf; this.brake = false;
+    const e = s.L * .36, bed = f => P.bedH(this.x + S * f, this.z + C * f, this.y + .6), hb = bed(e), hm = bed(0), hs = bed(-e), h = Math.max(hb, hm, hs), dep = level - h, beach = smooth(s.draft + .12, s.draft - .22, dep); this.depth = dep; this.beached = beach > .6;
+    this.steer = damp(this.steer, this.st, 5, dt); const fwd = this.dead ? 0 : this.thr - this.brk; let ax = fwd > 0 ? fwd * s.acc * this.boost * Math.max(0, 1 - (vf / (s.top * this.boost)) ** 2) : fwd * s.acc * .55 * Math.max(0, 1 - (vf / 6) ** 2) * (vf < 0 ? 1 : 1.6);
+    // aground: out of the water the screw has no grip, so a boat never climbs a bank, and going back down is easy
+    const slope = beach > .3 && Math.abs(hb - hs) > .12 ? Math.sign(fwd * (hb - hs)) : 0; if (slope > 0) ax *= smooth(-.55, -.1, dep); ax -= vf * (.16 + beach * (slope < 0 ? 2.4 : 5)) + Math.sign(vf) * .002 * vf * vf; this.brake = false;
     this.w = damp(this.w, this.steer * (.35 + Math.abs(fwd) * .75) * smooth(0, 6, v + Math.abs(fwd) * 2.2) * (vf < -.5 ? -1 : 1) * 1.35 * (1 - beach * .7), 3.4, dt); const ay = -vl * (1.05 + beach * 6);
     this.vx += (S * ax + C * ay) * dt; this.vz += (C * ax - S * ay) * dt; this.yaw = wrapA(this.yaw + this.w * dt); this.x += this.vx * dt; this.z += this.vz * dt;
-    const t = G.t, bob = Math.sin(t * 1.3 + this.id) * .05 + Math.sin(t * 2.1 + this.id * 2) * .03, want = Math.max(level + bob - .02, h + s.draft * .9 - .1); this.y = damp(this.y, want, 7, dt); this.vy = 0; this.ground = true; this.vy0 = this.y;
-    this.pitch = damp(this.pitch, -clamp(vf / s.top, 0, 1) * .12 + Math.sin(t * 1.1 + this.id) * .015, 3, dt); this.roll = damp(this.roll, Math.sin(t * .9 + this.id * 3) * .025, 3, dt); this.lean = damp(this.lean, -clamp(this.w * v * .012, -.25, .25), 4, dt);
-    this.collide(); if (v > 2 && G.fx) G.fx.boatWake(this, level, dt);
+    const t = G.t, bob = Math.sin(t * 1.3 + this.id) * .05 + Math.sin(t * 2.1 + this.id * 2) * .03, keel = s.draft * .9 - .1, lb = Math.max(level, hb + keel), ls = Math.max(level, hs + keel), want = Math.max((lb + ls) / 2, hm + keel) + (dep > s.draft ? bob - .02 : 0); this.y = damp(this.y, want, 7, dt); this.vy = 0; this.ground = true; this.vy0 = this.y;
+    this.pitch = damp(this.pitch, -clamp(vf / s.top, 0, 1) * .12 + Math.sin(t * 1.1 + this.id) * .015 - clamp(Math.atan2(lb - ls, e * 2), -.3, .3), 3, dt); this.roll = damp(this.roll, Math.sin(t * .9 + this.id * 3) * .025, 3, dt); this.lean = damp(this.lean, -clamp(this.w * v * .012, -.25, .25), 4, dt);
+    const out = P.offshore(this.x, this.z); if (out > 0) { const [hx, hz] = P.homeward(this.x, this.z), k = Math.min(1.5, out / 45) * 1.3 * s.acc * this.boost * dt; this.vx += hx * k; this.vz += hz * k; this.w += clamp(wrapA(Math.atan2(hx, hz) - this.yaw), -1, 1) * Math.min(1, out / 30) * 5 * dt; }
+    this.quays(); this.collide(); if (v > 2 && G.fx) G.fx.boatWake(this, level, dt);
+  }
+  /** Quay walls, jetties and the feet of bridges. The bed jumps up there by more than any slope does, so the hull is pushed back and slides along. */
+  quays() {
+    const s = this.s, S = Math.sin(this.yaw), C = Math.cos(this.yaw), y = this.y;
+    for (const [f, l] of HULL) {
+      const x = this.x + S * f * s.L + C * l * s.W, z = this.z + C * f * s.L - S * l * s.W, h = P.bedH(x, z, y + .6); if (h < y + .35) continue;
+      let nx = 0, nz = 0; for (const [a, b] of ROSE) if (P.bedH(x + a * .7, z + b * .7, y + .6) < h - 1) { nx += a; nz += b; } const n = Math.hypot(nx, nz); if (n < .3) continue; nx /= n; nz /= n;
+      let d = .1; while (d < .8 && P.bedH(x + nx * d, z + nz * d, y + .6) >= h - 1) d += .1; this.bump({ nx, nz, d, cx: x, cz: z }, 0, 0, 0, .15, 'quay');
+    }
   }
   /** Push out of walls and posts, losing the right amount of speed. */
   collide() {

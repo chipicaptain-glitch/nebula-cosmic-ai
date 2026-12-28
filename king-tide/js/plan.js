@@ -70,6 +70,12 @@ export const SEA = -1.7;                       // normal water level
 export const KING = -.18;                      // water level at king tide
 const U0 = UL[0] - AVE - SIDE, U1 = UL[NU - 1] + AVE + SIDE, V0 = VL[0] - AVE - SIDE, V1 = VL[NV - 1] + AVE + SIDE;
 export const RECT = { u0: U0, u1: U1, v0: V0, v1: V1 };
+// The sea goes on for ever, the game does not: beyond this line the current carries everything back to town.
+const ROADS = { u0: U0 - 130, u1: U1 + 230, v0: V0 - 150, v1: V1 + 150 };
+/** Metres beyond that line, negative inside it. */
+export function offshore(x, z) { const [u, v] = toLogic(x, z), a = Math.max(ROADS.u0 - u, u - ROADS.u1), b = Math.max(ROADS.v0 - v, v - ROADS.v1); return a > 0 && b > 0 ? Math.hypot(a, b) : Math.max(a, b); }
+/** The direction the current runs out there. */
+export function homeward(x, z) { const [u, v] = toLogic(x, z), [a, b] = toWorld(clamp(u, U0 + 60, U1 - 60), clamp(v, V0 + 60, V1 - 60)), l = Math.hypot(a - x, b - z) || 1; return [(a - x) / l, (b - z) / l]; }
 export const HILL = { u: -350, v: -335 };
 
 export function H(u, v) {
@@ -174,6 +180,8 @@ export function ground(x, z, y = 1e9) {
   gi.h = gi.base = soil(u, v); gi.h += rampAt(u, v); gi.kind = K.COAST; return gi;
 }
 export const groundH = (x, z, y) => ground(x, z, y).h;
+/** What a boat floats over. The road of a canal bridge is always overhead, never something to run aground on. */
+export function bedH(x, z, y) { const g = ground(x, z, y), h = g.h; return g.kind === K.ROAD && ground(x, z, -2).kind === K.CANAL ? gi.h : h; }
 /** Height used when drawing roads (logical coords, includes canal humps). */
 export function roadY(u, v, si, sj) {
   let h = H(u, v);

@@ -38,6 +38,7 @@ export class Sim {
     // the trail that chasers follow
     const b = p.pos(), T = G.trail, l = T[T.length - 1]; if (!l || Math.hypot(b.x - l[0], b.z - l[2]) > 1.6) { T.push([b.x, b.y, b.z]); if (T.length > 160) T.shift(); }
     this.sct = (this.sct || 0) - dt; if (this.sct < 0) { this.sct = 1.5; this.scooter(b); }
+    if (P.offshore(b.x, b.z) > 0 && !(G.t < this.seaT)) { this.seaT = G.t + 15; G.ui?.toast('Nothing out there but sea. The current takes you back'); }
     // distance and top speed
     if (s) { s.stats.time += dt; if (p.car) { const v = p.car.speed; s.stats[p.car.s.boat ? 'boatKm' : 'km'] += v * dt / 1000; if (v * 3.6 > s.stats.top) s.stats.top = v * 3.6; } this.sv = (this.sv || 0) + dt; if (this.sv > 25) { this.sv = 0; if (p.alive && !G.story.active && !G.jobs.active) autosave(); } }
     G.fade = G.fade < G.fadeTo ? Math.min(G.fadeTo, G.fade + dt * 1.7) : Math.max(G.fadeTo, G.fade - dt * 1.4); if (b.y < -14 || !isFinite(b.x + b.y + b.z)) this.rescue(); this.breath(dt);
