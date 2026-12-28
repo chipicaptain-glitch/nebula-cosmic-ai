@@ -1,5 +1,5 @@
 """What the player hears, made from the notes the filming took, laid under the music:  python3 play_sound.py <frames> music.wav out.wav
-   CUT=update_cut.json does the same for the update film."""
+   CUT=update_cut.json or update2_cut.json does the same for the update films."""
 import sys, os, json, wave
 import numpy as np
 here = os.path.dirname(os.path.abspath(__file__)); src = open(os.path.join(here, "score.py"), encoding="utf8").read()
@@ -32,6 +32,10 @@ for (a, name, off), (b, *_) in zip(C, C[1:]):
         elif m == "step": add(t, bp(nz[k * 911:k * 911 + 5000], 160, 900) * np.exp(-tt(5000 / SR)[:5000] * 42), .15, .12 * (-1) ** k)
         elif m == "hit" and len(q) > 3: d = max(.03, q[3]); n = int(d * 2 * SR); add(t, bp(nz[k * 577 % 90000:][:n], max(60, q[0] * .6), min(16000, q[0] * 1.5)) * np.exp(-tt(d * 2)[:n] * 3 / d), min(.3, q[2] * 1.2))
         elif m == "bump": add(t, lp(nz[:12000], 260) * np.exp(-tt(.25) * 18), .3)
+        elif m == "rocket": d = tt(1.1); add(t + .1, np.sin(2 * np.pi * np.cumsum(620 * (1500 / 620) ** (d / 1.1)) / SR) * np.sin(np.pi * d / 1.1) ** .7, min(.035, 6 / (q[0] + 60)), .5 * (-1) ** k)
+        elif m == "burst":                                                                                              # a thump from far off, then sparks
+            g, late, r_ = min(.6, 110 / (q[0] + 90)), min(.5, q[0] / 343), .55 * (-1) ** k; add(t + late, lp(nz[k * 733 % 60000:][:SR], 240) * np.exp(-tt(1.)[:SR] * 5.5), 2.6 * g, r_ * .4); add(t + late, tone(58, .7, 7), .5 * g, r_ * .4)
+            if len(q) > 1 and q[1]: [add(t + late + .4 + j * .07 + .03 * (j * 7 % 5), bp(nz[(k + j) * 997 % 90000:][:2200], 2600, 9000) * np.exp(-tt(2200 / SR)[:2200] * 90), .22 * g, r_ + .05 * (j % 7 - 3)) for j in range(14)]
         elif m == "horn": add(t, horn(390, .3), .07, .2)
 # the bends of the racing game: tyres, then the boost let go
 for i0 in [c[0] / FPS for c in C if c[1] == "drift"]:

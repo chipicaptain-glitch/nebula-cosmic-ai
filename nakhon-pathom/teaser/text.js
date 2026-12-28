@@ -17,6 +17,9 @@ const W = {
   u_rain: ['เหรียญตกหน้าองค์พระ', 'k cap'], u_gold: ['ไล่ตามรถทอง', 'k cap'], u_chest: ['ล่าหีบสมบัติ', 'k cap'], u_jump: ['กระโดดเนิน', 'k cap'], u_pages: ['เมนูใหม่ทั้งเกม', 'k cap'], u_pals: ['กดไปหาเพื่อนได้เลย', 'k cap'],
   u_title: ['นครปฐม ซิตี้', 'name'], u_open: ['เปิดเมืองแล้ว <b>เข้าเล่นได้เลย</b>', 'k open'], u_web: ['เล่นบนเว็บ ทั้งไอแพด มือถือ และคอม', 'k web'],
   u_credit: ['ภาพจากในเกม จัดฉากเพื่อคลิปนี้ · แผนที่ © OpenStreetMap contributors, Overture Maps · ตัวละคร Microsoft Rocketbox', 'k credit'],
+  // both update films in one
+  u_hello: ['นครปฐม ซิตี้ อัปเดตใหม่', 'k cap up'], u_year: ['เคานต์ดาวน์ปีใหม่ หน้าองค์พระ', 'k cap up'], u_gift: ['ของขวัญ วันละกล่อง', 'k cap up'], u_box: ['ซ่อนไว้ทั่วเมือง', 'k cap up'], u_srv: ['เลือก<br>เซิร์ฟเวอร์', 'k cap up mid'], u_own: ['สร้างเอง<br>จำกัดคนได้', 'k cap up mid'],
+  u_add: ['แอดเพื่อน', 'k cap up'], u_go: ['กดไปหากันได้เลย', 'k cap up'], u_mic: ['เปิดไมค์คุยกัน', 'k cap up'], u_name: ['แค่ชื่อกับรหัสผ่าน', 'k cap up'], u_prev: ['จากอัปเดตรอบก่อน', 'k cap up'],
   // the end of the second trailer
   p_title: ['นครปฐม ซิตี้', 'name'], p_date: ['27 ธันวาคม <b>4 โมงเย็น</b>', 'k open'], p_web: ['เล่นบนเว็บ ทั้งไอแพด มือถือ และคอม', 'k web'],
   p_credit: ['ภาพจากในเกม จัดฉากเพื่อคลิปนี้ · แผนที่ © OpenStreetMap contributors, Overture Maps · ตัวละคร Microsoft Rocketbox', 'k credit'],
@@ -26,7 +29,7 @@ const W = {
   await p.setContent(`<style>${face('Kanit', 500, 'kanit500.ttf')}${face('Kanit', 600, 'kanit600.ttf')}${face('Srisakdi', 700, 'srisakdi700.ttf')}
     body{margin:0;background:transparent} span{display:inline-block;padding:40px 48px;color:#fff;font:600 90px/1.32 Kanit;white-space:nowrap}
     .side{font-size:88px;text-align:center} .big{font-size:128px;line-height:1.25;text-shadow:0 4px 26px #04120cb0,0 2px 5px #04120c90} .small{font-weight:500;font-size:56px;text-shadow:0 2px 16px #04120cc0,0 1px 4px #04120ca0}
-    .cap{font-size:70px;line-height:1.3;text-shadow:0 3px 20px #04120cd0,0 2px 5px #04120cb0,0 0 2px #04120c} .name{font:700 226px/1.3 Srisakdi;color:#ffdf9a;padding:130px 130px 120px;text-shadow:0 0 60px #ff9d2e50,0 4px 26px #02081490} .less{font-size:192px} .open{font-size:92px;line-height:1.25;text-shadow:0 3px 22px #020814c0} .open b{font-weight:600;background:#c9540f;border-radius:20px;padding:4px 30px 8px;margin-left:16px;text-shadow:none}
+    .cap{font-size:70px;line-height:1.3;text-shadow:0 3px 20px #04120cd0,0 2px 5px #04120cb0,0 0 2px #04120c} .up{font-size:88px} .mid{text-align:center;line-height:1.22} .name{font:700 226px/1.3 Srisakdi;color:#ffdf9a;padding:130px 130px 120px;text-shadow:0 0 60px #ff9d2e50,0 4px 26px #02081490} .less{font-size:192px} .open{font-size:92px;line-height:1.25;text-shadow:0 3px 22px #020814c0} .open b{font-weight:600;background:#c9540f;border-radius:20px;padding:4px 30px 8px;margin-left:16px;text-shadow:none}
     .place{font-size:96px;text-shadow:0 4px 24px #04120cb8,0 2px 5px #04120c90} .web{font-weight:500;font-size:50px;color:#f8ecd4;text-shadow:0 2px 18px #020814e0,0 1px 4px #020814c0} .credit{font-weight:500;font-size:24px;color:#e9dfcd;padding:20px 30px}</style><div></div>`);
   await p.evaluate(() => document.fonts.ready);
   for (const [k, [t, c]] of Object.entries(W)) { await p.evaluate(([t, c]) => { document.querySelector('div').innerHTML = `<span class="${c}">${t}</span>`; }, [t, c]); await p.evaluate(() => Promise.all([...document.fonts].map(f => f.load()))); await (await p.$('span')).screenshot({ path: `${out}/${k}.png`, omitBackground: true }); }

@@ -1,5 +1,5 @@
 """Cuts the second trailer together:  python3 play_comp.py <frames> <words> <sound.wav> <out.mp4> [still seconds,...]
-   CUT=update_cut.json does the same for the update film."""
+   CUT=update_cut.json or update2_cut.json does the same for the update films."""
 import sys, os, json, subprocess
 import numpy as np
 from multiprocessing import Pool

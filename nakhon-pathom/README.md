@@ -173,6 +173,22 @@ python3 play_comp.py frames words mix.wav update.mp4
 
 The three friends are staged here too, and each event was started at the moment the camera needed it. In the game an event comes round every three minutes.
 
+### Both update films in one
+
+68 seconds: New Year, presents, servers, friends, the microphone and signing up with only a name, then everything from the first update film, filmed again with today's menus. The new shots are in `update2_shots.js`, the cuts and lines in `update2_cut.json`, and `update2_score.py` puts a new opening before the first film's music. The steps are the ones above with `CUT=update2_cut.json` and these shots:
+
+```sh
+for s in year gift box servers pals mic name enter home fruit hair jewel buy eat stroll rain gold chest jump pages last; do node play_film.js $s frames; done
+```
+
+It is sent as one small 720p file, so a phone on a slow line can start it while it loads:
+
+```sh
+for n in 1 2; do ffmpeg -y -i master.mp4 -vf scale=1280:720:flags=lanczos -c:v libx264 -preset slower -b:v 1100k -maxrate 2600k -bufsize 5200k -pix_fmt yuv420p -pass $n -c:a aac -b:a 96k -movflags +faststart update2.mp4; done
+```
+
+The other players, the list of servers and the voices' marks are staged: those pages are the game's own, filled in for the camera. The countdown is the game's own at a clock set to New Year's Eve.
+
 ### How to get in
 
 35 seconds, upright, for TikTok: real phone screenshots with a ring round what to press and a zoom into it. TikTok's own browser refuses the game page, so the clip shows copying the link and opening it in Safari. `SIZE=844x390 node play_film.js start <folder>` films the game as a phone shows it, `how_film.js` draws the frames, `how_sound.py` makes the music and the taps, and `how_cut.json` holds every time, ring and line. The screenshots are not in the repo.
