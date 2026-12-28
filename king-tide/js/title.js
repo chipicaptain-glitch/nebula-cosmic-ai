@@ -3,6 +3,7 @@ import * as P from './plan.js';
 import { G } from './state.js';
 import { blank } from './input.js';
 import { load } from './save.js';
+import { cloud } from './cloud.js';
 import { icon } from './icons.js';
 import { MISSIONS } from './missions.js';
 import { tr, lang } from './lang.js';
@@ -27,11 +28,14 @@ export class Title {
     G.title = true; G.playing = false; this.busy = false; document.getElementById('hud').hidden = true; this.g.ui.reset(); this.k = -1; this.next(); const K = KT(); K.done = false; K.show = 1; K.goal = null; K.want = 1; this.el.hidden = false; this.el.className = 'live'; this.menu(); if (!first) K.goal = K.rest;
   }
   menu() {
-    const s = load(), n = s ? s.done.length : 0; this.saved = s; this.nav.innerHTML = (s ? `<button class="main" data-a="cont">${T('Continue')}<small>${T(`${n} of ${MISSIONS.length} jobs`)}, ${money(s.money)}</small></button>` : '') + `<button class="${s ? '' : 'main'}" data-a="new">${T('New game')}</button><button data-a="set">${T('Settings')}</button><button data-a="help">${T('Controls')}</button><button class="lang" data-a="lang" lang="${lang.id === 'th' ? 'en' : 'th'}">${lang.id === 'th' ? 'English' : 'ไทย'}</button>`; this.nav.hidden = false;
+    const s = load(), o = cloud.other, was = this.nav.contains(document.activeElement) && document.activeElement.dataset.a, far = q => `<small>${T(`${q.done.length} of ${MISSIONS.length} jobs`)}, ${money(q.money)}</small>`; this.saved = s;
+    this.nav.innerHTML = (s ? `<button class="main" data-a="cont">${T(o ? 'Continue from this device' : 'Continue')}${far(s)}</button>` : '') + (o ? `<button class="main" data-a="other">${T('Continue from your other device')}${far(o)}</button>` : '') + `<button class="${s ? '' : 'main'}" data-a="new">${T('New game')}</button><button data-a="set">${T('Settings')}</button><button data-a="help">${T('Controls')}</button><button class="lang" data-a="lang" lang="${lang.id === 'th' ? 'en' : 'th'}">${lang.id === 'th' ? 'English' : 'ไทย'}</button><claude-share hidden><button class="lang">${T('Share')}</button></claude-share>${!s && cloud.state === 'wait' ? `<p role="status">${T('Looking for your saved game')}</p>` : ''}`; this.nav.hidden = false; if (was) this.nav.querySelector(`[data-a="${was}"]`)?.focus();
   }
   async pick(a) {
     const g = this.g, M = g.ui.menus; if (this.busy) return; if (a === 'lang') { await g.set('lang', lang.id === 'th' ? 'en' : 'th'); return; } if (a === 'set' || a === 'help') { this.nav.hidden = true; M.only(a, () => this.menu()); return; }
-    if (a === 'new' && this.saved) { this.nav.hidden = true; M.ask('Start over?', `This replaces your saved game: ${this.saved.done.length} of ${MISSIONS.length} jobs done.`, 'Start over', 'Keep my game', () => { M.close(); this.leave(null); }, () => { M.close(); this.menu(); }); return; } this.leave(a === 'cont' ? this.saved : null);
+    if (!['cont', 'other', 'new'].includes(a)) return; const o = cloud.other, sure = (q, text, yes, no, s) => { this.nav.hidden = true; M.ask(q, text, yes, no, () => { M.close(); cloud.mine(); this.leave(s); }, () => { M.close(); this.menu(); }); };
+    if (a === 'other') return o ? this.leave(cloud.take()) : this.menu(); if (a === 'new' && this.saved) return sure('Start over?', o ? 'This replaces both of your saved games.' : `This replaces your saved game: ${this.saved.done.length} of ${MISSIONS.length} jobs done.`, 'Start over', 'Keep my game', null);
+    if (a === 'cont' && o) return sure('Continue from this device?', `This replaces the game from your other device: ${o.done.length} of ${MISSIONS.length} jobs done.`, 'Continue from this device', 'Go back', this.saved); this.leave(a === 'cont' ? this.saved : null);
   }
   /** The water rises over the screen, the game is set up behind it, and it drains away again. */
   async leave(save) {

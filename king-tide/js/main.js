@@ -17,9 +17,11 @@ import { UI } from './ui.js';
 import { Touch } from './touch.js';
 import { Sound } from './audio.js';
 import { Title, Intro } from './title.js';
-import { load, loadSet, storeSet, store, autosave, snapshot, fresh, wipe } from './save.js';
+import { load, loadSet, hasSet, storeSet, store, autosave, snapshot, fresh, wipe } from './save.js';
+import { cloud } from './cloud.js';
+import { MISSIONS } from './missions.js';
 import { setLang, tr } from './lang.js';
-import { PI, clamp, damp, smooth } from './util.js';
+import { PI, clamp, damp, smooth, money } from './util.js';
 
 const KT = window.KT, media = q => { try { return matchMedia(q).matches; } catch { return false; } }, breathe = () => new Promise(r => { let d = 0; const f = () => { if (!d) { d = 1; r(); } }; requestAnimationFrame(() => setTimeout(f)); setTimeout(f, 90); });
 /** Total pixels drawn at each quality, whatever the screen. */
@@ -30,14 +32,14 @@ class Game {
 
   /* ---------- loading ---------- */
   async boot(hot) {
-    const say = async (m, p) => { KT.say(m ? tr(m) : '', p); await breathe(); }; await setLang(this.settings.lang); await say('Loading the city', .36);
+    const say = async (m, p) => { KT.say(m ? tr(m) : '', p); await breathe(); }; cloud.link({ changed: () => this.linked(), prefs: () => ({ ...this.settings, quality: undefined }), usePrefs: hasSet() ? null : p => this.adoptSet(p) }, hot?.link); await setLang(this.settings.lang); await say('Loading the city', .36);
     await Promise.all([['400 40px "Dela Gothic One"', 'K'], ['500 20px Kanit', 'K'], ['700 20px Kanit', 'K'], ['700 20px Kanit', 'ก'], ['500 20px Kanit', 'ก']].map(([f, t]) => document.fonts.load(f, t).catch(() => { }))); KT.size();
     const cv = this.cv = document.getElementById('view'); this.veil = document.getElementById('veil'); this.pain = document.getElementById('pain'); this.auto = this.guess(cv); const name = this.settings.quality === 'auto' ? this.auto : this.settings.quality; const q = this.q = this.make(name);
     const v = this.view = G.view = new View(cv, q); G.aspect = v.w / v.h; await say('Mixing the paint', .4); initTextures(q); initMaterials(); await say('', .46);
     const w = this.world = new World(v.scene, q); for (const [m, p] of w.build()) await say(m, .46 + p * .42); await say('Planting the trees', .8); this.props = G.props = new Props(v.scene); this.props.far = q.far; await say('Fuelling the scooters', .85); this.fleet = new Fleet(v.scene); await say('Waking everybody up', .89); this.people = new People(v.scene); this.marks = G.marks = new Marks(v.scene); this.fx = G.fx = new FX(v.scene); G.fx.vents = w.smoke; this.extras = new Extras(v.scene, w, this.fleet);
     this.input = G.input = new Input(cv); this.snd = G.snd = new Sound(); const s = this.sim = new Sim(v.scene, q); v.hideInMirror = [w.sea, w.pools, G.env.rainMesh]; this.ui = G.ui = new UI(this); this.touch = new Touch(document.getElementById('touch'), this.input); if (this.small) this.input.setTouch(true); G.env.onThunder = () => this.snd.thunder(); G.env.onTide = on => this.tide(on);
     for (const k in this.settings) this.apply(k, true); this.title = new Title(this); s.start(hot?.save || fresh()); await say('Checking the tide', .93); this.title.next(); G.title = true; this.sim.step(1 / 60, blank()); await this.warm(); KT.say('', 1); this.events(); document.body.classList.remove('booting');
-    if (hot?.save && hot.playing) { this.title.stop(); document.getElementById('title').hidden = true; KT.done = true; this.begin(hot.save, true); } else { await new Promise(r => setTimeout(r, 420)); this.title.show(true); }
+    if (hot?.save && hot.playing) { this.ready = true; this.title.stop(); document.getElementById('title').hidden = true; KT.done = true; this.begin(hot.save, true); } else { await new Promise(r => setTimeout(r, 420)); if (!load()) await cloud.settled(1800); if (this.late) for (const k in this.settings) if (k !== 'quality') await this.apply(k); this.ready = true; this.title.show(true); }
     this.last = performance.now(); this.loop = t => this.frame(t); requestAnimationFrame(this.loop);
   }
   /** Draw once with everything in view so nothing stutters later. */
@@ -47,7 +49,9 @@ class Game {
   setQuality(name) { const q = this.q = this.make(name), v = this.view; v.setQuality(q); G.env.setShadow(q); this.sim.setQuality(q); this.props.far = q.far; this.lx = 1e9; this.redraw = true; this.n = this.acc = this.slow = this.cap = 0; this.tried = null; }
 
   /* ---------- settings ---------- */
-  async set(k, v) { this.settings[k] = v; storeSet(this.settings); await this.apply(k); }
+  async set(k, v) { this.settings[k] = v; storeSet(this.settings); cloud.push(); await this.apply(k); }
+  /** Settings from the player's other device, for a browser that has none of its own. */
+  adoptSet(p) { for (const k of ['lang', 'easy', 'music', 'sfx', 'sens', 'invert', 'calm', 'steer']) { const v = p[k]; if (typeof v !== (k === 'calm' ? 'boolean' : typeof this.settings[k])) continue; this.settings[k] = v; if (this.ready) this.apply(k); else this.late = true; } storeSet(this.settings); }
   apply(k, first) {
     const s = this.settings, v = s[k]; if (k === 'quality' && !first) this.setQuality(v === 'auto' ? this.auto : v); if (k === 'music' || k === 'sfx') this.snd.volume(s.music, s.sfx); if (k === 'sens') this.input.sens = v; if (k === 'invert') this.input.inv = v; if (k === 'calm') G.calm = v ?? media('(prefers-reduced-motion: reduce)'); if (k === 'steer') this.touch.scheme = v;
     if (k === 'easy' && G.save) { G.save.easy = v; G.easy = v; } if (k === 'lang' && !first) return setLang(v).then(() => { this.touch.relabel(); this.ui.relabel(); if (G.title && !this.ui.menus.open) this.title.menu(); });
@@ -59,12 +63,15 @@ class Game {
     const s = save || fresh(), virgin = !s.done.includes('soup'); if (!save) wipe(); if (virgin) s.x = s.z = null; s.easy = this.settings.easy; this.sim.start(s); G.easy = s.easy; this.ui.reset(); this.input.clear(); document.getElementById('hud').hidden = false; G.playing = true; this.lx = 1e9; this.intro = null; this.snd.start(); if (virgin) { if (quick || save) { G.cam.snap(G.player.yaw); G.story.start('soup'); } else this.intro = new Intro(this); } else { G.cam.snap(G.player.yaw); if (!quick) this.ui.toast('Welcome back'); } store(snapshot());
   }
   toTitle() { autosave(); if (G.story.active) { G.story.stop(); G.story.hush(); } this.intro = null; this.input.unlock(); this.title.show(); }
+  /** News about the player's saves on other devices. */
+  linked() { if (this.ready && G.title && !this.title.busy && !this.title.nav.hidden) this.title.menu(); }
+  askOther() { const o = cloud.other, M = this.ui.menus; M.ask('A game from your other device', `${o.done.length} of ${MISSIONS.length} jobs done, ${money(o.money)}. Pick one to play. The other one is replaced.`, 'Play that one', 'Keep playing this one', () => { M.close(); this.toTitle(); this.title.leave(cloud.take()); }, () => { cloud.mine(); M.close(); }); }
   menuOpened() { G.paused = !G.title; this.input.unlock(); this.input.clear(); this.redraw = true; this.snd.pause(true); }
   menuClosed() { G.paused = false; const I = this.input; I.clear(); setTimeout(() => I.clear(), 0); if (G.playing) I.lock(); this.snd.pause(false); this.last = performance.now(); }
   tide(on) { if (!G.playing || G.title) return; this.snd.play('tide'); if (!G.story.active) this.ui.toast(on ? 'King tide. The water is coming up.' : 'The tide has turned. The water is going down.', 4.5); if (on && !G.save.seen.tide) { G.save.seen.tide = 1; this.ui.teach('tide'); } }
   events() {
     const v = this.view, rs = () => { v.scale = v.scale || 1; v.resize(); G.aspect = v.w / v.h; this.ui.size(); this.redraw = true; }; let t = 0; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(rs, 60); }); addEventListener('orientationchange', () => setTimeout(rs, 250)); rs();
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.playing) autosave(); this.snd.pause(true); if (G.playing && !this.ui.menus.open && !this.intro) this.ui.menus.pause(); } else { this.last = performance.now(); this.redraw = true; if (!this.ui.menus.open) this.snd.pause(false); } }); addEventListener('pagehide', () => { if (G.playing) autosave(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.playing) autosave(); cloud.flush(); this.snd.pause(true); if (G.playing && !this.ui.menus.open && !this.intro) this.ui.menus.pause(); } else { this.last = performance.now(); this.redraw = true; if (!this.ui.menus.open) this.snd.pause(false); } }); addEventListener('pagehide', () => { if (G.playing) autosave(); cloud.flush(); });
     this.cv.addEventListener('webglcontextlost', e => { e.preventDefault(); v.lost = true; setTimeout(() => { if (v.lost) this.ui.menus.ask('The picture stopped', 'The graphics chip was reset. Your progress is saved. Reload the page to carry on.', 'Reload', 'Wait', () => location.reload(), () => this.ui.menus.close()); }, 2500); }); this.cv.addEventListener('webglcontextrestored', () => { v.lost = false; if (this.ui.menus.kind === 'ask') this.ui.menus.close(); rs(); }); for (const k of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(k, () => this.wake(), { passive: true }); addEventListener('pointerdown', () => { const I = this.input; if (!G.playing || !(G.story.block || this.intro) || this.ui.menus.open) return; I.press('skip'); setTimeout(() => I.release('skip'), 60); }, { passive: true }); addEventListener('gesturestart', e => e.preventDefault()); addEventListener('dblclick', e => e.preventDefault());
   }
 
@@ -72,7 +79,7 @@ class Game {
   frame(now) {
     requestAnimationFrame(this.loop); if (this.hold) return; const raw = (now - this.last) / 1000; if (raw < .0104) return; this.last = now; if (document.hidden || this.view.lost) return; const dt = Math.min(.1, raw), I = this.input, M = this.ui.menus; I.poll(dt);
     if (M.open && !G.title) { this.ui.frame(dt); this.snd.frame(dt); if (this.redraw) { this.redraw = false; this.draw(0); } return; }
-    if (G.playing && !this.intro) { if (I.pauseHit) { M.pause(); return; } if (I.mapHit && !G.story.block && !G.locked) { M.pause('map'); return; } }
+    if (G.playing && !this.intro) { if (I.pauseHit) { M.pause(); return; } if (I.mapHit && !G.story.block && !G.locked) { M.pause('map'); return; } if (cloud.other && !G.story.block && !G.locked) { this.askOther(); return; } }
     if (I.radioHit && !G.title && G.player.state === 'drive') this.snd.next(); this.tune(raw); const n = clamp(Math.ceil(dt * 60 - .15), 1, 4), h = dt / n * G.slow; for (let k = 0; k < n; k++) { this.sim.step(h, G.title ? BLANK : I); this.extras.step(h); if (k === 0) I.used(); }
     if (G.title) this.title.frame(dt); else if (this.intro) { if (I.skipHit || I.pauseHit) this.intro.cut = this.intro.t > .6; if (this.intro.step(dt)) this.intro = null; }
     this.touch.frame(dt); this.ui.frame(dt); this.snd.frame(dt); this.draw(dt);
@@ -106,5 +113,5 @@ class Game {
 }
 const BLANK = blank();
 const game = window.game = new Game(), start = data => game.boot(data || {}).catch(e => { console.error(e); KT.fail(tr('Something went wrong while building the city. Reload the page to try again.')); }), hot = window.claude?.hot;
-try { hot?.snapshot?.(() => ({ save: G.save ? snapshot() : null, playing: !!G.playing })); } catch { }
+try { hot?.snapshot?.(() => ({ save: G.save && G.playing ? snapshot() : null, playing: !!G.playing, link: cloud.memo() })); } catch { }
 if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});

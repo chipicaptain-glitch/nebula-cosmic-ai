@@ -8,6 +8,7 @@ import { SHOPS } from './shops.js';
 import { fmt } from './jobs.js';
 import { SPEC } from './models.js';
 import { tr, lang } from './lang.js';
+import { cloud } from './cloud.js';
 import { money } from './util.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), T = s => esc(tr(s));
@@ -79,7 +80,7 @@ export class Menus {
   }
   page_set() {
     const s = this.g.settings; let full = false; try { full = !!document.fullscreenEnabled; } catch { } const now = { ...s, lang: lang.id, calm: s.calm ?? calmNow() };
-    return `<div class="set">${SETS.map(([k, n, o]) => `<div class="opt"><span id="l-${k}">${T(n)}</span>${Array.isArray(o[0]) ? `<div class="seg" role="group" aria-labelledby="l-${k}">${o.map(([v, t]) => `<button data-a="opt" data-k="${k}" data-v="${v}" aria-pressed="${now[k] === v}">${k === 'lang' ? t : T(t)}</button>`).join('')}</div>` : `<div class="range"><input type="range" data-k="${k}" min="${o[0]}" max="${o[1]}" step="${o[2]}" value="${now[k]}" aria-labelledby="l-${k}"><output></output></div>`}</div>`).join('')}<div class="more">${full ? `<button data-a="full">${icon('full')}${T('Full screen')}</button>` : ''}${this.solo ? '' : `<button data-a="title">${icon('exit')}${T('Save and go to the title')}</button>`}</div></div>`;
+    return `<div class="set">${SETS.map(([k, n, o]) => `<div class="opt"><span id="l-${k}">${T(n)}</span>${Array.isArray(o[0]) ? `<div class="seg" role="group" aria-labelledby="l-${k}">${o.map(([v, t]) => `<button data-a="opt" data-k="${k}" data-v="${v}" aria-pressed="${now[k] === v}">${k === 'lang' ? t : T(t)}</button>`).join('')}</div>` : `<div class="range"><input type="range" data-k="${k}" min="${o[0]}" max="${o[1]}" step="${o[2]}" value="${now[k]}" aria-labelledby="l-${k}"><output></output></div>`}</div>`).join('')}<div class="more">${full ? `<button data-a="full">${icon('full')}${T('Full screen')}</button>` : ''}${this.solo ? '' : `<button data-a="title">${icon('exit')}${T('Save and go to the title')}</button>`}<claude-share hidden><button>${icon('share')}${T('Share')}</button></claude-share></div><p class="kept">${T(cloud.state === 'on' ? 'Your progress is saved to your account, so you can carry on from another device.' : 'Your progress is saved in this browser.')}</p></div>`;
   }
   page_help() { const i = this.g.input, o = i.touch ? ['touch', 'keys', 'pad'] : i.pad ? ['pad', 'keys', 'touch'] : ['keys', 'touch', 'pad']; return `<div class="help">${o.map((k, n) => { const [name, L] = HELP[k]; return `<details ${n ? '' : 'open'}><summary>${T(name)}</summary><div class="hc">${L.map(([h, r]) => `<div><h3>${T(h)}</h3><dl>${r.map(([a, b]) => `<div><dt>${T(a)}</dt><dd>${T(b)}</dd></div>`).join('')}</dl></div>`).join('')}</div></details>`; }).join('')}</div>`; }
 

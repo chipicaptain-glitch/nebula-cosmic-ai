@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>King Tide</title>
-<meta name="claude:search" content="King Tide is an open-world crime game you play in the browser. Drive, ride and steer boats around Tamarind, a rainy river city whose streets flood at high tide. Take on ten story missions, outrun the Wardens, or just roam: taxi fares, races, stunt jumps and hidden paper boats. Works with touch, keyboard and mouse, or a gamepad, in English and Thai.">
+<meta name="claude:search" content="King Tide is an open-world crime and driving game in 3D. Drive, ride and steer boats around Tamarind, a rainy river city whose streets flood at high tide, through ten story missions or just roaming: taxi fares, races, stunt jumps, hidden paper boats. It looks like a warm dusk by the water, with lit shops, wet streets and menus set like a ferry timetable. Works with touch, keyboard and mouse, or a gamepad, in English and Thai.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#12474a">
 <link rel="preload" href="fonts/dela-gothic-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -47,7 +47,7 @@
   var TH = false; try { var o = JSON.parse(localStorage.getItem('king-tide-save-1-set') || '{}').lang || 'auto'; TH = o === 'th' || o === 'auto' && /^th/i.test(navigator.language); } catch (e) { } if (TH) { document.documentElement.lang = 'th'; K.msg.textContent = 'กำลังโหลดเมือง'; }
   // the game's own files, with their share of the download
   var gl = null; try { gl = document.createElement('canvas').getContext('webgl2'); } catch (e) { } if (!gl) { K.fail(TH ? 'เบราว์เซอร์นี้แสดงภาพ 3 มิติไม่ได้ (WebGL 2) ลองใช้ Safari, Chrome, Edge หรือ Firefox รุ่นใหม่' : 'This browser cannot draw 3D (WebGL 2). Try a recent version of Safari, Chrome, Edge or Firefox.'); return; } var x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
-  var F = { '../lib/three.module.min': 60, plan: 6, textures: 5, world: 6, missions: 6, models: 4, people: 4, peds: 3, story: 3, traffic: 3, player: 3, vehicle: 3, map: 3, ui: 3, audio: 3, synth: 3, songs: 2, extras: 2, gfx: 2, fx: 2, jobs: 2, props: 2, police: 2, combat: 1, driver: 1, fleet: 1, env: 1, geo: 1, input: 1, icons: 2, menu: 2, touch: 1, title: 1, view: 1, sim: 2, shops: 1, main: 2, marks: 1, save: 1, camera: 1, body: 1, paint: 1, state: 1, util: 1, lang: 1 }, sum = 0, got = 0, k;
+  var F = { '../lib/three.module.min': 60, plan: 6, textures: 5, world: 6, missions: 6, models: 4, people: 4, peds: 3, story: 3, traffic: 3, player: 3, vehicle: 3, map: 3, ui: 3, audio: 3, synth: 3, songs: 2, extras: 2, gfx: 2, fx: 2, jobs: 2, props: 2, police: 2, combat: 1, driver: 1, fleet: 1, env: 1, geo: 1, input: 1, icons: 2, menu: 2, touch: 1, title: 1, view: 1, sim: 2, shops: 1, main: 2, marks: 1, save: 1, cloud: 1, camera: 1, body: 1, paint: 1, state: 1, util: 1, lang: 1 }, sum = 0, got = 0, k;
   for (k in F) sum += F[k]; for (k in F) (function (n, s) { var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = new URL('js/' + n + '.js', document.baseURI).href; l.onload = l.onerror = function () { got += s; K.say('', got / sum * 0.35); }; document.head.appendChild(l); })(k, F[k]);
   import('./js/main.js').catch(function (e) { console.error(e); K.fail(TH ? 'โหลดเกมไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วโหลดหน้านี้ใหม่' : 'The game could not load. Check your connection and reload the page.'); });
 })();
