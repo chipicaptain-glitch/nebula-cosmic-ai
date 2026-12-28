@@ -11,7 +11,7 @@
 (function () {
   var R = document.documentElement, K = window.KT = { w: 0, h: 0, vw: 0, vh: 0, s: 1, turn: false, phone: false };
   K.fit = function () {
-    var w = K.vw = innerWidth, h = K.vh = innerHeight, c = getComputedStyle(R), touch = false, t, s = 1, W, H, f, k, edge = function (a, b) { return Math.max(12, parseFloat(c['scrollPadding' + a]) || 0) + Math.max(12, parseFloat(c['scrollPadding' + b]) || 0); }; try { touch = matchMedia('(pointer: coarse)').matches; } catch (e) { }
+    var w = K.vw = innerWidth, h = K.vh = innerHeight, c = getComputedStyle(R), touch = false, t, s = 1, W, H, f, k, edge = function (a, b) { return Math.max(12, parseFloat(c['scrollPadding' + a]) || 0) + Math.max(12, parseFloat(c['scrollPadding' + b]) || 0); }; try { touch = matchMedia('(pointer: coarse)').matches || /iPhone|iPod|Android/i.test(navigator.userAgent); } catch (e) { }
     K.phone = touch && (Math.min(screen.width, screen.height) || Math.min(w, h)) < 600; t = K.turn = K.phone && h > w; W = (t ? h - edge('Top', 'Bottom') : w - edge('Left', 'Right')) / 600; H = (t ? w - edge('Left', 'Right') : h - edge('Top', 'Bottom')) / 336; if (K.phone) s = Math.max(0.5, Math.min(1, W, H));
     K.s = s; W = K.w = (t ? h : w) / s; H = K.h = (t ? w : h) / s; f = { turn: t, fit: t || s < 1, tall: W / H <= 0.8, upright: W / H <= 1.05, compact: W <= 900 || H <= 520, low: H <= 520, lower: H <= 480, slim: W <= 860, thin: W <= 460 }; for (k in f) R.classList.toggle(k, f[k]);
     f = { '--w': W + 'px', '--h': H + 'px', '--s': s, '--fit': (t ? 'translateX(' + w + 'px) rotate(90deg) ' : '') + 'scale(' + s + ')' }; for (k in f) R.style.setProperty(k, f[k]);
