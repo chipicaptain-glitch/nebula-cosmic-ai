@@ -20,6 +20,7 @@ Works on a phone. Drag to turn, pinch to zoom, slide the time from morning to ni
 | `web/js/food.js` | what is sold to eat and drink, holding it, eating it |
 | `web/js/fun.js` | jump ramps, turbo, drifting and the town events |
 | `web/js/net.js`, `web/config.js` | accounts, saved progress, other players |
+| `web/js/signed.js` | where the browser remembers who is signed in; every page that signs in must use it |
 | `web/js/club.js`, `halls.js` | names with a password, friends, the list of servers, admins; and the two menu pages for them |
 | `web/js/voice.js`, `mic-tap.js` | talking with whoever stands near |
 | `web/js/newyear.js` | the New Year event |

@@ -4,6 +4,7 @@
 //   anywhere      guest, progress kept in this browser
 // Names, friends, the server list and the admins are in club.js; the microphone is in voice.js.
 import { club, MAIL, isTown, tidy } from './club.js';
+import { signIn, atLeast } from './signed.js';
 const KEY = 'npt-game', read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, write = d => { try { localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch { return false; } };
 const num = (v, a, b, d = 0) => typeof v === 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : d, word = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').trim().slice(0, n) : '';
 /** Everything another player sends is checked before it is used. */
@@ -44,7 +45,7 @@ export class Net {
   /* ---------- on your own website ---------- */
   async firebase(c) {
     const V = `https://www.gstatic.com/firebasejs/${c.version || '13.5.1'}/firebase-`, [app, au, db] = await Promise.all(['app', 'auth', 'database'].map(n => import(V + n + '.js')));
-    const A = app.initializeApp(c.firebase), auth = au.getAuth(A), D = db.getDatabase(A); auth.useDeviceLanguage(); this.mode = 'firebase'; this.every = 220;
+    const A = app.initializeApp(c.firebase), auth = await signIn(au, A, c.firebase), D = db.getDatabase(A); auth.useDeviceLanguage(); this.mode = 'firebase'; this.every = 220;
     if (c.emulator) { au.connectAuthEmulator(auth, c.emulator.auth, { disableWarnings: true }); db.connectDatabaseEmulator(D, ...c.emulator.database); }
     const O = n => { const p = new au.OAuthProvider(n); return p; }, all = { google: ['Google', () => new au.GoogleAuthProvider()], facebook: ['Facebook', () => new au.FacebookAuthProvider()], apple: ['Apple', () => O('apple.com')], microsoft: ['Microsoft', () => O('microsoft.com')], x: ['X', () => new au.TwitterAuthProvider()], github: ['GitHub', () => new au.GithubAuthProvider()], yahoo: ['Yahoo', () => O('yahoo.com')], line: ['LINE', () => O('oidc.line')] };
     this.providers = (c.providers || ['google', 'email', 'guest']).filter(p => all[p] || p === 'email' || p === 'phone').map(p => ({ id: p, name: all[p]?.[0] || (p === 'email' ? 'อีเมล' : 'เบอร์โทร') }));
@@ -65,7 +66,7 @@ export class Net {
     };
     this.signIn = async (id, f = {}) => {
       if (all[id]) { const p = all[id][1](); return link(u => au.linkWithPopup(u, p), () => swap(() => au.signInWithPopup(auth, p)), p.constructor); }
-      if (id === 'email') return f.new ? link(u => au.linkWithCredential(u, au.EmailAuthProvider.credential(f.email, f.pass)), () => swap(() => au.createUserWithEmailAndPassword(auth, f.email, f.pass))) : swap(() => au.signInWithEmailAndPassword(auth, f.email, f.pass));
+      if (id === 'email') return f.new ? link(u => au.linkWithCredential(u, au.EmailAuthProvider.credential(f.email, f.pass)), () => swap(() => au.createUserWithEmailAndPassword(auth, f.email, f.pass))) : swap(() => atLeast(au, auth, () => au.signInWithEmailAndPassword(auth, f.email, f.pass)));
       if (id === 'reset') return au.sendPasswordResetEmail(auth, f.email);
       if (id === 'phone') { this.cap?.clear(); this.cap = new au.RecaptchaVerifier(auth, f.box, { size: 'invisible' }); this.sms = await au.signInWithPhoneNumber(auth, f.phone, this.cap); return; }
       if (id === 'code') return this.sms.confirm(f.code);
