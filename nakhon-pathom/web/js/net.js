@@ -77,6 +77,8 @@ export class Net {
     const tab = v => { try { if (v) sessionStorage.setItem('npt-live', v); return sessionStorage.getItem('npt-live'); } catch { return ''; } }, within = (p, ms) => Promise.race([p, nap(ms).then(() => { throw Error('net'); })]);
     db.onValue(db.ref(D, '.info/serverTimeOffset'), s => { skew = s.val() || 0; }); this.leave = async () => 0;
     const enter = async () => { await auth.authStateReady(); if (!auth.currentUser) await au.signInAnonymously(auth); return auth.currentUser.uid; }, C = club(this, { db, D, au, auth, now, enter, again: g => again(g) });
+    /** Is this the first code of the admins? Asked of Firebase, by signing in to an account that is nothing else, beside whoever is playing. */
+    this.gate = async code => { const B = app.initializeApp(c.firebase, 'gate' + Date.now()), a = au.initializeAuth(B, { persistence: au.inMemoryPersistence }); if (c.emulator) au.connectAuthEmulator(a, c.emulator.auth, { disableWarnings: true }); try { await au.signInWithEmailAndPassword(a, 'gate' + MAIL, code); } catch (e) { throw /credential|wrong-password|user-not-found/.test(e.code) ? { code: 'gate/wrong' } : e; } finally { app.deleteApp(B).catch(() => 0); } };
     /* one account can be open on two screens; the second screen gets a guest pass of its own so the two can see each other */
     const pass = async () => {
       if (!second) { const B = app.initializeApp(c.firebase, 'second'), a = au.initializeAuth(B, { persistence: [au.browserSessionPersistence, au.inMemoryPersistence] }), d = db.getDatabase(B); if (c.emulator) { au.connectAuthEmulator(a, c.emulator.auth, { disableWarnings: true }); db.connectDatabaseEmulator(d, ...c.emulator.database); } second = { a, D: d }; }

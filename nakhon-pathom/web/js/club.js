@@ -20,7 +20,10 @@ export function club(net, { db, D, au, auth, now, enter, again }) {
     const n = named(name); if (FAKE.test(n)) fail('name/staff'); if (String(pass).length < 6) fail('auth/weak-password'); const k = await key(n), me = await enter(), held = await read('names/' + k).catch(() => null); if (held && held.u !== me) fail('name/taken'); net.pending = n;
     try { await net.signIn('email', { email: k + MAIL, pass, new: true }); } catch (e) { if (e.code === 'auth/email-already-in-use') fail('name/taken'); throw e; } await au.updateProfile(auth.currentUser, { displayName: n }).catch(() => 0); await claim();
   };
-  net.newPass = async (old, pass) => { const u = auth.currentUser; if (String(pass).length < 6) fail('auth/weak-password'); await au.reauthenticateWithCredential(u, au.EmailAuthProvider.credential(u.email, old)); await au.updatePassword(u, pass); };
+  /** An admin's real password at Firebase is the first code and the typed one together, so knowing only one of them opens nothing, from this page or from anywhere else. */
+  const both = (code, pass) => code ? code + ':' + pass : pass;
+  net.bossIn = async (name, code, pass) => net.signIn('email', { email: await key(named(name)) + MAIL, pass: both(code, pass) });
+  net.newPass = async (old, pass, code) => { const u = auth.currentUser; if (String(pass).length < 6) fail('auth/weak-password'); old = both(code, old); pass = both(code, pass); await au.reauthenticateWithCredential(u, au.EmailAuthProvider.credential(u.email, old)); await au.updatePassword(u, pass); };
   /** Keep my name for me, so friends can find it. */
   const claim = async () => { const u = auth.currentUser; if (!u || u.isAnonymous || !net.v2) return; const n = net.user?.named ? net.user.name : tidy(net.data.name); if (n.length < 2 || FAKE.test(n) && !net.admin) return; const k = await key(n); let was = ''; try { was = localStorage.getItem('npt-nk') || ''; } catch { } const got = await db.set(ref('names/' + k), { u: u.uid, n }).then(() => 1, () => 0); if (!got) return; if (was && was !== k && !net.user?.named) db.remove(ref('names/' + was)).catch(() => 0); try { localStorage.setItem('npt-nk', k); } catch { } };
   /** What I am called where others can see it. */
