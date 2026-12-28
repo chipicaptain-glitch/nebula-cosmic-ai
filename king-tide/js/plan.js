@@ -140,7 +140,7 @@ export function ground(x, z, y = 1e9) {
   gi.si = gi.sj = -99; gi.ramp = 0;
   for (let k = 0; k < PLATS.length; k++) {
     const p = PLATS[k];
-    if (u > p.u0 && u < p.u1 && v > p.v0 && v < p.v1 && y > p.y - .9) { gi.h = gi.base = p.y; if (!k) gi.h += rampAt(u, v); gi.kind = K.PLAT; return gi; }
+    if (u > p.u0 && u < p.u1 && v > p.v0 && v < p.v1 && y > p.y - .9) { if (k && soil(u, v) > p.y) break; gi.h = gi.base = p.y; if (!k) gi.h += rampAt(u, v); gi.kind = K.PLAT; return gi; }
   }
   if (u > U0 && u < U1 && v > V0 && v < V1) {
     if (u > -92 && u < 92) {

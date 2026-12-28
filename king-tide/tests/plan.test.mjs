@@ -53,4 +53,6 @@ for (const r of P.RAMPS) {
   for (let d = -r.l / 2 - 16; d < r.l / 2 + 26; d += 1.5) for (const o of [-1.6, 0, 1.6]) { const x = r.x + S * d + C * o, z = r.z + C * d - S * o, y = P.ground(x, z).h; for (const c of P.near(x, z, .9).slice()) { if (c.y1 < y + .6 || c.y0 > y + 2 || c.brk || Math.abs(d) < r.l / 2 + .6) continue; const X = x - c.x, Z = z - c.z; ok(c.box ? Math.abs(X * c.c - Z * c.s) > c.hx + .5 || Math.abs(X * c.s + Z * c.c) > c.hz + .5 : Math.hypot(X, Z) > c.r + .5, `ramp ${r.name} blocked at ${d.toFixed(1)}`); } }
 }
 for (const b of P.PAPER) { const g = P.ground(b.x, b.z); ok(g.kind !== P.K.ROAD && g.kind !== P.K.CANAL && g.h > P.SEA, 'paper boat on dry ground ' + b.u + ',' + b.v); }
+// 8. nobody sinks into a river bank where a jetty runs into it, and the step up is one a person can take
+for (const p of P.PLATS.slice(1)) for (let v = p.v0 + .3; v < p.v1; v += .6) { let last = null; for (let u = p.u0 + .1; u < p.u1; u += .25) { const [x, z] = P.toWorld(u, v), h = P.ground(x, z, 50).h; ok(h >= P.soil(u, v) - .02, `jetty at ${p.v0} buries people at ${u.toFixed(1)},${v.toFixed(1)}`); if (last !== null && p.u1 - p.u0 > 8) ok(Math.abs(h - last) < .4, `jetty at ${p.v0} has a high step at ${u.toFixed(1)},${v.toFixed(1)}`); last = h; } }
 console.log(bad ? `${bad} problems` : 'plan OK'); process.exit(bad ? 1 : 0);

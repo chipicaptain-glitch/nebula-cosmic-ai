@@ -21,7 +21,7 @@ vec3 skyEnv(vec3 d){
   vec3 c=skyCol(d); float a=atan(d.x,d.z)*.159155+.5;
   float b=.035+.12*pow(h21(vec2(floor(a*34.),1.)),2.)+.05*h21(vec2(floor(a*83.),2.));
   float m=smoothstep(b+.02,b-.02,d.y);
-  vec3 city=mix(uHor*.32,vec3(.9,.6,.3)*step(.62,h21(floor(vec2(a*300.,d.y*110.)))),uNight*.55);
+  vec2 cw=vec2(a*640.,d.y*88.),cf=fwidth(cw),cq=abs(fract(cw)-.5); float cl=step(.64,h21(floor(cw)))*step(cq.x,.27)*step(cq.y,.3); vec3 city=mix(uHor*.32,vec3(1.,.68,.36)*mix(cl,.12,clamp(max(cf.x,cf.y)*1.4-.35,0.,1.))+vec3(.012,.02,.024),uNight*.6);
   c=mix(c,city,m*.8); c=mix(uGnd,c,smoothstep(-.08,.03,d.y));
   return c+uSunCol*pow(max(dot(d,uSunDir),0.),700.)*5.;
 }
@@ -62,8 +62,8 @@ export function initTextures(q) {
 export function initMaterials() {
   /* buildings */
   M.facade = patch(new T.MeshLambertMaterial(), 'facade', {
-    vp: lin + 'attribute vec4 aC,aP; attribute vec3 aU; varying vec3 vU,vC; varying vec4 vP;', vm: 'vU=aU; vP=aP; vC=s2l(aC.rgb);',
-    fp: 'uniform highp sampler2DArray tFac; uniform sampler2D tDet; varying vec3 vU,vC; varying vec4 vP; float gG; vec2 gC; vec3 gW;',
+    vp: lin + 'attribute vec4 aC,aP; attribute vec3 aU; varying vec3 vU,vC; flat varying vec4 vP;', vm: 'vU=aU; vP=aP; vC=s2l(aC.rgb);',
+    fp: 'uniform highp sampler2DArray tFac; uniform sampler2D tDet; varying vec3 vU,vC; flat varying vec4 vP; float gG; vec2 gC; vec3 gW;',
     fd: `float lay=floor(vP.x+.5); vec4 tx=texture(tFac,vec3(vU.xy,lay)); gG=tx.a; gC=floor(vU.xy*4.+.002); bool shop=lay>11.5&&lay<14.5; if(shop) gC.y=0.;
       float gr=texture2D(tDet,vWP.xz*.02+vWP.y*.03).b; gW=tx.rgb*vC*(.84+.3*gr)*mix(.72,1.,smoothstep(0.,3.,vU.z));
       diffuseColor.rgb=mix(gW,tx.rgb*tx.rgb*.12,gG);`,
@@ -115,7 +115,7 @@ export function initMaterials() {
     fe: 'totalEmissiveRadiance+=diffuseColor.rgb*(uGlow*.16*pow(max(dot(normalize(vWP-cameraPosition),uSunDir),0.),3.)+vec3(1.,.55,.22)*uNight*.035);',
   });
   /* signs and billboards */
-  M.sign = patch(new T.MeshLambertMaterial({ map: M.signs }), 'sign', { vp: 'attribute float aF; varying float vF;', vm: 'vF=aF;', fp: 'varying float vF;', fe: 'float fl=vF>.9?step(.12,h21(vec2(floor(uTime*9.),vF*77.)))*.8+.2:1.; totalEmissiveRadiance+=diffuseColor.rgb*(uNight*(1.5-.75*max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)))*fl+.05);' });
+  M.sign = patch(new T.MeshLambertMaterial({ map: M.signs }), 'sign', { vp: 'attribute float aF; flat varying float vF;', vm: 'vF=aF;', fp: 'flat varying float vF;', fe: 'float fl=vF>.9?step(.12,h21(vec2(floor(uTime*9.),vF*77.)))*.8+.2:1.; totalEmissiveRadiance+=diffuseColor.rgb*(uNight*(1.5-.75*max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)))*fl+.05);' });
 }
 /** Additive glow billboards (lamps, lanterns, traffic lights). */
 export function haloMaterial(signals) {

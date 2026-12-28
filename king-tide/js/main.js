@@ -44,7 +44,7 @@ class Game {
   async warm() { const v = this.view; this.place(0); try { await Promise.race([v.r.compileAsync(v.scene, v.cam), new Promise(r => setTimeout(r, 6000))]); } catch { } KT.say('', .97); await breathe(); this.draw(1 / 60); await breathe(); }
   make(name) { const q = { ...QUALITY[name] }; q.id = name; q.px = PIXELS[name]; q.dpr = 2.2; q.reach = REACH[name]; return q; }
   guess(cv) { let r = ''; try { const g = document.createElement('canvas').getContext('webgl2'), x = g.getExtension('WEBGL_debug_renderer_info'); r = x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; g.getExtension('WEBGL_lose_context')?.loseContext(); } catch { } this.gpu = r; if (/swiftshader|llvmpipe|software|basic render/i.test(r)) return 'low'; if (this.small) return 'medium'; return (navigator.hardwareConcurrency || 4) >= 8 ? 'high' : 'medium'; }
-  setQuality(name) { const q = this.q = this.make(name), v = this.view; v.setQuality(q); G.env.setShadow(q); this.sim.setQuality(q); this.props.far = q.far; this.lx = 1e9; this.redraw = true; this.n = this.acc = 0; this.tried = null; }
+  setQuality(name) { const q = this.q = this.make(name), v = this.view; v.setQuality(q); G.env.setShadow(q); this.sim.setQuality(q); this.props.far = q.far; this.lx = 1e9; this.redraw = true; this.n = this.acc = this.slow = this.cap = 0; this.tried = null; }
 
   /* ---------- settings ---------- */
   async set(k, v) { this.settings[k] = v; storeSet(this.settings); await this.apply(k); }
@@ -78,9 +78,12 @@ class Game {
     this.touch.frame(dt); this.ui.frame(dt); this.snd.frame(dt); this.draw(dt);
   }
   /** Keep the picture smooth: sharpness first, then a lower quality level. Only ever steps down. */
+  /** Slow frames: draw fewer pixels first. If that does not help, the picture is not the problem. A steady 30 a second is a battery saver and is left alone; anything slower gets a lighter city. */
   tune(raw) {
-    if (raw > .25) { this.n = this.acc = 0; return; } this.acc += raw; this.n++; if (this.acc < 1.6 || this.n < 8) return; const ms = this.acc / this.n * 1000, v = this.view; this.n = this.acc = 0; this.ms = ms; const t = this.tried; if (t) { this.tried = null; if (ms > t.ms * .94) { t.bad = 1; this.stuck = (this.stuck || 0) + 1; if (this.stuck > 1) { v.scale = t.scale; v.resize(); this.idle = 14; } return; } this.stuck = 0; } if (this.idle > 0) { this.idle--; return; }
-    if (ms < 21.5) { this.slow = 0; return; } this.slow = (this.slow || 0) + 1; if (this.slow < 2) return; this.slow = 0; if (v.scale > .58) { this.tried = { ms, scale: v.scale }; v.scale = Math.max(.55, v.scale * .84); v.resize(); } else if (this.settings.quality === 'auto' && this.q.id !== 'low') { this.auto = this.q.id === 'high' ? 'medium' : 'low'; this.setQuality(this.auto); }
+    if (raw > .25) { this.n = this.acc = 0; return; } this.acc += raw; this.n++; if (this.acc < 1.6 || this.n < 8) return; const ms = this.acc / this.n * 1000, v = this.view; this.n = this.acc = 0; this.ms = ms; if (ms < 21.5) { this.slow = this.cap = 0; this.tried = null; return; } if (this.cap && ms < this.cap * 1.12) return;
+    const lower = () => { if (this.settings.quality !== 'auto' || this.q.id === 'low') return false; this.auto = this.q.id === 'high' ? 'medium' : 'low'; this.setQuality(this.auto); return true; }, t = this.tried;
+    if (t) { if (ms < t.ms * .94) this.tried = null; else if (t.n > 1) { v.scale = t.scale; v.resize(); this.tried = null; if (t.ms < 37 || !lower()) this.cap = t.ms; return; } }
+    this.slow = (this.slow || 0) + 1; if (this.slow < 2) return; this.slow = 0; if (v.scale > .58) { (this.tried ||= { ms, scale: v.scale, n: 0 }).n++; v.scale = Math.max(.55, v.scale * .84); v.resize(); } else if (!lower()) this.cap = ms;
   }
   place(dt) {
     const v = this.view, c = G.cam, m = v.cam; m.position.set(c.x, c.y, c.z); if (Math.abs(m.fov - c.fov) > .01) { m.fov = c.fov; m.updateProjectionMatrix(); } m.lookAt(c.tx, c.ty, c.tz);
@@ -91,15 +94,15 @@ class Game {
     const l = Math.hypot(c.tx - x, c.tz - z) || 1, f = e.R * .6, fx = x + (c.tx - x) / l * f, fz = z + (c.tz - z) / l * f; e.follow(fx, G.title ? 0 : p.pos().y, fz); v.plane = Math.max(P.ground(x, z, c.y + .5).h, e.level); if (v.plane > c.y - .3) v.plane = e.level;
     const px = v.H / (2 * Math.tan(v.cam.fov * PI / 360)); w.haloMat.uniforms.uPx.value = w.sigMat.uniforms.uPx.value = fl.gm.uniforms.uPx.value = px; this.fx.px?.(px);
     // vehicles
-    fl.begin(); pe.begin(); const T = G.t, me = p.car, far = 160 + 260 * q.far; if (!G.title && !(c.mode === 'play' && c.d < .75) && (!me || me.s.open)) pe.add(p);
+    fl.begin(); pe.begin(); const T = G.t, me = p.car, far = 160 + 260 * q.far; p.mount = me; if (!G.title && !(c.mode === 'play' && c.d < .75) && (!me || me.s.open)) pe.add(p);
     for (const k of G.cars) { if (k.gone) continue; const d = Math.hypot(k.x - x, k.z - z); if (d > far) continue; _v.id = k.id; _v.type = k.type; _v.x = k.x; _v.y = k.vy0; _v.z = k.z; _v.yaw = k.yaw; _v.pitch = k.pitch + k.dive; _v.roll = k.roll + k.lean; _v.c1 = k.c1; _v.c2 = k.c2; _v.lights = k.lights; _v.brake = k.brake; _v.siren = k.siren; _v.dmg = k.dmg; _v.steer = k.steer; _v.spin = k.spin; _v.lift = k.lift; fl.add(_v, night); const b = k.driver; if (b && b !== 'player' && k.s.open && !(b instanceof Ped) && b.look && d < q.reach) this.rider(k, b, dt, T, pe); }
     X.draw(x, z); fl.end();
-    for (const b of G.peds) { if (b.gone || b.inCar && !b.inCar.s.open) continue; if (Math.hypot(b.x - x, b.z - z) < q.reach) pe.add(b); } pe.end(); if (c.mode === 'play') this.marks.draw(x, z); else this.marks.draw(1e9, 1e9); this.fx.draw(); X.sky(U.uTime.value, x, z);
+    for (const b of G.peds) { if (b.gone || b.inCar && !b.inCar.s.open) continue; if (Math.hypot(b.x - x, b.z - z) < q.reach) { b.mount = b.inCar; pe.add(b); } } pe.end(); if (c.mode === 'play') this.marks.draw(x, z); else this.marks.draw(1e9, 1e9); this.fx.draw(); X.sky(U.uTime.value, x, z);
     // the player's own headlights
     const L = e.head; if (me && me.lights && !me.dead && !G.title) { const S = Math.sin(me.yaw), C = Math.cos(me.yaw), o = me.s.L * .46; L.position.set(me.x + S * o, me.y + .95, me.z + C * o); L.target.position.set(me.x + S * (o + 20), me.y - .5 - Math.sin(me.pitch) * 20, me.z + C * (o + 20)); L.intensity = 46 * night; } else L.intensity = 0;
     v.kick = damp(v.kick, 0, 3.2, dt); v.hurt = clamp(v.kick * .75 + (p.hp < 28 && p.alive && !G.title ? .2 + .1 * Math.sin(U.uTime.value * 5) : 0), 0, 1); v.fade = G.fade; const flat = !q.post; if (flat || this.flat) { this.flat = flat; this.veil.style.opacity = flat ? G.fade.toFixed(3) : 0; this.pain.style.opacity = flat ? v.hurt.toFixed(3) : 0; } v.sat = G.title ? 1 : G.locked === 'pinched' || G.locked === 'out' ? .45 : 1; v.render(e.exposure);
   }
-  rider(c, b, dt, T, pe) { const s = c.s, i = s.id, a = i === 'gnat' ? c.at(0, 0, -.32) : i === 'putter' ? c.at(0, .22, -.02) : i === 'heron' ? c.at(.32, .02, -2.75) : c.at(-.42, .1, -.5); b.x = a[0]; b.y = a[1]; b.z = a[2]; b.yaw = c.yaw; b.pv = .3; b.anim = i === 'gnat' || i === 'putter' ? 'scooter' : i === 'heron' ? 'tiller' : 'boat'; b.steer = c.st || 0; b.sp = 0; animate(b, b.on ? dt : 1, T); b.on = 1; pe.add(b); }
+  rider(c, b, dt, T, pe) { const s = c.s, i = s.id, a = i === 'gnat' ? c.at(0, 0, -.32) : i === 'putter' ? c.at(0, .22, -.02) : i === 'heron' ? c.at(.32, .02, -2.75) : c.at(-.42, .1, -.5); b.x = a[0]; b.y = a[1]; b.z = a[2]; b.yaw = c.yaw; b.pv = .3; b.anim = i === 'gnat' || i === 'putter' ? 'scooter' : i === 'heron' ? 'tiller' : 'boat'; b.steer = c.st || 0; b.sp = 0; animate(b, b.on ? dt : 1, T); b.on = 1; b.mount = c; pe.add(b); }
 }
 const BLANK = blank();
 const game = window.game = new Game(), start = data => game.boot(data || {}).catch(e => { console.error(e); KT.fail(tr('Something went wrong while building the city. Reload the page to try again.')); }), hot = window.claude?.hot;

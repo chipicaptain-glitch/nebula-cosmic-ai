@@ -17,7 +17,7 @@ export function carMaterial() {
     fe: `if(sl>4.5){ vec3 e=vec3(0.); if(sl<5.5) e=vC.rgb*(.12+vS.x*2.6); else if(sl<6.5) e=vC.rgb*(.05+vS.x*.45+vS.y*1.5); else if(sl<7.5) e=vC.rgb*.2;
         else if(sl<9.5){ float ph=fract(uTime*2.3+vS.z); float f=vS.z>.001?step(sl<8.5?.0:.5,ph)*step(ph,sl<8.5?.5:1.)*step(.35,fract(uTime*11.)):0.; e=vC.rgb*(.08+f*6.); } else e=vC.rgb*(uNight*1.7+.08); totalEmissiveRadiance+=e; }`,
     fo: `{ vec3 Vw=normalize(vWP-cameraPosition),Nw=inverseTransformDirection(normal,viewMatrix); vec3 rd=reflect(Vw,Nw); float fr=pow(1.-max(dot(-Vw,Nw),0.),4.);
-      float k=sl<1.5?mix(.055,.62,fr)*(1.-vS.w*.6):sl<2.5?mix(.22,.95,fr):sl>3.5&&sl<4.5?mix(.35,.8,fr):sl<3.5?fr*.12:fr*.3; vec3 ev=skyEnv(rd); outgoingLight+=ev*k+diffuseColor.rgb*vec3(1.,.74,.48)*uNight*.2*(.35+.65*max(Nw.y,0.)); }`,
+      float k=sl<1.5?mix(.055,.62,fr)*(1.-vS.w*.6):sl<2.5?mix(.22,.95,fr):sl>3.5&&sl<4.5?mix(.35,.8,fr):sl<3.5?fr*.12:fr*.3; vec3 ev=skyEnv(rd); outgoingLight+=ev*k+(diffuseColor.rgb*.2+(sl<1.5?.0075:0.)*(1.+5.*fr))*vec3(1.,.74,.48)*uNight*(.35+.65*max(Nw.y,0.)); }`,
   });
 }
 const _m = new T.Matrix4(), _w = new T.Matrix4(), _o = new T.Matrix4(), _q = new T.Quaternion(), _p = new T.Vector3(), _s = new T.Vector3(), _e = new T.Euler();

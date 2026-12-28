@@ -74,7 +74,7 @@ export class Car {
     } else { if (this.ground) { this.jx = this.x; this.jz = this.z; } this.ground = false; this.air += dt; this.vy -= g0 * dt; this.y = Math.max(yN, h); }
     // body attitude
     const hl = (hs[1] + hs[3]) / 2, hR = (hs[0] + hs[2]) / 2, gp = this.ground ? -Math.atan(slope) : clamp(-this.vy * .022, -.3, .4), gr = this.ground && !s.bike ? Math.atan((hl - hR) / (2 * tw)) : 0;
-    this.pitch = damp(this.pitch, gp, this.ground ? 16 : 2.4, dt); this.roll = damp(this.roll, gr, this.ground ? 16 : 2, dt); this.dive = damp(this.dive, this.ground ? clamp(-ax * .0042, -.05, .06) : 0, 6, dt); this.lean = damp(this.lean, s.bike ? -Math.atan(clamp(vf * this.w, -14, 14) / 13) * .95 : clamp(vf * this.w * .0052, -.085, .085), 7, dt);
+    this.pitch = damp(this.pitch, gp, this.ground ? 16 : 2.4, dt); this.roll = damp(this.roll, gr, this.ground ? 16 : 2, dt); this.dive = damp(this.dive, this.ground ? clamp(-ax * .0042, -.05, .06) : 0, 6, dt); this.lean = damp(this.lean, s.bike ? -Math.atan(clamp(vf * this.w, -14, 14) / 13) * .82 : clamp(vf * this.w * .0052, -.085, .085), 7, dt);
     this.vy0 = this.ground ? damp(this.vy0, this.y, 22, dt) : this.y; if (Math.abs(this.vy0 - this.y) > .3) this.vy0 = this.y + clamp(this.vy0 - this.y, -.3, .3); this.spin = (this.spin + vf / s.r * dt) % (PI * 2);
     for (let k = 0; k < 4; k++) { const f = k < 2 ? lf : -lr, l = k % 2 ? tw : -tw, pl = this.y - Math.tan(this.pitch) * f + Math.tan(this.roll) * l; this.lift[k] = this.ground ? clamp(hs[k] - pl, -.09, .1) : damp(this.lift[k], -.09, 8, dt); }
     this.collide(); if (this.depth > .12 && v > 2.5 && G.fx) G.fx.wake(this, level, dt); if (this.slip > .13 && this.ground && v > 4 && G.fx) G.fx.skid(this, dt);

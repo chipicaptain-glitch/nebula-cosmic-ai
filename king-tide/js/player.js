@@ -79,7 +79,6 @@ export class Player {
   on_drive(dt, I) {
     const c = this.car; if (!c) { this.state = 'foot'; return; } const s = c.s; let thr = I.gas, brk = I.brake, st = -I.steer;
     if (c.drown) { this.exit(true); return; } c.drive(this.hold ? 0 : thr, this.hold ? 1 : brk, st, I.hand); if (this.hold && c.fwd < .5) c.drive(0, 0, 0, true); c.lights = G.env.dark; c.keep = G.t; if (I.horn) { if (c.horn <= 0) G.snd?.horn(c); c.horn = .15; } this.sp = 0; const q = this.seat(c); this.x = q[0]; this.y = q[1]; this.z = q[2]; this.yaw = c.yaw; this.steer = st; this.anim = this.seatPose(c); this.pv = .3; this.aim = 0;
-    if (s.open) { this.lookRoll = c.lean; }
     if (I.useHit && !this.hold) { if (G.prompt && G.prompt.drive) G.prompt.run(); else this.exit(); }
     // one-handed shooting from the window
     if (I.gunStep) this.swap(I.gunStep); const lock = this.aimAt(I); if ((I.fireHit || I.fire && GUNS[this.gun].auto) && this.gun !== 'fist' && this.gun !== 'cracker') this.attack(lock, I);
