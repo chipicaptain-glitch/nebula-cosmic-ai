@@ -99,8 +99,8 @@ export class Extras {
     const [tx, tz] = toWorld(P.RAIL.u, t.v); t.x = tx; t.z = tz; t.y = w.railY(t.v); G.train = t;
     // burst hydrants
     const h = G.geyser; if (h && G.fx) { const a = G.t - h.t; if (a > 24) G.geyser = null; else { const f = 1 - smooth(18, 24, a); this.ht = (this.ht || 0) - dt; if (this.ht < 0) { this.ht = .028; const u = R(-.5, .5), v = R(-.5, .5); G.fx.add(h.x + u * .2, h.y + .3, h.z + v * .2, u * 1.6 + .4, R(8, 10.5) * (.35 + .65 * f), v * 1.6, R(.9, 1.35), .16, .75, .8, .92, .92, .55 * f + .1, 3, 0, 12, .25, .02); if (Math.random() < .25) G.fx.add(h.x + R(-1, 1), h.y + R(1, 3), h.z + R(-1, 1), .5, .4, .2, 1.4, .6, 1.8, .8, .9, .9, .16 * f, 0, 0, 1, .5); if (Math.random() < .2) G.fx.ring(h.x + R(-1.6, 1.6), h.y, h.z + R(-1.6, 1.6), .1, .8, .4); } } }
-    // street lamps go dark when they are knocked over
-    const A = w.halos?.geometry.attributes.aSz; if (A && G.props) { for (const p of G.props.fly) if (p.t === 'lamp' && p.f && p.h0 !== undefined && !p.dk) { p.dk = A.array[p.h0]; A.array[p.h0] = 0; A.needsUpdate = true; this.dark.push(p); } for (let k = this.dark.length - 1; k >= 0; k--) { const p = this.dark[k]; if (!p.f) { A.array[p.h0] = p.dk; p.dk = 0; A.needsUpdate = true; this.dark.splice(k, 1); } } }
+    // street lamps and traffic lights go dark when they are knocked over
+    if (w.halos && G.props) { const dim = (p, v) => { const A = (p.t === 'lamp' ? w.halos : w.sigs).geometry.attributes.aSz; for (let k = 0; k < (p.t === 'lamp' ? 1 : 3); k++) A.array[p.h0 + k] = v; A.needsUpdate = true; return A; }; for (const p of G.props.fly) if (p.f && p.h0 !== undefined && !p.dk) { p.dk = (p.t === 'lamp' ? w.halos : w.sigs).geometry.attributes.aSz.array[p.h0]; dim(p, 0); this.dark.push(p); } for (let k = this.dark.length - 1; k >= 0; k--) { const p = this.dark[k]; if (!p.f) { dim(p, p.dk); p.dk = 0; this.dark.splice(k, 1); } } }
     if (this.party > 0) this.fireworks(dt);
   }
   /** Fireworks over the river. */

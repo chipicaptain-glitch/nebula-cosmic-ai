@@ -70,7 +70,7 @@ export class Props {
   }
   /** Knock a breakable prop loose. */
   hit(p, vx, vz, power = 1) {
-    if (p.f || !p.brk) return false; p.col.off = 1; const h = p.t === 'lamp' || p.t === 'sign';
+    if (p.f || !p.brk) return false; p.col.off = 1; const h = p.t === 'lamp' || p.t === 'sign' || p.t === 'signal';
     p.f = { x: p.x, y: p.y + .05, z: p.z, rx: 0, ry: 0, rz: 0, vx: vx * (h ? .35 : .85), vz: vz * (h ? .35 : .85), vy: h ? 1 : 2.2 + Math.min(6, Math.hypot(vx, vz) * .22) * power, wx: (h ? .8 : 1) * (Math.random() * 6 - 3) + vz * .14, wz: (Math.random() * 6 - 3) * (h ? .3 : 1) - vx * .14, wy: Math.random() * 6 - 3, t: 0, rest: false, fall: h };
     if (h) { const a = Math.atan2(vx, vz) - p.th; p.f.dirx = Math.cos(a); p.f.dirz = -Math.sin(a); }
     this.fly.push(p); return true;

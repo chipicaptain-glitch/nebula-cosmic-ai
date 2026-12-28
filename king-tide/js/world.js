@@ -299,7 +299,7 @@ export class World {
     const mk = (o, mat) => { const g = new T.BufferGeometry(); for (const [k, v, n] of o) g.setAttribute(k, new T.BufferAttribute(new Float32Array(v), n)); const m = new T.Points(g, mat); m.frustumCulled = false; m.renderOrder = 6; this.scene.add(m); return m; };
     this.haloMat = haloMaterial(false); this.halos = mk([['position', this.halo.p, 3], ['aCol', this.halo.c, 3], ['aSz', this.halo.s, 1]], this.haloMat);
     const sp = [], sc = [], ss = [], sg = [], sd = [];
-    for (const p of P.PROPS) if (p.t === 'signal') { const n = P.NODES[p.n], fx = Math.sin(p.th), fz = Math.cos(p.th); for (let k = 0; k < 3; k++) { sp.push(p.x + fx * .24, p.y + 3.9 - k * .42 + .02, p.z + fz * .24); sc.push(...[[1, .16, .08], [1, .62, .1], [.12, 1, .62]][k]); ss.push(1.5); sg.push(n.i * 5 + n.j * 7, p.ax, k, 0); sd.push(fx, 0, fz); } }
+    for (const p of P.PROPS) if (p.t === 'signal') { p.h0 = sp.length / 3; const n = P.NODES[p.n], fx = Math.sin(p.th), fz = Math.cos(p.th); for (let k = 0; k < 3; k++) { sp.push(p.x + fx * .24, p.y + 3.9 - k * .42 + .02, p.z + fz * .24); sc.push(...[[1, .16, .08], [1, .62, .1], [.12, 1, .62]][k]); ss.push(1.5); sg.push(n.i * 5 + n.j * 7, p.ax, k, 0); sd.push(fx, 0, fz); } }
     this.sigMat = haloMaterial(true); this.sigs = mk([['position', sp, 3], ['aCol', sc, 3], ['aSz', ss, 1], ['aSig', sg, 4], ['aDir', sd, 3]], this.sigMat);
     const m = new T.Mesh(this.pool.geometry(), poolMaterial()); m.frustumCulled = false; m.renderOrder = 3; m.matrixAutoUpdate = false; this.scene.add(m); this.pools = m; this.pool = null;
   }

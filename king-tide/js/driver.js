@@ -40,7 +40,7 @@ export class Pilot {
     want *= 1 - .7 * smooth(.35, 1.5, Math.abs(a)); want = Math.max(want, 3.2); if (o.max !== undefined) want = Math.min(want, o.max); const e = want - vf; let thr = e > 0 ? clamp(e * .45, .12, 1) : 0, brk = e < -1.6 ? clamp(-e * .16, 0, 1) : 0; if (want < .5) { thr = 0; brk = vf > .5 ? 1 : 0; }
     // sideways slide control
     const vl = c.vx * Math.cos(c.yaw) - c.vz * Math.sin(c.yaw), st = clamp(a * 2.3 + (v > 7 ? clamp(vl / v, -.5, .5) * 1.1 : 0), -1, 1); c.drive(thr, brk, st, Math.abs(a) > 1.05 && v > 9 && v < 24 && !o.gentle);
-    if (v < 1.1 && thr > .2) { this.jam += dt; if (this.jam > (this.patience ?? 1.1)) { this.back = .8 + Math.random() * .8; this.jam = 0; } } else this.jam = Math.max(0, this.jam - dt * 2);
+    if (v < 1.1 && thr > .2) { this.jam += dt; if (this.jam > (this.patience ?? 1.1)) { const J = this.jp; this.jn = J && Math.hypot(J[0] - c.x, J[1] - c.z) < 9 ? Math.min(5, this.jn + 1) : 0; this.jp = [c.x, c.z]; this.back = .8 + Math.random() * .8 + this.jn * .45; this.jam = 0; if (this.jn && this.path && !this.loop) this.i = Math.min(this.path.length - 1, this.i + 2); } } else this.jam = Math.max(0, this.jam - dt * 2);
   }
   boat(tx, tz, want, a, dt) {
     const c = this.c; if (this.back > 0) { this.back -= dt; c.drive(0, 1, c.id % 2 ? .8 : -.8); return; } if (this.t < 0) { this.t = .12; const R = 9 + c.speed * 1.1; const ray = g => { const q = c.yaw + g; let r = P.raycast(c.x, c.y + .8, c.z, Math.sin(q), 0, Math.cos(q), R, .6); for (let s = 3; s < r; s += 2.2) if (G.env.level - P.ground(c.x + Math.sin(q) * s, c.z + Math.cos(q) * s, c.y + .8).h < c.s.draft + .1) { r = s; break; } return r / R; }; this.fr = [ray(0), ray(.42), ray(-.42)]; }

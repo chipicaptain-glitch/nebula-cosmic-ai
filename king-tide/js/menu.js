@@ -75,7 +75,7 @@ export class Menus {
   page_log() {
     const s = G.save, t = s.stats, m = s.done.length, M = MISSIONS.length, r = RACES.filter(q => s.races[q.id]).length, b = s.boats.length, j = Object.keys(s.jumps).length, pc = Math.round(60 * m / M + 15 * b / P.PAPER.length + 12 * j / P.RAMPS.length + 13 * r / RACES.length), h = Math.floor(t.time / 3600), mi = Math.floor(t.time / 60) % 60;
     const L = [['Story jobs', `${m} / ${M}`], ['Paper boats', `${b} / ${P.PAPER.length}`], ['Stunt jumps', `${j} / ${P.RAMPS.length}`], ['Races finished', `${r} / ${RACES.length}`], ['Money earned', money(t.earned)], ['Vehicles sold', s.sold], ['Driven', `${t.km.toFixed(1)} km`], ['By boat', `${t.boatKm.toFixed(1)} km`], ['Top speed', `${Math.round(t.top)} km/h`], ['Longest jump', `${t.jump.toFixed(1)} m`], ['Knocked out', t.ko], ['Things broken', t.smashed], ['Times pinched', t.pinched], ['Times out cold', t.out]];
-    return `<div class="log"><div class="score"><b>${pc}%</b><span>${T('of Tamarind')}</span><u><s style="width:${pc}%"></s></u><small>${T('Time played')} ${T(h ? `${h} h ${mi} min` : `${mi} min`)}</small></div><dl>${L.map(([a, v]) => `<div><dt>${T(a)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div>`;
+    return `<div class="log"><div class="score"><b>${pc}%</b><span>${T('of Tamarind')}</span><u><s style="width:${pc}%"></s></u><small>${T('Time played')} ${T(h ? `${h} h ${mi} min` : `${mi} min`)}</small></div><dl>${L.map(([a, v]) => `<div><dt>${T(a)}</dt><dd>${T(String(v))}</dd></div>`).join('')}</dl></div>`;
   }
   page_set() {
     const s = this.g.settings; let full = false; try { full = !!document.fullscreenEnabled; } catch { } const now = { ...s, lang: lang.id, calm: s.calm ?? calmNow() };

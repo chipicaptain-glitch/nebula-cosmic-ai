@@ -56,7 +56,7 @@ class Game {
   /* ---------- starting and stopping ---------- */
   wake() { this.snd.unlock(); }
   begin(save, quick) {
-    const s = save || fresh(); if (!save) wipe(); s.easy = this.settings.easy; this.sim.start(s); G.easy = s.easy; this.ui.reset(); this.input.clear(); document.getElementById('hud').hidden = false; G.playing = true; this.lx = 1e9; this.intro = null; this.snd.start(); if (s.x === null && !s.done.length) { if (quick) G.story.start('soup'); else this.intro = new Intro(this); } else { G.cam.snap(G.player.yaw); if (!quick) this.ui.toast('Welcome back'); } store(snapshot());
+    const s = save || fresh(), virgin = !s.done.includes('soup'); if (!save) wipe(); if (virgin) s.x = s.z = null; s.easy = this.settings.easy; this.sim.start(s); G.easy = s.easy; this.ui.reset(); this.input.clear(); document.getElementById('hud').hidden = false; G.playing = true; this.lx = 1e9; this.intro = null; this.snd.start(); if (virgin) { if (quick || save) { G.cam.snap(G.player.yaw); G.story.start('soup'); } else this.intro = new Intro(this); } else { G.cam.snap(G.player.yaw); if (!quick) this.ui.toast('Welcome back'); } store(snapshot());
   }
   toTitle() { autosave(); if (G.story.active) { G.story.stop(); G.story.hush(); } this.intro = null; this.input.unlock(); this.title.show(); }
   menuOpened() { G.paused = !G.title; this.input.unlock(); this.input.clear(); this.redraw = true; this.snd.pause(true); }

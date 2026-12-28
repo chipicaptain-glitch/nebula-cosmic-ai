@@ -340,7 +340,7 @@ function prop(t, u, v, dir = 0, s = 1, o) {
   PROPS.push(p); return p;
 }
 const solid = { tree: .32, tree2: .3, palm: .22, banyan: 2.4, lamp: .16, signal: .18, planter: .6, hydrant: .22, bin: .32, bench: .55, crate: .55, stool: .25, kiosk: 1.1, bollard: .14, mailbox: .3, cone: .22, sign: .1 };
-const breaks = new Set(['lamp', 'hydrant', 'bin', 'bench', 'crate', 'stool', 'mailbox', 'cone', 'sign', 'planter', 'bollard']);
+const breaks = new Set(['lamp', 'signal', 'hydrant', 'bin', 'bench', 'crate', 'stool', 'mailbox', 'cone', 'sign', 'planter', 'bollard']);
 
 function rowHouses(q, side, depth, R, o) {
   const a0 = side % 2 ? q.v0 + depth : q.u0, a1 = side % 2 ? q.v1 - depth : q.u1;

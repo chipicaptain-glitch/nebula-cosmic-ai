@@ -5,6 +5,7 @@ import { Car } from '../js/vehicle.js';
 import { SHOPS } from '../js/shops.js';
 import { load, fresh } from '../js/save.js';
 import { MISSIONS } from '../js/missions.js';
+import { missing } from './words.mjs';
 
 const all = MISSIONS.map(m => m.id), V = process.argv.includes('-v');
 let bad = 0; const ok = (c, t) => { if (!c) bad++; if (!c || V) console.log(`  ${c ? 'ok  ' : 'BAD '} ${t}`); return c; };
@@ -57,4 +58,4 @@ const S = {
     ok(true, `four minutes of mashing, seed ${seed}: ${places} places, ${G.cars.length} vehicles, ${G.peds.length} people, state ${P0.state}`);
   },
 };
-const name = process.argv[2]; if (!S[name]) { console.log('scenarios: ' + Object.keys(S).join(' ')); process.exit(1); } const t = performance.now(); try { S[name](); } catch (e) { bad++; console.log('  CRASH ' + (e.stack || e).split('\n').slice(0, 4).join('\n    ')); } console.log(`${bad ? 'FAIL' : 'PASS'} ${process.argv.slice(2).filter(a => a[0] !== '-').join(' ')} (${((performance.now() - t) / 1000).toFixed(1)} s${bad ? ', ' + bad + ' problems' : ''})`); process.exit(bad ? 1 : 0);
+const name = process.argv[2]; if (!S[name]) { console.log('scenarios: ' + Object.keys(S).join(' ')); process.exit(1); } const t = performance.now(); try { S[name](); } catch (e) { bad++; console.log('  CRASH ' + (e.stack || e).split('\n').slice(0, 4).join('\n    ')); } for (const w of missing()) ok(false, 'no Thai for: ' + w); console.log(`${bad ? 'FAIL' : 'PASS'} ${process.argv.slice(2).filter(a => a[0] !== '-').join(' ')} (${((performance.now() - t) / 1000).toFixed(1)} s${bad ? ', ' + bad + ' problems' : ''})`); process.exit(bad ? 1 : 0);

@@ -10,6 +10,7 @@ import { Pilot, Hunter, pathTo, roundPath } from '../js/driver.js';
 import { MISSIONS, wet } from '../js/missions.js';
 import { clearTimers } from '../js/player.js';
 import { PI, TAU, clamp, wrapA, lerp } from '../js/util.js';
+import { said } from './words.mjs';
 
 export { G, P, MISSIONS };
 export const DT = 1 / 60;
@@ -20,16 +21,16 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const inCanal = (u, v) => Math.abs(u) < 90 ? 'r' : u < 0 && Math.abs(v - 45) < 12 ? 'h' : u < 0 && Math.abs(u + 225) < 12 ? 'v' : '';
 /** Waypoints by water between two places. */
 function boatPath(x0, z0, x1, z1) {
-  const A = P.toLogic(x0, z0), B = P.toLogic(x1, z1), a = inCanal(...A), b = inCanal(...B) || (Math.abs(B[1] - 45) < 20 ? 'h' : Math.abs(B[0] + 225) < 20 ? 'v' : 'r'), J = [-225, 45], M = [-78, 45], o = []; const can = (u0, u1) => { const n = Math.ceil(Math.abs(u1 - u0) / 18); for (let k = 1; k <= n; k++) o.push([lerp(u0, u1, k / n), 45]); }, cav = (v0, v1) => { const n = Math.ceil(Math.abs(v1 - v0) / 18); for (let k = 1; k <= n; k++) o.push([-225, lerp(v0, v1, k / n)]); }, riv = (v0, v1) => { const n = Math.ceil(Math.abs(v1 - v0) / 25); for (let k = 1; k <= n; k++) { const v = lerp(v0, v1, k / n); o.push([P.riverC(v), v]); } };
+  const A = P.toLogic(x0, z0), B = P.toLogic(x1, z1), a = inCanal(...A), b = inCanal(...B) || (Math.abs(B[1] - 45) < 20 ? 'h' : Math.abs(B[0] + 225) < 20 ? 'v' : 'r'), J = [-225, 45], M = [-78, 45], o = []; const can = (u0, u1) => { const n = Math.ceil(Math.abs(u1 - u0) / 18); for (let k = 1; k <= n; k++) o.push([lerp(u0, u1, k / n), 45]); }, cav = (v0, v1) => { const n = Math.ceil(Math.abs(v1 - v0) / 18); for (let k = 1; k <= n; k++) o.push([-225, lerp(v0, v1, k / n)]); }, riv = (v0, v1) => { if (Math.abs(v1 - v0) < 45) return; const n = Math.ceil(Math.abs(v1 - v0) / 25); for (let k = 1; k <= n; k++) { const v = lerp(v0, v1, k / n); o.push([P.riverC(v), v]); } };
   const bu = clamp(B[0], -374, -100), bv = clamp(B[1], -16, 188); if (a === 'r') { if (b !== 'r') { if (Math.abs(A[1] - 45) > 40) riv(A[1], 45); o.push([-58, 45], M); if (b === 'h') can(-86, bu); else { can(-86, -225); cav(45, bv); } } else riv(A[1], B[1]); } else if (a === 'h') { if (b === 'v') { can(A[0], -225); cav(45, bv); } else if (b === 'h') can(A[0], bu); else { can(A[0], -86); o.push([-58, 45]); riv(45, B[1]); } } else if (a === 'v') { if (b === 'v') cav(A[1], bv); else { cav(A[1], 45); if (b === 'h') can(-225, bu); else { can(-225, -86); o.push([-58, 45]); riv(45, B[1]); } } } return o.map(q => P.toWorld(...q)).concat([[x1, z1]]);
 }
 
 export class Bot {
   constructor(sim, o = {}) { this.sim = sim; this.t = 0; this.skip = 0; this.log = []; this.side = 0; this.stuck = 0; this.verbose = o.verbose; this.fails = 0; this.last = ''; this.mark = 0; this.v = o.v ?? 21; G.ui = this.ui(); }
   /** A stand-in for the screen, so tests can see what a player would be told. */
-  ui() { const note = k => (...a) => { if (this.verbose && a[0]) this.say(k, a.slice(0, 3).filter(q => typeof q !== 'function' && typeof q !== 'object').join(' | ')); }; const u = {}; for (const k of ['hint', 'toast', 'obj', 'banner', 'mission', 'passed', 'ride', 'heatUp', 'count']) u[k] = note(k); for (const k of ['hurt', 'touchMode', 'cash', 'timer', 'gauge', 'teach', 'bars', 'race', 'credits']) u[k] = () => { }; u.sub = c => { if (c && this.verbose) this.say('  ' + c.who, c.text); }; u.failed = (n, t) => { this.fails++; this.failText = t; this.say('FAILED', n + ' | ' + t); this.retryAt = this.t + 1.5; }; u.shop = (s, i) => { this.shopItems = i; }; return u; }
+  ui() { const note = k => (...a) => { said(...a.slice(0, k === 'banner' || k === 'hint' ? 2 : 3)); if (this.verbose && a[0]) this.say(k, a.slice(0, 3).filter(q => typeof q !== 'function' && typeof q !== 'object').join(' | ')); }; const u = {}; for (const k of ['hint', 'toast', 'obj', 'banner', 'mission', 'passed', 'ride', 'heatUp', 'count']) u[k] = note(k); for (const k of ['hurt', 'touchMode', 'cash', 'timer', 'teach', 'bars', 'race', 'credits']) u[k] = () => { }; u.gauge = o => { if (o) said(o.label); }; u.sub = c => { if (c) said(c.who, c.text); if (c && this.verbose) this.say('  ' + c.who, c.text); }; u.failed = (n, t) => { said(n, t); this.fails++; this.failText = t; this.say('FAILED', n + ' | ' + t); this.retryAt = this.t + 1.5; }; u.shop = (s, i) => { said(s.name); for (const q of i) said(q.name, q.note); this.shopItems = i; }; return u; }
   say(k, t) { const p = G.player?.pos?.(), q = p ? P.toLogic(p.x, p.z).map(n => n.toFixed(0)).join(',') : ''; const s = `${this.t.toFixed(0).padStart(4)}s ${k}: ${t}  @${q}`; this.log.push(s); if (this.verbose) console.log(s); }
-  step() { const I = this.I = this.think(); this.t += DT; this.sim.step(DT, I); this.check(); }
+  step() { const I = this.I = this.think(); this.t += DT; this.sim.step(DT, I); if (G.prompt) said(G.prompt.text, G.prompt.sub); this.check(); }
   run(sec, until) { const n = Math.round(sec / DT); for (let k = 0; k < n; k++) { this.step(); if (until && until()) return true; } return !until; }
   check() { const p = G.player; for (const o of [p, ...G.cars, ...G.peds]) if (!isFinite(o.x + o.y + o.z + (o.yaw || 0))) throw new Error('NaN position: ' + (o.type || o.state) + ' at ' + this.t.toFixed(1)); }
 

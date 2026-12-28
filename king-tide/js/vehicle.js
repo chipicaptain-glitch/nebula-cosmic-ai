@@ -93,7 +93,7 @@ export class Car {
   collide() {
     const s = this.s, l = P.near(this.x, this.z, this.r + .5).slice(); for (const c of l) {
       if (c.off || c.ramp && this.rampT > 0 || this.y + .28 > c.y1 || this.y + s.H * .8 < c.y0 || c === this.skip) continue; const hit = c.box ? boxBox(this, c) : boxCyl(this, c); if (!hit) continue;
-      if (c.brk) { const v = this.speed; if (v > 1.6) { if (G.props) G.props.hit(c.prop, this.vx, this.vz); else c.off = 1; const k = 1 - clamp(.055 / s.mass, .01, .3) * (c.prop.t === 'lamp' || c.prop.t === 'planter' ? 2.2 : 1); this.vx *= k; this.vz *= k; if (s.bike && c.prop.t !== 'cone') this.w += (Math.random() - .5) * 2; G.snd?.clank(this, c.prop.t); if (this.driver === 'player') G.onSmash?.(c.prop); continue; } }
+      if (c.brk) { const v = this.speed; if (v > 1.6) { if (G.props) G.props.hit(c.prop, this.vx, this.vz); else c.off = 1; const k = 1 - clamp(.055 / s.mass, .01, .3) * (c.prop.t === 'lamp' || c.prop.t === 'signal' || c.prop.t === 'planter' ? 2.2 : 1); this.vx *= k; this.vz *= k; if (s.bike && c.prop.t !== 'cone') this.w += (Math.random() - .5) * 2; G.snd?.clank(this, c.prop.t); if (this.driver === 'player') G.onSmash?.(c.prop); continue; } }
       this.bump(hit, 0, 0, 0, .22, c);
     }
   }
@@ -133,7 +133,7 @@ const bx = { x: 0, z: 0, c: 1, s: 0, hx: 1, hz: 1 };
 /** Two vehicles meeting. Shares the impulse by weight. */
 export function carCar(a, b) {
   if (Math.abs(a.x - b.x) > a.r + b.r || Math.abs(a.z - b.z) > a.r + b.r || Math.abs(a.y - b.y) > 2.2) return false; bx.x = b.x; bx.z = b.z; bx.c = Math.cos(b.yaw); bx.s = Math.sin(b.yaw); bx.hx = b.s.W / 2; bx.hz = b.s.L / 2; const h = boxBox(a, bx); if (!h) return false;
-  const { nx, nz, d, cx, cz } = h, ma = a.s.mass * (a.heavy || 1), mb = b.s.mass * (b.heavy || 1), ka = mb / (ma + mb), kb = 1 - ka; a.sleep = b.sleep = false; a.x += nx * d * ka; a.z += nz * d * ka; b.x -= nx * d * kb; b.z -= nz * d * kb;
+  const { nx, nz, d, cx, cz } = h; if (a.prize && b.driver === 'player') G.onRub?.(a, b, cx, cz); else if (b.prize && a.driver === 'player') G.onRub?.(b, a, cx, cz); const ma = a.s.mass * (a.heavy || 1), mb = b.s.mass * (b.heavy || 1), ka = mb / (ma + mb), kb = 1 - ka; a.sleep = b.sleep = false; a.x += nx * d * ka; a.z += nz * d * ka; b.x -= nx * d * kb; b.z -= nz * d * kb;
   const ax = cx - a.x, az = cz - a.z, bX = cx - b.x, bz = cz - b.z, vx = a.vx + a.w * az - b.vx - b.w * bz, vz = a.vz - a.w * ax - b.vz + b.w * bX, vn = vx * nx + vz * nz; if (vn >= 0) return true;
   const ra = az * nx - ax * nz, rb = bz * nx - bX * nz, j = -1.25 * vn / (1 / ma + 1 / mb + ra * ra / (ma * a.k2) + rb * rb / (mb * b.k2)); a.vx += nx * j / ma; a.vz += nz * j / ma; a.w = clamp(a.w + ra * j / (ma * a.k2) * .8, -4, 4); b.vx -= nx * j / mb; b.vz -= nz * j / mb; b.w = clamp(b.w - rb * j / (mb * b.k2) * .8, -4, 4);
   const da = j / ma, db = j / mb; if (da > 1.2 || db > 1.2) { a.lastHit = b; b.lastHit = a; const push = Math.max(da, db); a.hit(Math.max(da, push * .35), cx, cz, b); b.hit(Math.max(db, push * .35), cx, cz, a); if ((a.driver === 'player') !== (b.driver === 'player')) G.onRam?.(a.driver === 'player' ? b : a, push); } return true;
