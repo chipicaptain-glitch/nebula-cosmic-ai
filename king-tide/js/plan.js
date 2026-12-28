@@ -687,6 +687,13 @@ for (const r of RAMPS) {
 export const PAPER = [[-21, -12], [-48, 75.6], [38, 97.6], [15, -118.4], [-52, -208.4], [-346, -318], [172.8, -128], [-255, 30], [208.8, 178], [432, 224], [560, 300], [-300, 412], [-395, 333], [293.8, 32], [375, -38], [-84, 352], [84, 384], [-60, -420], [62, -300], [-186, 226], [-440, -20], [505, -400], [575, 122], [-150, 396]].map(([u, v]) => { const [x, z] = toWorld(u, v); return { x, z, u, v }; });
 for (const b of PAPER) { for (let k = 0; k < 40; k++) { const g = ground(b.x, b.z), bad = g.kind === K.ROAD || g.h < SEA + .3 || near(b.x, b.z, .7).some(c => c.box ? Math.abs((b.x - c.x) * c.c - (b.z - c.z) * c.s) < c.hx + .7 && Math.abs((b.x - c.x) * c.s + (b.z - c.z) * c.c) < c.hz + .7 : Math.hypot(b.x - c.x, b.z - c.z) < c.r + .7); if (!bad) break; const a = k * 2.4, r = 1 + k * .45; [b.x, b.z] = toWorld(b.u + Math.cos(a) * r, b.v + Math.sin(a) * r); } b.y = ground(b.x, b.z).h; }
 // Solid parts of the extra scenery.
+// Moored boats, the ship and the legs of the quay cranes are solid as well. The houseboat has a deck to stand on and a roof to climb.
+{
+  const put = (u, v, th, l) => { const [x, z] = toWorld(u, v), c = Math.cos(th), s = Math.sin(th); for (const [a, b, hx, hz, y0, y1] of l) addBox(x + a * c + b * s, z - a * s + b * c, th, hx, hz, y0, y1); };
+  put(-29, 9.6, yawV(-29, 9.6) - PI / 2, [[0, -2.1, 2.72, 6.3, -4, .02], [0, 5.4, 1.6, 1.2, -4, .02], [0, 7.4, .7, .8, -4, .02], [0, 0, 2.36, 5.05, -.5, 2.42]]);
+  addBox(SITES.kwanBoat.x, SITES.kwanBoat.z, SITES.kwanBoat.yaw, 1.9, 6.4, -4, 1.9); put(DOCK.u1 + 19, 240, yawV(DOCK.u1 + 19, 240), [[0, 0, 12.5, 73, -8, 9]]);
+  for (const v of [165, 235, 310]) { const u = DOCK.u1 - 9, [x, z] = toWorld(u, v), th = yawU(u, v), c = Math.cos(th), s = Math.sin(th); for (const a of [-7, 7]) for (const b of [-6, 6]) addCyl(x + a * c + b * s, z - a * s + b * c, .9, -2, 27); }
+}
 for (const e of EXTRA) {
   const [x, z] = toWorld(e.u, e.v), y = H(e.u, e.v) + CURB; e.x = x; e.z = z; e.gy = y;
   if (e.t === 'wall') { e.yaw = e.ax ? yawV(e.u, e.v) : yawU(e.u, e.v); addBox(x, z, e.yaw, .14, e.len / 2, y - 2, y + e.h, { thin: 1 }); }

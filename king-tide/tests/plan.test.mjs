@@ -42,7 +42,7 @@ ok(over === 0, over + ' building corners on a road or canal');
 for (const [n, s] of Object.entries(P.SITES)) {
   const g = P.ground(s.x, s.z), y = g.h; let hit = null;
   for (const b of P.near(s.x, s.z, .5)) { if (b.y1 < y + .3 || b.y0 > y + 1.6) continue; const dx = s.x - b.x, dz = s.z - b.z; if (b.box ? Math.abs(dx * b.c - dz * b.s) < b.hx + .4 && Math.abs(dx * b.s + dz * b.c) < b.hz + .4 : Math.hypot(dx, dz) < b.r + .4) hit = b; }
-  if (n !== 'king' && n !== 'banyan') ok(!hit, `site ${n} is inside something ${JSON.stringify(hit && { p: hit.prop?.t, bid: hit.bid, cont: hit.cont })}`);
+  if (!['king', 'banyan', 'ship', 'kwanBoat'].includes(n)) ok(!hit, `site ${n} is inside something ${JSON.stringify(hit && { p: hit.prop?.t, bid: hit.bid, cont: hit.cont })}`);
 }
 console.log(`plan: ${P.B.length} buildings, ${P.PROPS.length} props, ${P.COL.length} colliders, ${P.EDGES.length} street segments, ${P.PARKS.length} parking spots, ${P.CONTAINERS.length} containers, ${P.BLOCKS.length} blocks (${Date.now() - t0} ms)`);
 const byT = {}; P.PROPS.forEach(p => byT[p.t] = (byT[p.t] || 0) + 1); console.log(JSON.stringify(byT));

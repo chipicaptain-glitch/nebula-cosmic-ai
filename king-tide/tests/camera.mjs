@@ -1,0 +1,16 @@
+// Does the camera keep a sensible distance everywhere? Puts the player on foot, in the water, in a car and in a boat all over
+// the map and reports places where the camera is squeezed against them or ends up inside something:  node tests/camera.mjs [n]
+import { boot, G, P, DT } from './bot.mjs';
+import { blank } from '../js/input.js';
+import { Car } from '../js/vehicle.js';
+const N = +(process.argv[2] || 220), sim = boot({ done: ['soup'], money: 100 }); G.traffic.density = 0; G.police.off = true; const p = G.player; let bad = 0; const R = (a, b) => a + Math.random() * (b - a), pick = l => l[Math.floor(Math.random() * l.length)];
+const inside = (x, y, z) => P.near(x, z, .1).find(c => !c.off && !c.thin && y > c.y0 && y < c.y1 && (c.box ? Math.abs((x - c.x) * c.c - (z - c.z) * c.s) < c.hx && Math.abs((x - c.x) * c.s + (z - c.z) * c.c) < c.hz : Math.hypot(x - c.x, z - c.z) < c.r));
+const spot = { foot: () => { for (; ;) { const [x, z] = P.toWorld(R(-480, 495), R(-430, 420)), g = P.ground(x, z); if ((g.kind === P.K.WALK || g.kind === P.K.ROAD) && G.env.level - g.h < .3 && !inside(x, g.h + 1, z)) return [x, z, R(-3.14, 3.14)]; } }, swim: () => { for (; ;) { const [x, z] = P.toWorld(R(-480, 495), R(-430, 420)), g = P.ground(x, z, G.env.level + .5); if (G.env.level - g.h > 1.5 && !inside(x, G.env.level - .2, z)) return [x, z, R(-3.14, 3.14)]; } }, drive: () => { const e = pick(P.EDGES.filter(q => !q.bridge)), f = Math.random() < .5 ? 1 : 0, c = R(e.c0 + e.ta + 4, e.c1 - e.tb - 4), [x, z] = P.toWorld(...P.lanePt(e, f, 0, c)); return [x, z, P.laneYaw(e, f, c)]; }, boat: () => { for (; ;) { const v = R(-400, 330), [x, z] = P.toWorld(P.riverC(v) + R(-22, 22), v); if (!inside(x, G.env.level + .3, z)) return [x, z, R(-3.14, 3.14)]; } } };
+for (const k of ['foot', 'swim', 'drive', 'boat']) {
+  let tight = 0, inn = 0, sum = 0; const show = []; for (let n = 0; n < N; n++) {
+    p.leaveNow(); G.cars.length = 0; G.peds.length = 0; const [x, z, yaw] = spot[k](); p.teleport(x, z, yaw, k === 'swim' ? G.env.level : 50); p.hp = 100; if (k === 'swim') { p.state = 'swim'; p.y = G.env.level - 1.42; } if (k === 'drive' || k === 'boat') { const c = new Car(k === 'boat' ? 'marlin' : pick(['meridian', 'gnat', 'mule', 'pocket']), x, z, yaw, {}); G.cars.push(c); p.board(c); } G.cam.snap(yaw);
+    const I = blank(); if (p.car) I.gas = .4; else I.my = 1; for (let q = 0; q < 45; q++) sim.step(DT, I); const c = G.cam, b = p.pos(), d = Math.hypot(c.x - b.x, c.y - b.y - 1.2, c.z - b.z), hit = inside(c.x, c.y, c.z), low = c.y < G.env.level + .1 || c.y < P.ground(c.x, c.z, c.y + .5).h; sum += d; if (d < 1.5) tight++; if (hit || low) inn++; if (d < 1.5 || hit || low) show.push(`${P.toLogic(b.x, b.z).map(q => q.toFixed(0))} yaw ${(yaw * 57.3).toFixed(0)} dist ${d.toFixed(1)}${hit ? ' inside ' + (hit.prop?.t || 'a wall') : ''}${low ? ' below the ground' : ''}`);
+  }
+  const limit = { foot: .1, swim: .06, drive: .02, boat: .02 }[k], ok = tight / N <= limit && inn / N <= .01; if (!ok) bad++; console.log(`  ${ok ? 'ok  ' : 'BAD '} ${k}: average ${(sum / N).toFixed(1)} m, too close ${tight} of ${N}, inside something ${inn}`); if (!ok || process.argv.includes('-v')) console.log(show.slice(0, 8).map(s => '       ' + s).join('\n'));
+}
+console.log(`${bad ? 'FAIL' : 'PASS'} camera`); process.exit(bad ? 1 : 0);
