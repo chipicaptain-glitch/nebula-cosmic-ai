@@ -18,6 +18,12 @@ for (const e of P.EDGES) for (const f of [0, 1]) for (let l = 0; l < e.lanes; l+
   }
 }
 ok(!blocked, `${blocked} blocked lane points of ${samples}`);
+// Junctions are clear as well: nothing solid stands in the road except the railway pillars.
+let junk = 0; for (const n of P.NODES.filter(q => q.type === 1)) for (let a = -10; a <= 10; a += 1.25) for (let b = -10; b <= 10; b += 1.25) {
+  const [x, z] = P.toWorld(n.u + a, n.v + b), g = P.ground(x, z); if (g.kind !== P.K.ROAD && g.kind !== P.K.DECK) continue;
+  for (const c of P.near(x, z, .6)) { if (c.brk || c.y1 < g.h + .3 || c.y0 > g.h + 1.5 || P.RAIL.piers.some(q => Math.hypot(q.x - c.x, q.z - c.z) < .2)) continue; const dx = x - c.x, dz = z - c.z; if (c.box ? Math.abs(dx * c.c - dz * c.s) < c.hx + .25 && Math.abs(dx * c.s + dz * c.c) < c.hz + .25 : Math.hypot(dx, dz) < c.r + .25) { if (junk++ < 9) console.log('blocked junction', n.u, n.v, 'at', (n.u + a).toFixed(1), (n.v + b).toFixed(1), JSON.stringify({ box: c.box, p: c.prop?.t, hx: c.hx, hz: c.hz, thin: c.thin })); } }
+}
+ok(!junk, `${junk} blocked junction points`);
 // 3. every road junction can reach every other one
 const roads = P.NODES.filter(n => n.type === 1), seen = new Set([roads[0].id]), q = [roads[0].id];
 while (q.length) for (const l of P.links(q.pop())) if (!seen.has(l.n)) { seen.add(l.n); q.push(l.n); }

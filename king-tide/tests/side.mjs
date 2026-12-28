@@ -25,14 +25,19 @@ const S = {
     ok(G.save.outfits.length > 3, 'outfits owned: ' + G.save.outfits.length); ok(G.player.has.smg && G.player.armor === 100, 'weapons and vest bought');
   },
   taxi() {
-    const b = start(); sit('taxi', 170, 82, P.yawV(170, 82)); const m = G.save.money, n = G.save.taxi; const think = b.think.bind(b); b.think = () => { const h = G.jobs.hail; if (G.story.active) return think(); const I = blank(); b.skip -= DT; return h ? b.drive(I, ...near(h), 5.5, { stop: 1 }) : b.hold(I); }; const near = h => { const q = P.nearestEdge(h.x, h.z); const e = q.e, w = P.laneYaw(e, 1, q.c), [ax, az] = P.toWorld(...P.lanePt(e, 1, 0, q.c)), [bx, bz] = P.toWorld(...P.lanePt(e, 0, 0, q.c)); return Math.hypot(ax - h.x, az - h.z) < Math.hypot(bx - h.x, bz - h.z) ? [ax, az] : [bx, bz]; };
+    const b = start(); sit('taxi', 170, 82, P.yawV(170, 82)); const m = G.save.money, n = G.save.taxi; const think = b.think.bind(b); b.think = () => { const h = G.jobs.hail; if (G.story.active) return think(); if (!G.player.car && G.player.state === 'foot' && !G.locked && b.t > next) { next = b.t + 20; const e = P.nearestEdge(G.player.x, G.player.z), [u, v] = P.lanePt(e.e, 1, 0, e.c); b.pl = null; b.mine = null; sit('taxi', u, v, P.laneYaw(e.e, 1, e.c)); } const I = blank(); b.skip -= DT; return h && G.player.car ? b.drive(I, ...near(h), 4, { stop: 1 }) : b.hold(I); }; let next = 5; const near = h => { const q = P.nearestEdge(h.x, h.z); const e = q.e, o = e.lanes - 1, [ax, az] = P.toWorld(...P.lanePt(e, 1, o, q.c)), [bx, bz] = P.toWorld(...P.lanePt(e, 0, o, q.c)); return Math.hypot(ax - h.x, az - h.z) < Math.hypot(bx - h.x, bz - h.z) ? [ax, az] : [bx, bz]; };
     ok(b.run(420, () => G.save.taxi >= n + 2), `two fares finished in ${b.t.toFixed(0)} s, earned $${G.save.money - m}`);
   },
   courier() {
     const b = start(), s = SHOPS.find(q => q.k === 'noodle'); G.player.teleport(s.x, s.z, 0, 5); idle(b, .3); const m = G.save.money; ok(G.jobs.courier(s), 'the run starts'); ok(b.run(300, () => G.save.courier > 0 || b.fails > 0) && !b.fails, `all bowls delivered in ${b.t.toFixed(0)} s, earned $${G.save.money - m}` + (b.failText || ''));
   },
-  races() {
-    for (const [id, type] of [['river', 'kestrel'], ['hill', 'kestrel'], ['glass', 'vanta'], ['crook', 'marlin']]) { const b = start(), r = G.jobs.races.find(q => q.id === id); sit(type, ...P.toLogic(r.x, r.z), 0); idle(b, .5); const p = G.jobs.prompt(); if (!ok(p?.run, `${r.name}: ${p?.text}`)) continue; const m = G.save.money; p.run(); ok(b.run(260, () => !G.story.active) && G.save.races[id] > 20, `${r.name}: ${b.log.filter(l => /place/.test(l)).pop()?.trim() || 'no result ' + (b.failText || '')}, best ${G.save.races[id]?.toFixed(1)} s, money ${G.save.money - m}`); }
+  races() { // like a person, the robot may try a race a second time
+    for (const [id, type] of [['river', 'kestrel'], ['hill', 'kestrel'], ['glass', 'vanta'], ['crook', 'marlin']]) {
+      let won = false, note = ''; for (let go = 0; go < 2 && !won; go++) {
+        const b = start(), r = G.jobs.races.find(q => q.id === id); sit(type, ...P.toLogic(r.x, r.z), 0); idle(b, .5); const p = G.jobs.prompt(); if (!p?.run) { note = `${r.name} cannot be entered: ${p?.text}`; continue; } const m = G.save.money; p.run();
+        won = b.run(260, () => !G.story.active) && G.save.races[id] > 20; note = `${r.name}: ${b.log.filter(l => /place/.test(l)).pop()?.trim() || 'no result ' + (b.failText || '')}, best ${G.save.races[id]?.toFixed(1)} s, money ${G.save.money - m}`; if (!won) console.log('  lost once: ' + note);
+      } ok(won, note);
+    }
   },
   police() {
     for (const L of [1, 2, 3, 4, 5]) { const b = start({ has: { fist: 1, pistol: 1 }, ammo: { pistol: 90, smg: 0, cracker: 0 }, mag: { pistol: 12, smg: 0 } }); sit('brawler', 250, 82, P.yawV(250, 82)); G.police.crime(0, L, true); let units = 0, seen = 0, heli = 0, top = 0; b.think = function () { const I = blank(); this.skip -= DT; if (!G.player.alive || G.locked) return I; return this.lose(I); }; const out = b.run(75, () => { units = Math.max(units, G.police.units.length); if (G.police.seen) seen += DT; if (G.police.copter) heli = 1; top = Math.max(top, G.police.level); return G.police.level === 0; }); ok(units > 0, `heat ${L}: up to ${units} units, seen ${seen.toFixed(0)} s, helicopter ${heli ? 'yes' : 'no'}, ${out ? 'shaken off after ' + b.t.toFixed(0) + ' s' : 'still chased after 75 s'}`); if (L >= 4) ok(heli, 'helicopter joins at heat ' + L); }

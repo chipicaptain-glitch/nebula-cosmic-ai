@@ -255,7 +255,7 @@ export function raycast(x, y, z, dx, dy, dz, max, pad = 0, skipThin = false) {
   const test = l => {
     for (let k = 0; k < l.length; k++) {
       const c = COL[l[k]]; if (c.st === stamp || c.off) continue; c.st = stamp;
-      if (skipThin && (c.thin || !c.box)) continue;
+      if (skipThin && (c.thin && skipThin !== 2 || !c.box)) continue;
       let t0 = 0, t1 = best;
       if (c.box) {
         const rx = x - c.x, rz = z - c.z;
@@ -698,9 +698,9 @@ for (const e of EXTRA) {
 }
 // Bridge rails and piers, canal walls, hump parapets.
 for (const b of BRIDGES) {
-  for (const s of [-1, 1]) for (let u = -86; u < 86; u += 8.6) {
-    const uu = u + 4.3, vv = b.v + s * (b.hw - .15), [x, z] = toWorld(uu, vv), d = deckY(b, uu);
-    addBox(x, z, yawU(uu, vv), .16, 4.4, d - 1.2, d + 1.15, { thin: 1 });
+  for (const s of [-1, 1]) for (let k = 0; k < 23; k++) {
+    const uu = -88 + k * 8, vv = b.v + s * (b.hw - .15), [x, z] = toWorld(uu, vv), d = deckY(b, uu);
+    addBox(x, z, yawU(uu, vv), .16, 4.08, d - 1.2, d + 1.15, { thin: 1 });
   }
   if (b.style !== 'cable') for (const u of b.style === 'barrier' ? [-48, -24, 0, 24, 48] : [-34, 0, 34]) {
     const [x, z] = toWorld(u, b.v); addBox(x, z, yawV(u, b.v), 1.6, b.hw - .5, -9, deckY(b, u) - 1);

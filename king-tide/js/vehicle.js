@@ -93,7 +93,7 @@ export class Car {
   collide() {
     const s = this.s, l = P.near(this.x, this.z, this.r + .5).slice(); for (const c of l) {
       if (c.off || c.ramp && this.rampT > 0 || this.y + .28 > c.y1 || this.y + s.H * .8 < c.y0 || c === this.skip) continue; const hit = c.box ? boxBox(this, c) : boxCyl(this, c); if (!hit) continue;
-      if (c.brk) { const v = this.speed; if (v > 1.6) { if (G.props) G.props.hit(c.prop, this.vx, this.vz); else c.off = 1; const k = 1 - clamp(.055 / s.mass, .01, .3) * (c.prop.t === 'lamp' || c.prop.t === 'signal' || c.prop.t === 'planter' ? 2.2 : 1); this.vx *= k; this.vz *= k; if (s.bike && c.prop.t !== 'cone') this.w += (Math.random() - .5) * 2; G.snd?.clank(this, c.prop.t); if (this.driver === 'player') G.onSmash?.(c.prop); continue; } }
+      if (c.brk) { const v = this.speed; if (G.t - (c.at ?? -9) > .2) c.from = G.t; c.at = G.t; const shove = v <= 1.6 && this.thr + this.brk > .3 && G.t - c.from > .4; if (v > 1.6 || shove) { if (G.props) { if (shove) { const f = (this.thr > this.brk ? 1 : -1) * 2.2; G.props.hit(c.prop, Math.sin(this.yaw) * f, Math.cos(this.yaw) * f); } else G.props.hit(c.prop, this.vx, this.vz); } else c.off = 1; const k = 1 - clamp(.055 / s.mass, .01, .3) * (c.prop.t === 'lamp' || c.prop.t === 'signal' || c.prop.t === 'planter' ? 2.2 : 1); this.vx *= k; this.vz *= k; if (s.bike && c.prop.t !== 'cone') this.w += (Math.random() - .5) * 2; G.snd?.clank(this, c.prop.t); if (this.driver === 'player') G.onSmash?.(c.prop); continue; } }
       this.bump(hit, 0, 0, 0, .22, c);
     }
   }

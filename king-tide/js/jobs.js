@@ -49,7 +49,7 @@ export class Jobs {
     const p = G.player, on = this.open && p.car?.type === 'taxi'; if (!on) { this.clearHail(); this.ht = 2; return; } if (!G.save.seen.taxi) { G.save.seen.taxi = 1; G.ui?.hint('You are driving a cab. People waving at the kerb will pay for a ride.', 6); }
     let h = this.hail; if (h && (h.p.gone || h.p.down || h.p.state === 'flee' || Math.hypot(h.x - b.x, h.z - b.z) > 230)) { this.clearHail(); h = null; this.ht = 3; }
     if (!h) { this.ht -= dt; if (this.ht > 0) return; const q = kerb(b.x, b.z, 45, 130); this.ht = 2; if (!q) return; const w = new Ped(G.passer(P.districtAt(q.x, q.z)), q.x, q.z, q.yaw, { keep: true, state: 'stand', act: 'wave', deaf: true }); G.peds.push(w); this.hail = { p: w, x: q.x, z: q.z, mark: G.marks ? G.marks.add({ x: q.x, z: q.z, y: q.y, kind: 'job', r: 1.4, tall: 22 }) : null }; return; }
-    if (Math.hypot(h.x - b.x, h.z - b.z) < 7.5 && p.car.speed < 1.5) this.fare(h);
+    if (Math.hypot(h.x - b.x, h.z - b.z) < 10.5 && p.car.speed < 1.5) this.fare(h);
   }
   fare(h) {
     const c = G.player.car, to = kerb(h.x, h.z, 190, 520, -1.6) || kerb(h.x, h.z, 120, 600, -1.6); if (!to) return; const w = h.p, d = Math.hypot(to.x - h.x, to.z - h.z), t0 = d * 1.35 / 12.5 + 14, name = P.DIST[P.districtAt(to.x, to.z)] || 'the far side'; this.pause(); G.peds.includes(w) || G.peds.push(w);
