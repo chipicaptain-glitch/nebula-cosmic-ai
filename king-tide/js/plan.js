@@ -598,7 +598,7 @@ SITES.noodle = claim('4,5', 'noodle', 3); SITES.noodle2 = claim('6,8', 'noodle',
 SITES.clinic2 = claim('2,7', 'clinic', 0);
 {
   const at = (u, v) => { const [x, z] = toWorld(u, v); return { x, z, yaw: yawV(u, v) }; };
-  SITES.home = at(-20.6, -6.5); SITES.pier = at(-47, 3.8); SITES.start = at(-24, 3.8); SITES.kwanSpot = at(-28.5, 75.6); SITES.boat = at(-15.6, -5); SITES.kwan = at(-55, 75.6); SITES.kwanBoat = at(PLATS[2].u1 + 2.5, 75.6);
+  SITES.home = at(-20.6, -6.5); SITES.pier = at(-47, 3.8); SITES.start = { ...at(-24, 3.8), yaw: yawU(-24, 3.8) - PI }; SITES.kwanSpot = at(-28.5, 75.6); SITES.boat = at(-15.6, -5); SITES.kwan = at(-55, 75.6); SITES.kwanBoat = at(PLATS[2].u1 + 2.5, 75.6);
   SITES.barrier = at(-88, 356); SITES.barrierE = at(88, 356);
   SITES.beach = at(-300, 402); SITES.ship = at(DOCK.u1 + 16, 262);
 }
@@ -765,9 +765,28 @@ export function nearestEdge(x, z, drivable = true) {
   }
   return best;
 }
-/** Street route between two world points. Returns world points [[x,z],...] along street centres. */
-export function route(x0, z0, x1, z1) {
-  const A = nearestEdge(x0, z0), Z = nearestEdge(x1, z1); if (!A || !Z) return [];
+/** Is the way between two points free of walls and railings at bumper height? Posts and trees do not count. r: half the width needed. */
+export function clear(x, y, z, qx, qz, r = 0) { const X = qx - x, Y = ground(qx, qz, 50).h - y, Z = qz - z, d = Math.hypot(X, Y, Z) || 1; return raycast(x, y + .7, z, X / d, Y / d, Z / d, d, r, 2) >= d - .1 - r; }
+/** Follow the ground in a straight line: no quay wall, bridge deck overhead or other big step on the way? Water counts as level. */
+function level(x, y, z, qx, qz) {
+  const n = Math.ceil(Math.hypot(qx - x, qz - z) / 2), at = (X, Z, top) => Math.max(SEA, ground(X, Z, top).h); let h = Math.max(SEA, y);
+  for (let k = 1; k <= n; k++) { const g = at(lerp(x, qx, k / n), lerp(z, qz, k / n), h + 1.3); if (h - g > 1.3) return false; h = g; }
+  return Math.abs(h - at(qx, qz, 50)) < 1.3;
+}
+/** The closest street that can be reached in a straight line. Beside or below a bridge that is not the bridge itself. */
+function edgeFrom(x, z, y = ground(x, z, 50).h) { const l = edgesNear(x, z); return l.find(q => clear(x, y, z, q.x, q.z) && level(x, y, z, q.x, q.z)) || l[0] || nearestEdge(x, z); }
+/** The streets around a world point, closest first: {e, c, d, x, z}. */
+function edgesNear(x, z, r = 90) {
+  const [u, v] = toLogic(x, z), o = [];
+  for (const e of EDGES) {
+    const p = e.ax ? v : u, q = e.ax ? u : v, c = clamp(p, e.c0, e.c1), d = Math.hypot(p - c, q - e.k);
+    if (d < r) { const w = e.ax ? toWorld(e.k, c) : toWorld(c, e.k); o.push({ e, c, d, x: w[0], z: w[1] }); }
+  }
+  return o.sort((a, b) => a.d - b.d);
+}
+/** Street route between two world points. Returns world points [[x,z],...] along street centres. y0: height of the start, for a place under a bridge. */
+export function route(x0, z0, x1, z1, y0) {
+  const A = edgeFrom(x0, z0, y0), Z = edgeFrom(x1, z1); if (!A || !Z) return [];
   const pt = (e, c) => (e.ax ? toWorld(e.k, c) : toWorld(c, e.k));
   const seg = (e, c0, c1, out) => { const n = Math.max(1, Math.ceil(Math.abs(c1 - c0) / 12)); for (let k = 0; k <= n; k++) out.push(pt(e, lerp(c0, c1, k / n))); };
   const out = [];

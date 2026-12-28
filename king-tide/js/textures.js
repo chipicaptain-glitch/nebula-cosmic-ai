@@ -6,6 +6,8 @@ export function canvas(w, h) { const c = document.createElement('canvas'); c.wid
 const R = rng(77);
 const S = 512, M = 128;                         // facade layer size, one window module
 
+/** A rectangle with round corners. Older browsers have no roundRect. */
+const stone = (g, x, y, w, h, r) => { g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
 function grime(g, w, h, n, a, dark = '40,36,30') {
   for (let k = 0; k < n; k++) { g.fillStyle = `rgba(${R.chance(.6) ? dark : '255,255,250'},${R() * a})`; const s = R.range(1, 9); g.fillRect(R() * w, R() * h, s * R.range(.5, 3), s); }
 }
@@ -172,7 +174,7 @@ const GROUND = [
     g.fillStyle = '#8b6c56'; g.fillRect(0, 0, S, S); for (let y = 0; y < S; y += 16) for (let x = 36 - (y / 16 % 2) * 16; x < S; x += 32) { const v = R.int(-22, 22); g.fillStyle = `rgb(${158 + v},${112 + v * .8 | 0},${86 + v * .7 | 0})`; g.fillRect(x + 1, y + 1, 30, 14); }
     g.fillStyle = '#b9ae98'; g.fillRect(0, 0, 36, S); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(36, 0, 3, S); for (let y = 0; y < S; y += 52) g.fillRect(0, y, 36, 2); grime(g, S, S, 300, .15);
   },
-  g => { g.fillStyle = '#7d7a70'; g.fillRect(0, 0, S, S); for (let j = 0; j < 11; j++) { let x = -R() * 40; while (x < S) { const w = R.range(36, 78), v = R.int(-20, 20); g.fillStyle = `rgb(${142 + v},${138 + v},${124 + v})`; g.beginPath(); g.roundRect(x + 2, j * 46.5 + 2, w - 4, 42.5, 7); g.fill(); x += w; } } for (let k = 0; k < 40; k++) { g.fillStyle = 'rgba(70,98,58,.22)'; g.beginPath(); g.arc(R() * S, R() * S, R.range(6, 26), 0, TAU); g.fill(); } grime(g, S, S, 300, .14); },
+  g => { g.fillStyle = '#7d7a70'; g.fillRect(0, 0, S, S); for (let j = 0; j < 11; j++) { let x = -R() * 40; while (x < S) { const w = R.range(36, 78), v = R.int(-20, 20); g.fillStyle = `rgb(${142 + v},${138 + v},${124 + v})`; g.beginPath(); stone(g, x + 2, j * 46.5 + 2, w - 4, 42.5, 7); g.fill(); x += w; } } for (let k = 0; k < 40; k++) { g.fillStyle = 'rgba(70,98,58,.22)'; g.beginPath(); g.arc(R() * S, R() * S, R.range(6, 26), 0, TAU); g.fill(); } grime(g, S, S, 300, .14); },
   g => { for (let x = 0; x < S; x += 32) { const v = R.int(-22, 22); g.fillStyle = `rgb(${142 + v},${110 + v},${78 + v})`; g.fillRect(x, 0, 32, S); g.fillStyle = 'rgba(30,20,12,.6)'; g.fillRect(x, 0, 2.5, S); g.fillStyle = 'rgba(60,40,24,.25)'; for (let k = 0; k < 9; k++) g.fillRect(x + R() * 28, R() * S, 1.5, R.range(30, 160)); } },
   g => { g.fillStyle = '#d9c491'; g.fillRect(0, 0, S, S); for (let k = 0; k < 7000; k++) { const v = R.int(-24, 20); g.fillStyle = `rgba(${220 + v},${198 + v},${150 + v},.6)`; g.fillRect(R() * S, R() * S, R.range(1, 3), 1.5); } g.strokeStyle = 'rgba(180,152,100,.25)'; g.lineWidth = 4; for (let y = 10; y < S; y += 34) { g.beginPath(); for (let x = 0; x <= S; x += 16) g.lineTo(x, y + Math.sin(x / S * TAU * 2 + y) * 6); g.stroke(); } },
   g => { g.fillStyle = '#5b5743'; g.fillRect(0, 0, S, S); for (let k = 0; k < 2600; k++) { const v = R.int(-22, 22); g.fillStyle = `rgba(${92 + v},${88 + v},${66 + v},.6)`; g.fillRect(R() * S, R() * S, R.range(2, 9), R.range(2, 6)); } },

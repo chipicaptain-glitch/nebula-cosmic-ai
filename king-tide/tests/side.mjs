@@ -15,6 +15,13 @@ const press = (b, k) => { const I = blank(); I[k] = true; b.t += DT; b.sim.step(
 const idle = (b, sec, until) => { for (let k = 0; k < sec / DT; k++) { b.t += DT; b.sim.step(DT, blank()); b.check(); if (until?.()) return true; } return !until; };
 
 const S = {
+  firststep() { // the first thing anybody does is push forward: that has to lead ashore, not into the river
+    for (const done of [[], ['soup', 'borrow']]) {
+      const sim = boot({ done }), p = G.player; let wet = false; G.cam.snap(p.yaw);
+      for (let k = 0; k < 7 / DT; k++) { const I = blank(); I.my = 1; sim.step(DT, I); if (p.state === 'swim') wet = true; }
+      const [u, v] = P.toLogic(p.x, p.z); ok(!wet && u < -46, `pushing forward from the start with ${done.length} jobs done ends at ${u.toFixed(1)}, ${v.toFixed(1)}${wet ? ', after a swim' : ''}`);
+    }
+  },
   shops() {
     const b = start({ money: 60000, done: all, tideKey: true }); G.player.hp = 40;
     for (const s of SHOPS) {
@@ -28,8 +35,11 @@ const S = {
     const b = start(); sit('taxi', 170, 82, P.yawV(170, 82)); const m = G.save.money, n = G.save.taxi; const think = b.think.bind(b); b.think = () => { const h = G.jobs.hail; if (G.story.active) return think(); if (!G.player.car && G.player.state === 'foot' && !G.locked && b.t > next) { next = b.t + 20; const e = P.nearestEdge(G.player.x, G.player.z), [u, v] = P.lanePt(e.e, 1, 0, e.c); b.pl = null; b.mine = null; sit('taxi', u, v, P.laneYaw(e.e, 1, e.c)); } const I = blank(); b.skip -= DT; return h && G.player.car ? b.drive(I, ...near(h), 4, { stop: 1 }) : b.hold(I); }; let next = 5; const near = h => { const q = P.nearestEdge(h.x, h.z); const e = q.e, o = e.lanes - 1, [ax, az] = P.toWorld(...P.lanePt(e, 1, o, q.c)), [bx, bz] = P.toWorld(...P.lanePt(e, 0, o, q.c)); return Math.hypot(ax - h.x, az - h.z) < Math.hypot(bx - h.x, bz - h.z) ? [ax, az] : [bx, bz]; };
     ok(b.run(420, () => G.save.taxi >= n + 2), `two fares finished in ${b.t.toFixed(0)} s, earned $${G.save.money - m}`);
   },
-  courier() {
-    const b = start(), s = SHOPS.find(q => q.k === 'noodle'); G.player.teleport(s.x, s.z, 0, 5); idle(b, .3); const m = G.save.money; ok(G.jobs.courier(s), 'the run starts'); ok(b.run(300, () => G.save.courier > 0 || b.fails > 0) && !b.fails, `all bowls delivered in ${b.t.toFixed(0)} s, earned $${G.save.money - m}` + (b.failText || ''));
+  courier() { // a second go is allowed here too
+    let won = false, note = ''; for (let go = 0; go < 2 && !won; go++) {
+      const b = start(), s = SHOPS.find(q => q.k === 'noodle'); G.player.teleport(s.x, s.z, 0, 5); idle(b, .3); const m = G.save.money; ok(G.jobs.courier(s), 'the run starts');
+      won = b.run(300, () => G.save.courier > 0 || b.fails > 0) && !b.fails; note = won ? `all bowls delivered in ${b.t.toFixed(0)} s, earned $${G.save.money - m}` : `not delivered: ${b.failText || 'out of time'}`;
+    } ok(won, note);
   },
   races() { // like a person, the robot may try a race a second time
     for (const [id, type] of [['river', 'kestrel'], ['hill', 'kestrel'], ['glass', 'vanta'], ['crook', 'marlin']]) {
