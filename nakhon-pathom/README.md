@@ -20,6 +20,10 @@ Works on a phone. Drag to turn, pinch to zoom, slide the time from morning to ni
 | `web/js/food.js` | what is sold to eat and drink, holding it, eating it |
 | `web/js/fun.js` | jump ramps, turbo, drifting and the town events |
 | `web/js/net.js`, `web/config.js` | accounts, saved progress, other players |
+| `web/js/club.js`, `halls.js` | names with a password, friends, the list of servers, admins; and the two menu pages for them |
+| `web/js/voice.js`, `mic-tap.js` | talking with whoever stands near |
+| `web/js/newyear.js` | the New Year event |
+| `firebase/make-rules.js` | writes `firebase/database.rules.json`; edit the rules here |
 | `tools/build_data.py`, `game_data.py` | turn the raw downloads into `web/data/` |
 | `tools/people_convert.js`, `people_textures.py` | turn Microsoft Rocketbox avatars into `web/people/` |
 | `tools/ui_pictures.js` | photographs the game's own models for the menus and writes `web/data/ui/`; run it again when a car, dish, hat or person changes (`NPM=/path/to/node_modules node tools/ui_pictures.js`) |
@@ -41,6 +45,12 @@ Walk, run, drive, work for coins, buy things, race, and play with friends in a t
 - **Town events (`fun.js`):** a new one every three minutes, worked out from the clock, so everybody in town gets the same one at the same time without a server. In turn: *โปรยทาน* (150 coins with ribbons fall at the stupa front or near one of three temples), *รถทองโปรยเหรียญ* (a golden pickup drives 0.8 to 1.3 km through real streets and drops coins to drive over; parked cars on its way are put aside until it has passed) and *ล่าหีบสมบัติ* (a chest beside a street, found by the hot and cold text). A card offers it 12 seconds before; the coloured line under the money and the "แข่ง" menu lead there too. Counts of the other players come with the `e` field that races already used.
 - **Driving for fun (`fun.js`, `drive` in `play.js`):** a turbo that refills by itself and faster with drifts and jumps, a drift button (Space on a keyboard, Shift for turbo) that scores angle and speed, and 12 ramps on real two-way streets at least 9.6 m wide with 84 m straight on both sides. Best jump and best drift are saved with the account.
 - **Private servers (`net.js`):** a six-character code or a link `game.html?s=code`, up to 16 people. The owner can make all cars free, remove people and close it. Typed chat works only there; the shared town has ready-made phrases.
+- **Servers (`halls.js`):** the menu lists the shared towns and every server players have opened to all, with how many are in each. A new one can take 2, 4, 6, 8, 12 or 16 people and be listed or by code only. The limit is held by the database rules (numbered places), not by the page.
+- **Names and friends (`club.js`):** an account can be just a name and a password. There is no way to recover a lost password, because no address is asked for. Friends are added by name or from the list of people here, and only friends and admins can see where somebody is.
+- **Admins (`club.js`):** four accounts in Firebase Authentication, one of them the owner. Their ids are in the code and the rules; their passwords are nowhere in this repository. They can speak to everybody at the top of the screen, give coins, set the weather and the hour, call events and fireworks, invite everybody over, mute, remove or ban a player, and close a server. The owner can suspend the other three. Every one of these is checked by the rules.
+- **Weather (`sky.js`):** sun, cloud, rain with wet streets, storm with lightning and thunder, fog, snow.
+- **Voice (`voice.js`):** off until switched on. Up to nine nearby players (five on phones), heard to 45 m and fainter with distance. Sound goes straight between players (WebRTC, one public STUN server, so the players' network addresses are visible to each other); where that fails it goes through the database at telephone quality, about 5 KB a second while somebody speaks. Nothing is recorded. Tested with two Chromium pages on one machine, not on real iPhones or iPads or across networks.
+- **New Year (`newyear.js`):** 25 December to 3 January, Thai time, or whenever an admin says. Numbers in lights, a countdown and a tree on the north plaza, one present a day with a party hat, twelve hidden boxes a day, fireworks every hour on the hour and for four minutes at midnight.
 Phone: always sideways, even with rotation locked (the page turns itself; it stands upright while you type). Drag on the left to walk, on the right to look. Keyboard: WASD or arrows, Shift to run, Space to jump or brake, E to get in and out.
 
 It picks one of three ways to keep accounts, in this order:

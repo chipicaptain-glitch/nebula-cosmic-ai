@@ -33,7 +33,7 @@ export const EVENTS = {
   flag: { name: 'เก็บธงทองรอบองค์พระ', does: 'เก็บให้ครบ 8 ผืนใน 90 วินาที', prize: 160, secs: 90 },
 };
 /** Fixed sayings for the shared town, where anybody may read along. */
-export const SAY = ['สวัสดี', 'ไปแข่งรถกัน', 'ตามมาทางนี้', 'รอแป๊บ', 'ขอบคุณ', 'เก่งมาก', 'ขอติดรถไปด้วย', 'ไปก่อนนะ'];
+export const SAY = ['สวัสดี', 'ไปแข่งรถกัน', 'ตามมาทางนี้', 'รอแป๊บ', 'ขอบคุณ', 'เก่งมาก', 'ขอติดรถไปด้วย', 'ไปก่อนนะ', 'สวัสดีปีใหม่', 'เปิดไมค์คุยกัน'];
 const PRIZE = [1, .6, .35], MAXLV = 10;
 
 export function makeLife(G) {

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-export const U = { night: { value: 0 }, fair: { value: 0 }, time: { value: 0 }, lamp: { value: 1 } };   // shared by every material
+export const U = { night: { value: 0 }, fair: { value: 0 }, time: { value: 0 }, lamp: { value: 1 }, wet: { value: 0 } };   // shared by every material
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Eu = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3();
 
 /** Share equal corners: a sculpted figure shrinks to a quarter, a box to three quarters. The picture is the same. */
@@ -85,14 +85,14 @@ export function faces(list) {
 export function mat(opts = {}, glsl = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, metalness: 0, ...opts });
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uNight: U.night, uFair: U.fair, uTime: U.time });
+    Object.assign(s.uniforms, { uNight: U.night, uFair: U.fair, uTime: U.time, uWet: U.wet });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vNW; varying vec2 vT; ${glsl.vpars || ''}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n vT = uv; { mat4 mm = modelMatrix;\n#ifdef USE_INSTANCING\n mm = modelMatrix * instanceMatrix;\n#endif\n vNW = normalize(mat3(mm) * objectNormal); vW = (mm * vec4(position, 1.)).xyz; } ${glsl.vert || ''}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vNW; varying vec2 vT; uniform float uNight, uFair, uTime;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vNW; varying vec2 vT; uniform float uNight, uFair, uTime, uWet;
       float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); } ${glsl.pars || ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${glsl.color || ''}`)
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${glsl.rough || ''}`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${glsl.rough || ''}\nif (uWet > .01) { float up = smoothstep(.75, .97, vNW.y) * uWet; diffuseColor.rgb *= 1. - .42 * up; roughnessFactor = mix(roughnessFactor, .12 + .42 * vn(vW.xz * .32) * vn(vW.xz * 1.3 + 7.), up * .9); }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${glsl.emit || ''}`);
   };
   m.customProgramCacheKey = () => JSON.stringify(glsl);
