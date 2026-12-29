@@ -2,7 +2,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-export const U = { night: { value: 0 }, fair: { value: 0 }, time: { value: 0 }, lamp: { value: 1 }, wet: { value: 0 } };   // shared by every material
+export const U = { night: { value: 0 }, fair: { value: 0 }, time: { value: 0 }, lamp: { value: 1 }, wet: { value: 0 }, power: { value: 1 }, shake: { value: new THREE.Vector2() } };   // shared by every material
+/** Lamps and lit windows: night, unless the power is out. `night` itself stays the plain answer to how dark it is. */
+U.glow = { get value() { return U.night.value * U.power.value; } };
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Eu = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3();
 
 /** Share equal corners: a sculpted figure shrinks to a quarter, a box to three quarters. The picture is the same. */
@@ -85,7 +87,7 @@ export function faces(list) {
 export function mat(opts = {}, glsl = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, metalness: 0, ...opts });
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uNight: U.night, uFair: U.fair, uTime: U.time, uWet: U.wet });
+    Object.assign(s.uniforms, { uNight: glsl.own ? U.night : U.glow, uFair: U.fair, uTime: U.time, uWet: U.wet });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vNW; varying vec2 vT; ${glsl.vpars || ''}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n vT = uv; { mat4 mm = modelMatrix;\n#ifdef USE_INSTANCING\n mm = modelMatrix * instanceMatrix;\n#endif\n vNW = normalize(mat3(mm) * objectNormal); vW = (mm * vec4(position, 1.)).xyz; } ${glsl.vert || ''}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vNW; varying vec2 vT; uniform float uNight, uFair, uTime, uWet;
@@ -98,6 +100,9 @@ export function mat(opts = {}, glsl = {}) {
   m.customProgramCacheKey = () => JSON.stringify(glsl);
   return m;
 }
+
+/** An earthquake moves whatever wears this, the higher the more; the feet stay put. */
+export const sway = m => { const f = m.onBeforeCompile, k = m.customProgramCacheKey; m.onBeforeCompile = s => { f(s); s.uniforms.uShake = U.shake; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uShake;').replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.xz += uShake * min(1.3, position.y / 9.);'); }; m.customProgramCacheKey = () => k() + '|sway'; return m; };
 
 /** A Thai temple roof: stacked tiers, each a steep upper slope and shallower skirts, field colour framed by a border colour.
  *  Ridge runs along z, centred at 0. Returns faces for Parts.add(). w = eave width, len = length, rise = ridge above eave. */

@@ -1,6 +1,7 @@
 // Vehicles you can drive: bodies lofted from side and top outlines, one instanced mesh per type, wheels that turn.
 import * as THREE from 'three';
 import { Parts, faces, mat, U } from './kit.js';
+import { bag, sewn, cloth } from './kru.js';
 
 /* what a surface is made of travels in uv.x */
 const PAINT = 0, GLASS = 1, BLACK = 2, CHROME = 3, HEAD = 4, TAIL = 5, AMBER = 6, FLAT = 7, FLASH = 8, FLASH2 = 9;
@@ -96,8 +97,8 @@ const MAKE = {
 };
 /* Working vehicles: the same bodies, fitted out. Colours and layout follow photographs of Thai ones. */
 const lamps = (B, y, z, w, c1 = '#d3121a', c2 = '#d3121a') => { B.of(BLACK).box(w, .05, .24, '#1a1c1e', 0, y, z).of(FLASH).box(w * .46, .11, .2, c1, -w * .25, y + .05, z).of(FLASH2).box(w * .46, .11, .2, c2, w * .25, y + .05, z).of(CHROME).box(.06, .12, .22, '#c9cdd0', 0, y + .05, z); };
-/** The cooler box of a food rider: 50 x 38 x 38 cm with a reflective band. */
-MAKE.rider = (B, hi) => { const o = MAKE.bike(B, hi); B.of(CHROME).tube([[-.17, .8, -.5], [-.19, .83, -.98], [.19, .83, -.98], [.17, .8, -.5]], .012, '#8d9295', 5); B.of(BLACK).box(.5, .37, .4, '#141618', 0, .85, -.8).box(.52, .07, .42, '#1c1f22', 0, 1.18, -.8); B.of(FLAT).box(.525, .035, .425, '#dfe4e6', 0, 1.13, -.8).box(.36, .2, .41, '#e2611c', 0, .9, -.803); return o; };
+/** A food rider's motorcycle: a rack, and the company's bag on it with its patches. */
+MAKE.rider = (B, hi) => { const o = MAKE.bike(B, hi); B.of(CHROME).tube([[-.17, .8, -.5], [-.19, .83, -.98], [.19, .83, -.98], [.17, .8, -.5]], .012, '#8d9295', 5); B.of(BLACK).box(.42, .02, .4, '#1c1f22', 0, .835, -.82); B.push(0, .856, -.82); bag(B, hi, k => B.of(k === 'metal' ? CHROME : FLAT)); B.pop(); return { ...o, wrap: () => [sewn().translate(0, .856, -.82), cloth()] }; };
 /** Ambulance: white van, yellow and green squares low on the side, red and blue lamps. */
 MAKE.ambu = (B, hi) => { const o = MAKE.van(B, hi), S = skin(o), q = { nz: hi ? 2 : 1, ns: hi ? 2 : 1, up: hi ? .012 : .03 }; B.of(FLAT); patch(B, S, -2.5, 1.95, 2.42, 2.95, '#d9ee2f', { ...q, nz: hi ? 24 : 8 }); const n = 18, st = 4.1 / n; for (let i = 0; i < n; i++) for (const r of [0, 1]) { const z = -2.42 + i * st; if (Math.abs(z + st / 2 + 1.55) < .52 && !r || Math.abs(z + st / 2 - 1.52) < .52) continue; patch(B, S, z, z + st, 1.42 + r * .5, 1.92 + r * .5, (i + r) % 2 ? '#d9ee2f' : '#118a50', q); }
   for (const s of [1, -1]) { for (const a of [0, 1.047, 2.094]) B.add(new THREE.BoxGeometry(.012, .4, .1), '#1c56b8', s * .952, 1.0, -2.12, a, 0, 0); } B.of(FLAT); patch(B, S, -2.5, .85, 6.92, 7.2, '#1c8a55', { ...q, nz: 8 }); B.of(FLAT).box(.9, .13, .03, '#d3121a', 0, 1.62, -2.625); lamps(B, 2.1, .72, 1.3, '#e01620', '#2a62ff'); lamps(B, 2.09, -2.2, .8, '#e01620', '#2a62ff'); return o; };
@@ -112,7 +113,7 @@ const wheel = (hi, bike) => { const B = new Body(!!hi), n = hi ? 24 : 12, w = bi
 
 /** One material for all: paint takes the instance colour, the rest keeps its own. aT.a: 0 parked, 1 lights by night, 2 braking. */
 const paint = () => mat({ roughness: .5, envMapIntensity: 1.15 }, {
-  vpars: 'attribute vec4 aT; varying vec4 vP;', vert: 'vP = aT;', pars: 'varying vec4 vP; float kd;', color: 'kd = floor(vT.x + .5); if (kd < .5) diffuseColor.rgb *= vP.rgb;',
+  own: 1, vpars: 'attribute vec4 aT; varying vec4 vP;', vert: 'vP = aT;', pars: 'varying vec4 vP; float kd;', color: 'kd = floor(vT.x + .5); if (kd < .5) diffuseColor.rgb *= vP.rgb;',
   rough: 'roughnessFactor = kd < .5 ? .30 : kd < 1.5 ? .06 : kd < 2.5 ? .72 : kd < 3.5 ? .22 : kd < 6.5 ? .16 : .55;',
   emit: `metalnessFactor = kd < .5 ? .18 : kd > 2.5 && kd < 3.5 ? .9 : 0.; { float on = step(.5, vP.a), br = step(1.5, vP.a); if (kd > 3.5 && kd < 4.5) totalEmissiveRadiance += vec3(3., 2.8, 2.3) * uNight * on; if (kd > 4.5 && kd < 5.5) totalEmissiveRadiance += vec3(1.5, .03, .02) * (uNight * on * .8 + br * 1.4); if (kd > 7.5) { float f = fract(uTime * 1.9 + (kd > 8.5 ? .5 : 0.)); totalEmissiveRadiance += diffuseColor.rgb * (.25 + on * 6. * step(f, .5) * step(.3, fract(f * 5.))); } totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .74, .44) * uNight * .13; }` });
 
@@ -121,7 +122,7 @@ export const SPEC = {
   bike: { name: 'มอเตอร์ไซค์', top: 33, acc: 9, turn: .62, base: 1.24, r: [.4, .92], seat: [0, .80, -.2], hands: [.325, 1.09, .15], bar: [.84, .54], feet: [.17, .32, .1], two: true, rider: [0, .82, -.56] }, tuktuk: { name: 'ตุ๊กตุ๊ก', top: 22, acc: 5, turn: .66, base: 2.17, r: [.7, 1.5], seat: [0, .85, .28], hands: [.31, 1.2, .635], bar: [.88, .47], feet: [.16, .42, .72], rider: [.28, .9, -.7] }, songthaew: { name: 'รถสองแถว', top: 32, acc: 5, turn: .5, base: 3.3, r: [.96, 3.0], seat: null },
 };
 /* fitted-out and special ones drive like the body they are built on */
-for (const [k, as, o] of [['rider', 'bike', { name: 'มอเตอร์ไซค์ส่งอาหาร' }], ['ambu', 'van', { name: 'รถพยาบาล', top: 44, acc: 7.6 }], ['fire', 'pickup', { name: 'รถดับเพลิง', top: 42, acc: 7.2 }], ['cop', 'pickup', { name: 'รถตำรวจ', top: 52, acc: 9.5 }]]) SPEC[k] = { ...SPEC[as], ...o, as };
+for (const [k, as, o] of [['rider', 'bike', { name: 'มอเตอร์ไซค์ครูไกด์' }], ['ambu', 'van', { name: 'รถพยาบาล', top: 44, acc: 7.6 }], ['fire', 'pickup', { name: 'รถดับเพลิง', top: 42, acc: 7.2 }], ['cop', 'pickup', { name: 'รถตำรวจ', top: 52, acc: 9.5 }]]) SPEC[k] = { ...SPEC[as], ...o, as };
 SPEC.gt = { name: 'รถสปอร์ต', top: 60, acc: 12, turn: .5, base: 2.75, r: [.99, 2.3], seat: null, half: .84 };
 /** The plain body a vehicle is built on. */
 export const plain = k => SPEC[k]?.as || k;
@@ -134,7 +135,7 @@ const M = new THREE.Matrix4(), N = new THREE.Matrix4(), Q = new THREE.Quaternion
 export class Fleet {
   constructor(max, phone) {
     this.root = new THREE.Group(); this.m = paint(); this.sets = {}; this.wheels = {};
-    for (const k of Object.keys(MAKE)) { if (!max[k] && (SPEC[k].as || SPEC[k].half)) continue; const n = max[k] || 8, B = new Body(), L = new Body(false), o = MAKE[k](B, true); MAKE[k](L, false); const mk = (g, c) => { const i = new THREE.InstancedMesh(g, this.m, c), t = new THREE.InstancedBufferAttribute(new Float32Array(c * 4).fill(1), 4); t.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aT', t); i.frustumCulled = false; i.castShadow = i.receiveShadow = true; i.count = 0; this.root.add(i); return i; }; this.sets[k] = { o, hi: mk(B.geometry(), phone ? 6 : 16), lo: mk(L.geometry(), n), cars: [] }; }
+    for (const k of Object.keys(MAKE)) { if (!max[k] && (SPEC[k].as || SPEC[k].half)) continue; const n = max[k] || 8, B = new Body(), L = new Body(false), o = MAKE[k](B, true); MAKE[k](L, false); const mk = (g, c) => { const i = new THREE.InstancedMesh(g, this.m, c), t = new THREE.InstancedBufferAttribute(new Float32Array(c * 4).fill(1), 4); t.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aT', t); i.frustumCulled = false; i.castShadow = i.receiveShadow = true; i.count = 0; this.root.add(i); return i; }; const s = this.sets[k] = { o, hi: mk(B.geometry(), phone ? 6 : 16), lo: mk(L.geometry(), n), cars: [] }; if (o.wrap) { s.wrap = new THREE.InstancedMesh(...o.wrap(), n); s.wrap.frustumCulled = false; s.wrap.receiveShadow = true; s.wrap.count = 0; this.root.add(s.wrap); } }
     for (const [k, b] of [['car', false], ['bike', true]]) for (const hi of [1, 0]) { const g = wheel(hi, b), c = hi ? 64 : 520, i = new THREE.InstancedMesh(g, this.m, c); g.setAttribute('aT', new THREE.InstancedBufferAttribute(new Float32Array(c * 4), 4)); i.frustumCulled = false; i.receiveShadow = true; i.castShadow = !!hi; i.count = 0; this.root.add(i); this.wheels[k + hi] = i; }
   }
   add(kind, color) { const c = { kind, color: color || COLORS[0], x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, steer: 0, spin: 0, light: 1, show: true }; this.sets[kind].cars.push(c); return c; }
@@ -143,11 +144,11 @@ export class Fleet {
   flush(eye, far = 420) {
     for (const w of Object.values(this.wheels)) w.count = 0;
     for (const k in this.sets) {
-      const s = this.sets[k], as = plain(k), b = as === 'bike' ? 'bike' : 'car'; s.hi.count = s.lo.count = 0; for (const c of s.cars) { c.d = c.show ? Math.hypot(c.x - eye.x, c.z - eye.z) : 1e9; } s.cars.sort((a, b) => a.d - b.d);
-      for (const c of s.cars) { if (c.d > far) break; let t = c.d < 38 && s.hi.count < s.hi.instanceMatrix.count ? s.hi : s.lo; if (t.count >= t.instanceMatrix.count) continue; const i = t.count++; this.matrix(c); t.setMatrixAt(i, M); t.geometry.attributes.aT.setXYZW(i, c.color.r, c.color.g, c.color.b, c.light);
+      const s = this.sets[k], as = plain(k), b = as === 'bike' ? 'bike' : 'car'; s.hi.count = s.lo.count = 0; if (s.wrap) s.wrap.count = 0; for (const c of s.cars) { c.d = c.show ? Math.hypot(c.x - eye.x, c.z - eye.z) : 1e9; } s.cars.sort((a, b) => a.d - b.d);
+      for (const c of s.cars) { if (c.d > far) break; let t = c.d < 38 && s.hi.count < s.hi.instanceMatrix.count ? s.hi : s.lo; if (t.count >= t.instanceMatrix.count) continue; const i = t.count++; this.matrix(c); t.setMatrixAt(i, M); t.geometry.attributes.aT.setXYZW(i, c.color.r, c.color.g, c.color.b, c.light); if (s.wrap && c.d < 140 && s.wrap.count < s.wrap.instanceMatrix.count) s.wrap.setMatrixAt(s.wrap.count++, M);
         const F = this.wheels[b + 1], w = t === s.hi && c.d < 24 && F.count + 4 <= F.instanceMatrix.count ? F : this.wheels[b + 0], R = s.o.R, half = { sedan: .77, pickup: .8, van: .8, songthaew: .79, tuktuk: .55, bike: 0 }[as] ?? .84; if (c.d > 170) continue;
         s.o.arch.forEach((z, a) => { const front = a === s.o.arch.length - 1, one = as === 'bike' || as === 'tuktuk' && front; for (const q of one ? [0] : [-1, 1]) { if (w.count >= w.instanceMatrix.count) return; E.set(c.spin / R, front ? c.steer : 0, 0); N.compose(W.set(q * half, R, z), Q.setFromEuler(E), P.set(k === 'tuktuk' ? .62 : 1, 1, 1).multiplyScalar(R)); if (b === 'car') { N.elements[0] *= .68 / R; N.elements[1] *= .68 / R; N.elements[2] *= .68 / R; } w.setMatrixAt(w.count++, N.premultiply(M)); } }); }
-      for (const t of [s.hi, s.lo]) { t.instanceMatrix.needsUpdate = true; t.geometry.attributes.aT.needsUpdate = true; t.visible = t.count > 0; }
+      for (const t of [s.hi, s.lo]) { t.instanceMatrix.needsUpdate = true; t.geometry.attributes.aT.needsUpdate = true; t.visible = t.count > 0; } if (s.wrap) { s.wrap.instanceMatrix.needsUpdate = true; s.wrap.visible = s.wrap.count > 0; }
     }
     for (const w of Object.values(this.wheels)) { w.instanceMatrix.needsUpdate = true; w.visible = w.count > 0; }
   }

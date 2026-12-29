@@ -36,7 +36,7 @@ const SHOTS = {
   // together to the stupa at night; the buttons go and the name comes
   night: { coins: 690, n: 330, js: `api.lit(19.7); thin(3); const go_ = await drive('bike', 3, [-51, -352], [-22, -128], 9.5), d = k => { go_(k); if (api.me.z > -268) { hold('a-gas', 0); hold('a-brake', api.me.car.v > .4); } if (k > 96) { api.view.free = 9; const u = Math.min(1, (k - 96) / 130), e = u * u * (3 - 2 * u); api.view.yaw = api.me.car.yaw + .3 * e; api.view.pitch = .2 - .19 * e; } }; await gang('ride'); settle(60, k => { d(k); G(k); }); return k => { d(k); G(k); document.getElementById('hud').style.opacity = dots.style.opacity = Math.max(0, Math.min(1, (92 - k) / 10)); document.getElementById('tags').style.opacity = Math.max(0, Math.min(1, (92 - k) / 10)); };` },
 };
-Object.assign(SHOTS, require('./update_shots.js'), require('./update2_shots.js'));
+Object.assign(SHOTS, require('./update_shots.js'), require('./update2_shots.js'), process.env.SHOTS ? require(process.env.SHOTS) : {});
 const HELP = `
   const TURN = window.T = ${T}, $ = s => typeof s === 'function' ? s() : document.querySelector(s);
   const dots = document.createElement('div'); dots.style.cssText = 'position:absolute;inset:0;z-index:40;pointer-events:none'; document.getElementById('game').append(dots); window.dots = dots;

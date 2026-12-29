@@ -34,7 +34,7 @@ export function makeSky(renderer, scene, small = false) {
     [.005, C(.13, .20, .42), C(1.0, .52, .24), C(1.5, .62, .16), C(1.25, .60, .36), C(.40, .30, .40), C(1, .48, .20), 1.3, 1.6, .62, .00020],
     [.13, C(.11, .29, .64), C(.98, .82, .62), C(1.3, .82, .40), C(1.2, 1.02, .84), C(.74, .70, .74), C(1, .74, .46), 3.1, 1.35, .60, .00018],
     [.42, C(.09, .27, .64), C(.60, .76, .92), C(1, .92, .74), C(1.08, 1.08, 1.08), C(.80, .85, .92), C(1, .93, .81), 3.7, 1.3, .55, .00015]];
-  let hour = 12, now = full('sun'), from = now, to = now, kind = 'sun', t = 1, baked = 0, flash = 0, next = 6, clap = null; const lum = c => c.r * .3 + c.g * .59 + c.b * .11, G = new THREE.Color();
+  let hour = 12, now = full('sun'), from = now, to = now, kind = 'sun', t = 1, baked = 0, flash = 0, next = 6, clap = null, calm = 0; const lum = c => c.r * .3 + c.g * .59 + c.b * .11, G = new THREE.Color();
   /** Colours for this hour and this weather. */
   const paint = () => {
     const s = sunAt(hour), y = Math.min(Math.max(s.y, K[0][0]), .42), w = now; let i = 0; while (i < K.length - 2 && y > K[i + 1][0]) i++; const A = K[i], B = K[i + 1], f = step(A[0], B[0], y), num = j => mix(A[j], B[j], f), day = step(-.10, .05, s.y);
@@ -57,10 +57,12 @@ export function makeSky(renderer, scene, small = false) {
   /** cover: the viewer is indoors, nothing falls there. Gives how loud the rain is, and calls thunder(distance) after a flash. */
   const tick = (dt, cam, cover, thunder, h) => {
     if (t < 1) { t = Math.min(1, t + dt / 5); const k = step(0, 1, t); for (const n of PARTS) now[n] = mix(from[n], to[n], k); paint(); if ((baked += dt) > 1.2 || t === 1) bake(); }
-    const bolt = SKY[kind].bolt; if (bolt && (next -= dt) < 0) { next = 5 + Math.random() * 9; flash = 1; const d = 300 + Math.random() * 1800; clap = { d, in: d / 343 }; } if (clap && (clap.in -= dt) < 0) { thunder?.(clap.d); clap = null; } flash = Math.max(0, flash - dt * 2.4); const fl = flash > 0 ? flash * (.55 + .45 * Math.sin(flash * 34)) : 0; u.bolt.value = fl; if (bolt || fl) hemi.intensity = (hemi.userData.base ??= hemi.intensity) + fl * 3.2; else delete hemi.userData.base; if (t < 1) delete hemi.userData.base;
+    const bolt = SKY[kind].bolt; calm -= dt; if (bolt && (next -= dt) < 0) { next = 5 + Math.random() * 9; flash = 1; calm = 1.2; const d = 300 + Math.random() * 1800; clap = { d, in: d / 343 }; } if (clap && (clap.in -= dt) < 0) { thunder?.(clap.d); clap = null; } flash = Math.max(0, flash - dt * 2.4); const fl = flash > 0 ? flash * (.55 + .45 * Math.sin(flash * 13)) : 0; u.bolt.value = fl; if (bolt || fl) hemi.intensity = (hemi.userData.base ??= hemi.intensity) + fl * 3.2; else delete hemi.userData.base; if (t < 1) delete hemi.userData.base;
     const open = cover ? 0 : 1; wu.eye.value.copy(cam); wu.wind.value = now.wind; wu.h.value = h || 500; wu.lit.value = .35 + .75 * Math.min(1, lum(u.grey.value) * 2.2 + .12) + fl; drops.geometry.instanceCount = Math.round(N * Math.min(1, now.rain / 1.9) * open); drops.visible = drops.geometry.instanceCount > 0; flakes.visible = now.snow > .02 && !!open; flakes.geometry.setDrawRange(0, Math.round(F * now.snow)); U.wet.value = now.wet * open; return now.rain * (cover ? .35 : 1);
   };
   /** Keep the shadow box around what the viewer is looking at. */
   const own = [0, 1].map(k => ({ map: null, matrix: k ? new THREE.Matrix4() : sun.shadow.matrix, last: new THREE.Vector4() })); let cur = 0, last = own[0].last; /* a second pair of eyes keeps its own shadow picture */ const eye = k => { if (k === cur) return; own[cur].map = sun.shadow.map; cur = k; sun.shadow.map = own[k].map; sun.shadow.matrix = own[k].matrix; last = own[k].last; if (!sun.shadow.map) last.set(1e9, 0, 0, 1); }; const aim = (t, dist, q) => { const r = Math.min(Math.max(dist * .75, 60), 900), gr = r / 6, x = Math.round(t.x / gr) * gr, z = Math.round(t.z / gr) * gr; if (Math.abs(last.w / r - 1) < .15 && last.x === x && last.z === z && !q) return; last.set(x, 0, z, r); const c = sun.shadow.camera; c.left = c.bottom = -r; c.right = c.top = r; c.near = 10; c.far = r * 4 + 900; c.updateProjectionMatrix(); sun.target.position.set(x, 0, z); sun.position.copy(sun.target.position).addScaledVector(sun.userData.dir, r * 2 + 450); sun.target.updateMatrixWorld(); sun.shadow.normalBias = Math.max(.12, r / 700); sun.shadow.needsUpdate = true; };
-  return { set, aim, eye, sun, dome, weather, tick, get kind() { return kind; } };
+  /** A bolt that somebody drew: lights the sky, never more than one flash a second. */
+  const strike = v => { if (calm > 0) return; flash = v; calm = 1.2; next = Math.max(next, 3); };
+  return { strike, set, aim, eye, sun, dome, weather, tick, get kind() { return kind; } };
 }

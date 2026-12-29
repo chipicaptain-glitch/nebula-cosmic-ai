@@ -7,6 +7,7 @@ import { SPEC, COLORS, plain } from './cars.js';
 import { ride, along, lim, near } from './crowd.js';
 import { WEAR, dress, float } from './gear.js';
 import { FOOD } from './food.js';
+import { KRU } from './kru.js';
 import { SHOPS } from './stalls.js';
 import { TURN } from './temple.js';
 import { within } from './precinct.js';
@@ -15,7 +16,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), dist = (a, b, c, d) => Math.h
 /** at: the real place where the shift starts. ride: the vehicle lent for free. */
 export const JOBS = {
   win: { name: 'วินมอเตอร์ไซค์', at: 'สถานีรถไฟนครปฐม', ride: 'bike', col: 7, does: 'รับผู้โดยสารไปส่ง ขับนิ่มได้ทิป' },
-  food: { name: 'ไรเดอร์ส่งอาหาร', at: 'ตลาดปฐมมงคล', ride: 'rider', col: 5, does: 'รับอาหารที่ตลาดแล้วรีบไปส่ง ชนแล้วหก' },
+  food: { name: 'ไรเดอร์ครูไกด์', firm: KRU.full, at: 'ตลาดปฐมมงคล', ride: 'rider', col: 6, does: 'รับอาหารที่ตลาดแล้วรีบไปส่ง ชนแล้วหก' },
   post: { name: 'คนส่งพัสดุ', at: 'โลตัส นครปฐม', ride: 'van', col: 0, does: 'ส่งสามจุดต่อรอบ' },
   song: { name: 'คนขับสองแถว', at: 'ตลาดนครปฐม', ride: 'songthaew', col: 4, does: 'วิ่งรับคนสี่ป้าย ยิ่งคนเยอะยิ่งได้มาก' },
   aid: { name: 'กู้ชีพ', at: 'โรงพยาบาลนครปฐม', ride: 'ambu', col: 0, siren: 1, does: 'รับผู้ป่วยส่งโรงพยาบาลให้ทันเวลา' },
@@ -41,7 +42,7 @@ export function makeLife(G) {
   let clock = 0, duty = null, task = null, race = null, runner = null, fire = null, spray = 0, ended = null, mine = null, sayN = 0, invited = null, refused = ''; const buffs = {}, folk = [], litter = [], log = [], heard = new Map(), bubbles = new Map(), rivals = [];
   const D = () => net.data, has = (k, v) => String(D()[k] || '').split(',').includes(v), add = (k, v) => save({ [k]: [...new Set([...String(D()[k] || '').split(','), v])].filter(Boolean).join(',') });
   const level = id => Math.min(MAXLV, 1 + Math.floor((D().xp?.[id] || 0) / 5)), badge = () => { if (!D().no) save({ no: 1 + Math.floor(Math.random() * 99) }); return D().no; };
-  const riding = () => !!me.car && !!SPEC[me.car.kind].two, look = () => { const h = riding(); me.dressed = [D().worn || '', duty?.id || '', h].join('|'); dress(me.p, D().worn || '', duty?.id || '', badge(), h); };
+  const riding = () => me.car && SPEC[me.car.kind].two ? me.car.kind === 'rider' ? 2 : 1 : 0, look = () => { const h = riding(); me.dressed = [D().worn || '', duty?.id || '', h].join('|'); dress(me.p, D().worn || '', duty?.id || '', badge(), h); };
   const pay = (n, why, id) => { const k = (id ? 1 + .1 * (level(id) - 1) : 1) * (buffs.pay > clock ? 1.2 : 1); G.earn(round5(n * k), why); };
 
   /* ---------- small things that come and go: a parcel, litter, a burning heap, water, flags ---------- */
@@ -140,7 +141,7 @@ export function makeLife(G) {
   const spend = n => { if (G.money() < n) { toast('เหรียญไม่พอ ขาดอีก ' + (n - G.money()).toLocaleString('th-TH')); return false; } G.earn(-n); return true; };
   const eat = k => { const f = FOOD[k]; if (G.full()) { toast('ถือไม่ไหวแล้ว กินของที่มีก่อนนะ'); return false; } if (!spend(f.price)) return false; G.feed(k); sound.chime(0); return true; }, relish = k => { const f = FOOD[k]; buffs[f.k] = Math.max(buffs[f.k] || 0, clock) + f.secs; toast(f.name + 'อร่อย ' + f.does); };
   const buy = k => { if (!spend(PRICE[k])) return false; add('got', k); wearIt(k); toast('ได้' + WEAR[k].name + 'แล้ว'); sound.chime(0); return true; };
-  const wearIt = k => { const L = String(D().worn || '').split(',').filter(w => WEAR[w]), on = L.includes(k); save({ worn: on ? L.filter(w => w !== k).join(',') : [...L.filter(w => WEAR[w].on !== WEAR[k].on), k].join(',') }); look(); }, owns = k => !CARS[k] || has('own', k) || !!net.server?.free;
+  const wearIt = k => { const L = String(D().worn || '').split(',').filter(w => WEAR[w]), on = L.includes(k); save({ worn: on ? L.filter(w => w !== k).join(',') : [...L.filter(w => WEAR[w].on !== WEAR[k].on), k].join(',') }); look(); }, owns = k => !CARS[k] || has('own', k) || !!net.server?.free || !!G.powers?.()?.has('cars');
   const buyCar = (k, col) => { if (!spend(CARS[k])) return false; add('own', k); G.call(k, col); toast('ซื้อ' + SPEC[k].name + 'แล้ว เรียกได้ทุกที่จากปุ่มรถ', 4200); sound.chime(); return true; };
 
   /* ---------- talk ---------- */
@@ -155,7 +156,7 @@ export function makeLife(G) {
     for (const [id, s] of net.others) hear(id, s); if ((tick.n = (tick.n || 0) + 1) % 15 === 0) { let v = null; if (!race) for (const [id, s] of net.others) { const [ev, k, st, left] = s.e.split('~'); if (st === 'w' && EVENTS[ev] && +left > 2 && k !== refused) { v = { id, ev, key: k, left: +left, name: s.n }; break; } } if ((v?.key || '') !== (invited?.key || '')) { invited = v; const q = $('ask'); q.hidden = !v; if (v) { q.firstChild.textContent = `${v.name} ชวนแข่ง ${EVENTS[v.ev].name}`; sound.chime(0); } } else if (v) invited.left = v.left; }
   };
   $('ask').querySelector('.go').onclick = () => { const v = invited; if (!v) return; $('ask').hidden = true; enterRace(v.ev, 0, { key: v.key, left: v.left }); }; $('ask').querySelector('.no').onclick = () => { refused = invited?.key || ''; invited = null; $('ask').hidden = true; };
-  if (D().own === undefined) { save({ own: 'bike' }); G.earn(300); G.gift = true; }
+  if (D().own === undefined) { save({ own: 'bike' }); G.earn(300, '', true); G.gift = true; }
 
   return {
     tick, smooth, look, hire, quit, van, take, offers, drop, enterRace, endRace, say, eat, relish, buy, wearIt, buyCar, owns, level, at, bubbles, log, JOBS, EVENTS, course, next, get duty() { return duty; }, get task() { return task; }, get race() { return race; }, get ended() { return ended; }, set ended(v) { ended = v; }, get fire() { return fire; }, get runner() { return runner; }, litter, rivals, has,

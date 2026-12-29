@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { faces, thaiRoof } from './kit.js';
 import { sq, room, roomMat } from './precinct.js';
+import { statue } from './statue.js';
 
 const D = Math.PI / 180, Box = (...a) => new THREE.BoxGeometry(...a), GL = '#1d2e38', LAMP = '#fff2c4', W = '#f4f4ef', RED = '#8e2f2d', BLUE = '#2f6fc0', GOLD = '#d9a53c', TAN = '#d8b487', CR = '#efe8d6';
 const AT = [1060, 110], TURN = 1.7;                                       // u east, v south, metres from the middle of the yard
@@ -74,6 +75,8 @@ export function anuban({ make, block, S }) {
     P.push(17, 0, 14); P.box(13, .05, 11, '#d6b27a', 0, .03); const c = ['#e2483d', '#f2c230', '#3f8fd8', '#4fae5b']; for (const x of [-1, 1]) for (const z of [-1, 1]) P.cyl(.06, .06, 3, c[2], -2.6 + x * .8, .05, z * .8, 8); P.box(1.8, .1, 1.8, c[1], -2.6, 1.4, 0).add(new THREE.ConeGeometry(1.6, .9, 4), c[0], -2.6, 3.5, 0, 0, Math.PI / 4).add(Box(3, .08, .8), c[0], -.4, .82, 0, 0, 0, -.52); for (const z of [-.42, .42]) P.add(Box(3, .26, .06), c[1], -.4, .94, z, 0, 0, -.52); for (let i = 0; i < 5; i++) P.box(.06, .06, 1, c[3], -3.6 - .1 * (5 - i) * .5, .25 + i * .27, 0); block(P, -2.2, 0, 3.6, 1.8, 2.4);
     for (const x of [1.8, 5]) for (const s of [-1, 1]) P.add(new THREE.CylinderGeometry(.05, .05, 2.6, 7), c[3], x, 1.24, 3 + s * .6, s * .45); P.add(new THREE.CylinderGeometry(.05, .05, 3.4, 7), c[3], 3.4, 2.4, 3, 0, 0, Math.PI / 2); for (const x of [2.6, 4.2]) { for (const s of [-.2, .2]) P.box(.02, 1.8, .02, '#777', x + s, .6, 3); P.box(.5, .05, .24, c[0], x, .58, 3); } block(P, 3.4, 3, 3.6, .5, 2.4); for (const [x, z, k] of [[3, -3, 0], [5, -2.4, 3]]) { P.cyl(.05, .05, .5, '#777', x, .05, z, 6).add(new THREE.SphereGeometry(1, 10, 8), c[k], x, .75, z, 0, 0, 0, .55, .28, .2).box(.05, .4, .05, '#777', x + .3, .8, z); } P.pop();
   });
+
+  statue({ make, block, S }, P => { at(P); P.push(-6.2, 0, 27.5); });                       // in the yard, straight in from the gate
 
   /* ---------- the two rooms one can walk into, side by side behind the court ---------- */
   const V0 = -34.6, r = TURN * D, lamp = (u, v, y, ...k) => [...[AT[0] + u * Math.cos(r) + v * Math.sin(r), y, -(AT[1] + u * Math.sin(r) - v * Math.cos(r))], ...k], paint = roomMat([-4.8, 4.8].flatMap(u => [-2, 2].map(q => lamp(u + q, V0, 2.9, 4, .62))));

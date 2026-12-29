@@ -26,12 +26,12 @@ const tree = rows => { const B = rows.map(([name, p, x, y, z, a, b, c, w, s]) =>
 const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true;
 const skinMat = (map, tint) => {
   const m = new THREE.MeshStandardMaterial({ map, roughness: .72, side: THREE.DoubleSide, alphaTest: .42, envMapIntensity: .8 }), t = { value: new THREE.Color(tint || '#fff') }, vest = { value: blank }, vk = { value: new THREE.Vector4(0, 0, 1, .46) }, lit = { value: 0 };
-  m.userData = { tint: t, vest, vk, lit }; m.onBeforeCompile = s => { Object.assign(s.uniforms, { uTint: t, uNight: U.night, uVest: vest, uVk: vk, uLit: lit });
+  m.userData = { tint: t, vest, vk, lit }; m.onBeforeCompile = s => { Object.assign(s.uniforms, { uTint: t, uNight: U.glow, uVest: vest, uVk: vk, uLit: lit, uPower: U.power });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aV; varying vec3 vR, vRN; varying float vV; uniform vec4 uVk;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vR = position; vRN = normal; vV = aV; transformed += normal * .013 * uVk.x * smoothstep(.45, .75, aV) * step(uVk.y, position.y) * step(position.y, uVk.z);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTint; uniform float uNight; varying vec3 vR, vRN; varying float vV; uniform sampler2D uVest; uniform vec4 uVk; uniform float uLit;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTint; uniform float uNight; varying vec3 vR, vRN; varying float vV; uniform sampler2D uVest; uniform vec4 uVk; uniform float uLit, uPower;')
     .replace('#include <map_fragment>', `#include <map_fragment>\n if (vMapUv.x < .6655) { diffuseColor.rgb *= mix(uTint, vec3(1.), smoothstep(.80, .93, diffuseColor.a)); diffuseColor.a = 1.; }
  if (uVk.x > .5 && vV > .55) { float hy = (vR.y - uVk.y) / (uVk.z - uVk.y), bk = vRN.z < 0. ? 1. : 0.; if (hy > 0. && hy < 1.) { vec4 c = texture2D(uVest, vec2((clamp(.5 + vR.x / uVk.w * (1. - 2. * bk), .002, .998) + bk) * .5, hy)); if (c.a > .5) diffuseColor = vec4(c.rgb, 1.); } }`)
-    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * (mix(vec3(.10, .095, .09), vec3(.22, .163, .10), uNight) + uLit * vec3(.40, .385, .36) * (.62 + .38 * clamp(vRN.y * .6 + .5, 0., 1.)));'); };
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * (mix(vec3(.10, .095, .09), vec3(.22, .163, .10), uNight) + uLit * (.2 + .8 * uPower) * vec3(.40, .385, .36) * (.62 + .38 * clamp(vRN.y * .6 + .5, 0., 1.)));'); };
   m.customProgramCacheKey = () => 'person3'; return m;
 };
 

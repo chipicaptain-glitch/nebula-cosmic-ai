@@ -1,7 +1,7 @@
 // The ground, 30,540 mapped buildings and 20,784 mapped trees.
 import * as THREE from 'three';
 import { HAND, GONE, hill } from './landmarks.js';
-import { Parts, mat, thaiRoof, U } from './kit.js';
+import { Parts, mat, sway, thaiRoof, U } from './kit.js';
 
 export const PATCH = { far: [-8600, -5450, 7500, 5500], city: [-2650, -2400, 4250, 2300], temple: [-400, -400, 400, 400], palace: [-1960, -330, -1160, 300] };   // x0, y0, x1, y1 with y = north
 export const rnd = s => { let a = s >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
@@ -103,7 +103,7 @@ const buildMat = () => { const m = mat({ roughness: .84, side: THREE.DoubleSide 
     else { float k = 1. - smoothstep(.2, .9, fwidth(vT.x) * 1.3), metal = step(.02, 1. - vNW.y) ; diffuseColor.rgb *= 1. - .15 * k * metal * smoothstep(.62, .95, fract(vT.x * 1.3)); float n = vn(vW.xz * .5 + sd * 40.) * .6 + vn(vW.xz * 1.7) * .4; diffuseColor.rgb *= .80 + .36 * n; if (metal < .5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.34, .34, .32) * (.7 + .5 * n), vU.x > 1.5 && vU.x < 3.5 ? .55 : .1); }`,
   rough: 'roughnessFactor = mix(roughnessFactor, .12, fGlass);',
   emit: `if (vNW.y < .3) totalEmissiveRadiance += (fEmit * 1.25 + diffuseColor.rgb * vec3(1., .70, .40) * (.26 * exp(-vT.y * .24) + .025)) * uNight; else totalEmissiveRadiance += diffuseColor.rgb * vec3(.15, .15, .19) * uNight * .3;`,
-}); const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); Object.assign(s.uniforms, HOLES); }; return m; };
+}); const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); Object.assign(s.uniforms, HOLES); }; return sway(m); };
 
 /* wall colours by campus: Rachini Burana, Wat Phra Pathom, Phrapathom Witthayalai, the vocational college, Silpakorn, the hospital, the Christian hospital, the court, other schools */
 const LOOK = [['#ecdfb6'], ['#efe4c2'], ['#eadc7c'], ['#eceeee'], ['#e4e7e6'], ['#eef1f4'], ['#f1f3f2'], ['#f4f3ee'], ['#efe6cf'], ['#e8d9c8'], ['#dfe6e2']].map(([c]) => [new THREE.Color(c)]);

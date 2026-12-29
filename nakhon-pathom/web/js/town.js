@@ -1,7 +1,7 @@
 // Present-day street life from the latest map: marked roads, railway tracks, shop signs, power lines, fuel stations, traffic.
 import { free } from './lite.js';
 import * as THREE from 'three';
-import { Parts, faces, mat, U } from './kit.js';
+import { Parts, faces, mat, sway, U } from './kit.js';
 import { inst, rnd } from './city.js';
 
 const W = [4.2, 5.5, 6, 8, 10, 11, 11];                              // carriageway width by road class: service … trunk
@@ -80,7 +80,7 @@ export function signs(rows, small) {
     if (!hh && (x + y) % 5 < 2) { const m = Y + 1.1, D = .68, L = 2.9; for (const s of [1, -1]) { const e = X + tx * (h * .9 + s * .04), f = Z + tz * (h * .9 + s * .04), I0 = [e + nX * .1, f + nZ * .1], O = [e + nX * (D + .1), f + nZ * (D + .1)], [A, B] = s > 0 ? [O, I0] : [I0, O]; quad([[A[0], m, A[1]], [B[0], m, B[1]], [B[0], m + L, B[1]], [A[0], m + L, A[1]]], [[u0, v1], [u0, v0], [u1, v0], [u1, v1]], [tx * s, 0, tz * s]); } }
   }
   const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); G.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); G.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(P.length).fill(255), 3, true)); G.setIndex(I);
-  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; free(tx); const m = new THREE.Mesh(G, mat({ map: tx, roughness: .5 }, { emit: 'totalEmissiveRadiance += diffuseColor.rgb * uNight * .95;' })); m.name = 'signs'; return m;
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; free(tx); const m = new THREE.Mesh(G, sway(mat({ map: tx, roughness: .5 }, { emit: 'totalEmissiveRadiance += diffuseColor.rgb * uNight * .95;' }))); m.name = 'signs'; return m;
 }
 
 /* ---------- vehicles ---------- */
@@ -94,7 +94,7 @@ export const CARS = {
   bike: () => KIT(P => { P.box(.16, .56, 1.75, '#141517', 0, .02).box(.32, .34, 1.0, '#ffffff', 0, .5, .05).box(.62, .06, .06, '#222', 0, 1.02, .55).box(.42, .62, .3, '#33506e', 0, .82, -.2).box(.26, .27, .28, '#d8342a', 0, 1.46, -.16).box(.16, .14, .05, '#fffbe6', 0, .78, .9).box(.16, .1, .05, '#d40000', 0, .66, -.9); }),
 };
 export const PAINTS = ['#f4f4f2', '#f4f4f2', '#f4f4f2', '#c6cacd', '#c6cacd', '#83888d', '#26282b', '#26282b', '#a3231d', '#24426f', '#6a4a35', '#d9d2c0'].map(c => new THREE.Color(c));
-export const carMat = () => mat({ roughness: .28, metalness: .12 }, { vpars: 'varying float vF;', vert: 'vF = normal.z;', pars: 'varying float vF;', emit: 'totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .72, .42) * uNight * .16; if (vF > .9 && diffuseColor.b > .55 && diffuseColor.r > .9) totalEmissiveRadiance += vec3(2.2, 2., 1.5) * uNight; if (vF < -.9 && diffuseColor.r > .3 && diffuseColor.g < .02) totalEmissiveRadiance += vec3(1.7, .05, .02) * uNight;' });
+export const carMat = () => mat({ roughness: .28, metalness: .12 }, { own: 1, vpars: 'varying float vF;', vert: 'vF = normal.z;', pars: 'varying float vF;', emit: 'totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .72, .42) * uNight * .16; if (vF > .9 && diffuseColor.b > .55 && diffuseColor.r > .9) totalEmissiveRadiance += vec3(2.2, 2., 1.5) * uNight; if (vF < -.9 && diffuseColor.r > .3 && diffuseColor.g < .02) totalEmissiveRadiance += vec3(1.7, .05, .02) * uNight;' });
 export function parked(rows, small) {
   const R = rnd(21), out = new THREE.Group(), m = mat({ roughness: .3, metalness: .12 }, { emit: 'totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .72, .42) * uNight * .16;' }), K = ['sedan', 'pickup', 'van'].map(k => CARS[k]()), bike = CARS.bike(), L = [[], [], []], B = [];
   for (const [x, y, a] of rows) { if (small && R() < .35) continue; const r = R(), q = [x / 10, .06, -y / 10, a * Math.PI / 180 + Math.PI / 2, 1, PAINTS[Math.floor(R() * PAINTS.length)]]; if (r < .16) for (let i = 0; i < 4; i++) { const t = a * Math.PI / 180, o = (i - 1.5) * .95; B.push([x / 10 + Math.cos(t) * o, .06, -(y / 10 + Math.sin(t) * o), t + .5, .72, PAINTS[8 + Math.floor(R() * 4)]]); } else L[r < .52 ? 0 : r < .86 ? 1 : 2].push(q); }
