@@ -125,7 +125,7 @@ export const SPEC = {
 };
 /* fitted-out and special ones drive like the body they are built on */
 for (const [k, as, o] of [['rider', 'bike', { name: 'มอเตอร์ไซค์ครูไกด์' }], ['ambu', 'van', { name: 'รถพยาบาล', top: 44, acc: 7.6 }], ['fire', 'pickup', { name: 'รถดับเพลิง', top: 42, acc: 7.2 }], ['cop', 'pickup', { name: 'รถตำรวจ', top: 52, acc: 9.5 }]]) SPEC[k] = { ...SPEC[as], ...o, as };
-SPEC.gt = { name: 'รถสปอร์ต', top: 60, acc: 12, turn: .5, base: 2.75, r: [.99, 2.3], seat: null, half: .84 };
+SPEC.train = { name: 'รถไฟ', top: 34, acc: 1.35, turn: 0, base: 14, r: [1.5, 10.2], seat: null, rail: 1 }; SPEC.gt = { name: 'รถสปอร์ต', top: 60, acc: 12, turn: .5, base: 2.75, r: [.99, 2.3], seat: null, half: .84 };
 /** The plain body a vehicle is built on. */
 export const plain = k => SPEC[k]?.as || k;
 export const COLORS = ['#f3f3f0', '#1c1e21', '#a9aeb3', '#b3161b', '#1d4f96', '#0e7a55', '#f2b705', '#e2611c', '#6a3fa0', '#e58fb0'].map(c => new THREE.Color(c));

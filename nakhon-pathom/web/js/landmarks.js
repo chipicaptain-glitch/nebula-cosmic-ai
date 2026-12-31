@@ -4,13 +4,14 @@ import * as THREE from 'three';
 import { Parts, faces, lathe, mat, thaiRoof } from './kit.js';
 import { precinct, CLEARED, YARD, ROWS } from './precinct.js';
 import { anuban, TAKEN, SHADE } from './anuban.js';
+import { halt } from './rail.js';
 
 const D = Math.PI / 180, GL = '#1d2e38', LAMP = '#fff2c4', TILE = '#e3932b', OLIVE = '#9a8128', V2 = (x, y) => new THREE.Vector2(x, y), Box = (...a) => new THREE.BoxGeometry(...a);
 /* mapped boxes these models replace, by their first corner; the outlines still stop walkers and cars */
 export const HAND = new Set(['-12203,-14981', '-2233,5238', '16479,-448', '17060,-327', '2924,-2251', '-1747,-3163', '-6653,1536', '-5100,4650', '-5132,4172', '8716,-1676', '8788,-1048', '-15200,-2308', '-24855,3029']);
 
 /* houses swallowed by the old mound */
-export const GONE = new Set(['-6002,4816', '-5967,4676', '-6025,4861', '-5949,4923', ...CLEARED, ...TAKEN]);
+export const GONE = new Set(['-20349,4610', '-6002,4816', '-5967,4676', '-6025,4861', '-5949,4923', ...CLEARED, ...TAKEN]);
 const ROOM = [[-1270, -1580, 118], [-199, 514, 32], [-80, 521, 24], [1623, -62, 42], [1685, -57, 30], [297, -209, 24], [-155, -283, 46], [-662, 138, 26], [-527, 457, 21], [-533, 409, 22], [-603, 481, 24], [858, -159, 22], [857, -92, 28], [-1516, -264, 36], [-2508, 274, 38], [788, 10, 16], [1629, -20, 27], [-54.6, 386.5, 24], [1031, 29, 20]];
 /* pins of places inside the stupa's wall that the map had hung on the nearest shed */
 const AWAY = new Set(['-10,1234', '1011,568', '957,-1232', '-1505,-355', '10481,1206', '10867,659', '10244,677', '10284,678']);
@@ -215,5 +216,5 @@ export function landmarks() {
     for (const s of [-1, 1]) for (const z of [-3.4, 3.4]) { P.push(s * 6.4, 0, z); P.lathe([[.34, 0], [.24, 1], [.26, 2.4], [.17, 4.6], [.12, 5.6]], '#b7ab97', 10).cyl(.13, .11, 1.1, '#6f9a48', 0, 5.5, 0, 8); for (let k = 0; k < 10; k++) { const a = k * .628; for (let j = 0; j < 4; j++) { const r = .3 + j * .55, y = 6.6 + Math.sin((j + .6) * .75) * .85 - j * .28; P.add(Box(.62, .05, .34 - j * .06), '#5d8a3a', Math.cos(a) * r, y, Math.sin(a) * r, 0, -a, .55 - j * .5); } } P.pop(); } block(P, 0, 0, 5.4, 5.4, 6); P.pop();
   });
   precinct({ make, block, root, S }); anuban({ make, block, S });
-  root.add(S.mesh(), climb); return { root, walls, climb };
+  root.add(S.mesh(), climb, halt()); return { root, walls, climb };
 }

@@ -1,4 +1,5 @@
 // Present-day street life from the latest map: marked roads, railway tracks, shop signs, power lines, fuel stations, traffic.
+import { rake } from './rail.js';
 import { free } from './lite.js';
 import * as THREE from 'three';
 import { Parts, faces, mat, sway, U } from './kit.js';
@@ -105,7 +106,7 @@ export function parked(rows, small) {
 export const beamMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { n: U.night }, vertexShader: 'attribute vec3 tint; varying vec3 t; varying vec2 u; void main() { t = tint; u = uv; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec3 t; varying vec2 u; uniform float n; void main() { float a = max(0., 1. - length(u)); gl_FragColor = vec4(t * a * a * n, 1.); }' });
 export const beam = bike => { const P = [], T = [], C = [], quad = (p, uv, c) => { for (const i of [0, 1, 2, 0, 2, 3]) { P.push(...p[i]); T.push(...uv[i]); C.push(...c); } }, S = [[-1, -1], [1, -1], [1, 1], [-1, 1]], f = bike ? .95 : 2.6, x0 = bike ? [0] : [-.65, .65]; quad([[-2.6, .06, 13], [2.6, .06, 13], [1.4, .06, 1.6], [-1.4, .06, 1.6]].reverse(), [[-1, 1], [1, 1], [1, -.4], [-1, -.4]].reverse(), [.55, .47, .33]); for (const x of x0) { quad([[x - .55, .1, f], [x + .55, .1, f], [x + .55, 1.2, f], [x - .55, 1.2, f]], S, [2.4, 2.2, 1.7]); quad([[x + .45, .15, -f], [x - .45, .15, -f], [x - .45, 1.05, -f], [x + .45, 1.05, -f]], S, [1.5, .06, .03]); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setAttribute('tint', new THREE.Float32BufferAttribute(C, 3)); return g; };
 
-/** Moving traffic, keeping left, hopping from road to road at junctions; three trains' worth of coaches on the mapped track. */
+/** Moving traffic, keeping left, hopping from road to road at junctions; a train on the mapped track. */
 export function traffic(R0, tracks, count) {
   const R = rnd(3), out = new THREE.Group(), cm = carMat(), kinds = ['sedan', 'pickup', 'van', 'bike'], share = [.36, .27, .09, .28], roads = R0.filter(r => r.L > 30 && r.c > 0 && (r.c > 1 || Math.hypot(...r.p[0]) < 1500));
   const key = ([x, y]) => Math.round(x / 2) + ',' + Math.round(y / 2), ends = new Map(), link = (k, r, d) => { if (!ends.has(k)) ends.set(k, []); ends.get(k).push([r, d]); }; for (const r of roads) { if (r.one >= 0) link(key(r.p[0]), r, 1); if (r.one <= 0) link(key(r.p[r.p.length - 1]), r, -1); }
@@ -118,17 +119,16 @@ export function traffic(R0, tracks, count) {
   const TR = tracks.map(r => { const p = run(r, 0), d = [0]; for (let i = 1; i < p.length; i++) d.push(d[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return { p, d, L: d[d.length - 1] }; }); const long = TR.filter(r => Math.min(r.p[0][0], r.p[r.p.length - 1][0]) < 300 || 1).sort((a, b) => b.L - a.L), line = long[0];
   const chain = [...line.p]; let grow = true; const used = new Set([line]); while (grow) { grow = false; for (const r of long) if (!used.has(r)) for (const [a, b] of [[r.p, 0], [[...r.p].reverse(), 0]]) { const e = chain[chain.length - 1], h = chain[0]; if (Math.hypot(a[0][0] - e[0], a[0][1] - e[1]) < 2) { chain.push(...a.slice(1)); used.add(r); grow = true; break; } const z = a[a.length - 1]; if (Math.hypot(z[0] - h[0], z[1] - h[1]) < 2) { chain.unshift(...a.slice(0, -1)); used.add(r); grow = true; break; } } }
   if (chain[0][0] > chain[chain.length - 1][0]) chain.reverse(); const way = { p: chain, d: [0] }; for (let i = 1; i < chain.length; i++) way.d.push(way.d[i - 1] + Math.hypot(chain[i][0] - chain[i - 1][0], chain[i][1] - chain[i - 1][1])); way.L = way.d[way.d.length - 1];
-  const coach = c => KIT(P => { P.box(2.8, 2.75, 21.4, c[0], 0, .95).box(2.86, .85, 19.8, '#141a20', 0, 2.25).box(2.87, .5, 21.4, c[1], 0, 1.15).box(2.5, .4, 21.2, '#8f9498', 0, 3.7).box(2.2, .75, 17, '#242628', 0, .2); }), tm = mat({ roughness: .35, metalness: .25 }, { emit: 'if (diffuseColor.r < .012 && abs(vNW.y) < .3) totalEmissiveRadiance += vec3(1., .86, .6) * uNight * .9;' });
-  const train = [['#d8402c', '#f2c230'], ...Array(9).fill(['#e6e7e8', '#7b2d83'])].map(c => { const o = new THREE.Mesh(coach(c), tm); o.castShadow = true; out.add(o); return o; }); let ts = way.L * .3;
+  const place = s => { const [x, y, a] = at(way, s); return { x, z: -y, yaw: a + Math.PI / 2 }; }, train = rake(place, way.L); out.add(train.root); let ts = way.L * .3;
   const tick = dt => {
     for (const b of beams) b.visible = U.night.value > .15;
     for (const { m, cars } of sets) { cars.forEach((c, i) => {
       c.s += c.v * (c.r.c > 5 ? 1.7 : c.r.c < 3 ? .6 : 1) * dt * c.dir; if (c.s < 0 || c.s > c.r.L) { const e = c.dir > 0 ? c.r.p[c.r.p.length - 1] : c.r.p[0], o = (ends.get(key(e)) || []).filter(z => z[0] !== c.r); if (o.length) { const [r, d] = o[Math.floor(R() * o.length)]; c.r = r; c.dir = d; c.s = d > 0 ? .1 : r.L - .1; } else start(c); }
       const [x, y, a, z] = at(c.r, c.s), h = c.dir > 0 ? a : a + Math.PI, w = c.r.w, n = c.r.one ? Math.floor((w - 1) / 3.2) : 1, lw = (w - .7) / Math.max(n, 1), off = c.r.one ? (Math.min(Math.floor(c.lane * n), n - 1) + .5) * lw - w / 2 + .35 + (c.bike ? .8 : 0) : (c.bike ? w * .36 : w > 9.5 ? (c.lane < .5 ? 1.7 : 4) : w * .23);     // traffic keeps left in Thailand
       m.setMatrixAt(i, t.compose(v.set(x - Math.sin(h) * off, z + .07, -(y + Math.cos(h) * off)), q.setFromAxisAngle(up, h + Math.PI / 2), s1)); }); m.instanceMatrix.needsUpdate = true; }
-    ts = (ts + 14 * dt) % (way.L + 500); train.forEach((o, i) => { const d = ts - i * 22.4; o.visible = d > 0 && d < way.L; if (o.visible) { const [x, y, a] = at({ ...way, p: way.p }, d); o.position.set(x, .22, -y); o.rotation.y = a + Math.PI / 2; } });
+train.root.visible = self.auto; if (self.auto) { ts = (ts + 14 * dt) % (way.L + 500); train.pose(ts, 1); }
   };
-  return { root: out, tick, setTrain: x => { let i = 0; while (i < way.p.length - 1 && way.p[i][0] < x) i++; ts = way.d[i]; }, way };
+  const self = { root: out, tick, setTrain: x => { let i = 0; while (i < way.p.length - 1 && way.p[i][0] < x) i++; ts = way.d[i]; }, way, at: place, auto: true, nose: () => ts, start: s => { ts = s; } }; return self;
 }
 
 /* ---------- poles and wires, lamps, signals, footbridges, fuel, station, tents ---------- */

@@ -17,7 +17,7 @@ const D = {
 export const ic = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', D[n] || D.tap); s.append(p); return s; };
 export const el = (t, o = {}, ...k) => { const e = Object.assign(document.createElement(t), o); e.append(...k); return e; };
 /** One picture out of a sheet: pic('food', 3). */
-const GRID = { food: [5, 4], wear: [7, 2], face: [5, 2], jobs: [8, 1], cars: [7, 1] };
+const GRID = { food: [5, 4], wear: [7, 2], face: [5, 2], jobs: [5, 2], cars: [7, 1] };
 export const pic = (sheet, i) => { const k = sheet.split('-')[0], [c, r] = GRID[k], e = el('i', { className: 'pic ' + k }); e.style.cssText = `background-image: url(data/ui/${sheet}.webp); background-size: ${c * 100}% ${r * 100}%; background-position: ${c > 1 ? i % c / (c - 1) * 100 : 0}% ${r > 1 ? Math.floor(i / c) / (r - 1) * 100 : 0}%`; return e; };
 /** A button that carries an icon beside its word. */
 export const ib = (icon, t, f, c = '') => { const b = el('button', { className: 'ib ' + c, onclick: f }, ic(icon)); if (t) b.append(el('span', { textContent: t })); return b; };

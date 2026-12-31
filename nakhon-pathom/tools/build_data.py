@@ -472,7 +472,7 @@ def ground(name):
 
 
 def clear():
-    """Footprints and streets come from different surveys, so houses stand on the road and inside each other. Cuts them back, or takes the hopeless ones away; signs follow their wall. Run after buildings, roads and extras (and before tools/tracks.py)."""
+    """Footprints and streets come from different surveys, so houses stand on the road, on the railway and inside each other. Cuts them back, or takes the hopeless ones away; signs follow their wall. Run after buildings, roads and extras (and before tools/tracks.py)."""
     J = lambda n: json.load(open(f"{OUT}/{n}.json")); B, W_, E = J("buildings"), J("roads")["roads"], J("town"); js = os.path.join(OUT, "..", "js"); wide = [4.2, 5.5, 6, 8, 10, 11, 11]
     hand = set(re.findall(r"'(-?\d+,-?\d+)'", "".join(open(os.path.join(js, f)).read() for f in ("landmarks.js", "precinct.js", "anuban.js", "city.js", "doors.js"))))      # modelled by hand, found by their first corner
     ring = lambda b: np.cumsum(np.array(b[4:]).reshape(-1, 2), axis=0) / 10; street = []
@@ -480,6 +480,7 @@ def clear():
         k = 3 if r[2] & 4 else 2; q = np.array(r[3:]).reshape(-1, k); c = np.cumsum(q[:, :2], axis=0) / 10; z = q[:, 2] / 10 if k == 3 else np.zeros(len(c))
         for i in range(1, len(c)):
             if max(z[i - 1], z[i]) < 2.4 and np.hypot(*(c[i] - c[i - 1])) > .05: street.append(shapely.LineString(c[i - 1:i + 1]).buffer(wide[r[0]] / 2 + .6))
+    for t in J("roads")["tracks"]: c = np.cumsum(np.array(t).reshape(-1, 2), axis=0) / 10; street += [shapely.LineString(c[i - 1:i + 1]).buffer(2.1) for i in range(1, len(c))]      # and nothing in the way of a train
     ST = shapely.STRtree(street); P = [shapely.make_valid(shapely.Polygon(ring(b))) for b in B]; P0 = list(P); fixed = [b[0] == 6 or f"{b[4]},{b[5]}" in hand for b in B]; gone, square = set(), [len(b) == 12 for b in B]
     def cut(i, bad):
         """What is left of building i outside `bad`: a four-cornered house keeps four corners, so it keeps its pitched roof."""

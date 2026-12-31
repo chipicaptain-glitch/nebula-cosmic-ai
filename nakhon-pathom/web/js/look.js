@@ -1,7 +1,7 @@
 // The colours of clothes and hair, patterns on the shirt, and what is painted on the face. A look is one short word, a letter for each part.
 import * as THREE from 'three';
 /** 0 leaves a thing as it is; the rest are these colours. */
-export const HUES = ['', '#f4f4f0', '#17181b', '#8d949b', '#c3202b', '#6b1420', '#ee6c1d', '#f5c518', '#8bc53f', '#1f7a45', '#4d5a3a', '#57b7e6', '#1f55a8', '#16264f', '#6f3fa5', '#ef7fb0', '#d3257f', '#6a4327', '#e7d6b1', '#d9a441', '#7fd6c2'], NAMES = ['ตามเดิม', 'ขาว', 'ดำ', 'เทา', 'แดง', 'เลือดหมู', 'ส้ม', 'เหลือง', 'เขียวอ่อน', 'เขียว', 'เขียวขี้ม้า', 'ฟ้า', 'น้ำเงิน', 'กรมท่า', 'ม่วง', 'ชมพู', 'บานเย็น', 'น้ำตาล', 'ครีม', 'ทอง', 'มิ้นต์'];
+export const HUES = ['', '#f4f4f0', '#17181b', '#8d949b', '#c3202b', '#6b1420', '#ee6c1d', '#f5c518', '#8bc53f', '#1f7a45', '#4d5a3a', '#57b7e6', '#1f55a8', '#16264f', '#6f3fa5', '#ef7fb0', '#d3257f', '#6a4327', '#e7d6b1', '#d9a441', '#7fd6c2', '#84704e'], NAMES = ['ตามเดิม', 'ขาว', 'ดำ', 'เทา', 'แดง', 'เลือดหมู', 'ส้ม', 'เหลือง', 'เขียวอ่อน', 'เขียว', 'เขียวขี้ม้า', 'ฟ้า', 'น้ำเงิน', 'กรมท่า', 'ม่วง', 'ชมพู', 'บานเย็น', 'น้ำตาล', 'ครีม', 'ทอง', 'มิ้นต์', 'กากี'];
 const FACE = ['ไม่มี', 'ธงชาติ', 'หัวใจ', 'หนวดแมว', 'ดาววิบวับ', 'แป้งสงกรานต์', '2570'], LINER = ['ไม่มี', 'กรีดตาบาง', 'กรีดตาคม'];
 /** The parts in the order of their letters. c: a colour, else the list of what there is; p: price; g: the page it is on. Makeup is free. */
 export const PARTS = [{ t: 'สีเสื้อ', c: 1, p: 80, g: 'เสื้อ' }, { t: 'ลายเสื้อ', p: 120, g: 'เสื้อ', of: ['ไม่มี', 'ลายขวาง', 'ลายตรง', 'ลายสก็อต', 'ลายจุด', 'ลายดอก', 'ครึ่งตัว', 'คาดอก', 'ลายพราง'] }, { t: 'สีลาย', c: 1, p: 40, g: 'เสื้อ' }, { t: 'กางเกงหรือกระโปรง', c: 1, p: 80, g: 'กางเกง รองเท้า' }, { t: 'รองเท้า', c: 1, p: 60, g: 'กางเกง รองเท้า' }, { t: 'ลิปสติก', c: 1, p: 0, g: 'แต่งหน้า' }, { t: 'ทาตา', c: 1, p: 0, g: 'แต่งหน้า' }, { t: 'ปัดแก้ม', c: 1, p: 0, g: 'แต่งหน้า' }, { t: 'เพ้นท์หน้า', of: FACE, p: 0, g: 'แต่งหน้า' }, { t: 'สีผม', c: 1, p: 100, g: 'ผม' }, { t: 'กรีดตา', of: LINER, p: 0, g: 'แต่งหน้า' }];
@@ -25,7 +25,9 @@ const face = ([, , , , , lips, lids, cheeks, art, , line]) => {
   const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; faces.set(key, t); return t;
 };
 /** Put a look on a person. */
-export function style(p, l) { const a = read(l), u = p.mesh.material.userData, set = (v, i, w) => { if (i) v.value.set(...new THREE.Color(HUES[i]).toArray(), w ?? 1); else v.value.set(0, 0, 0, 0); }; set(u.top, a[0]); set(u.low, a[3]); set(u.shoe, a[4]); set(u.hair, a[9]); u.pat.value.set(...new THREE.Color(HUES[a[2]] || (a[0] === 1 ? HUES[12] : HUES[1])).toArray(), a[1]); const on = a[5] || a[6] || a[7] || a[8] || a[10]; u.face.value = on ? face(a) : u.none; u.mean.value.set(...p.kit.h.mean); }
+/* on duty these come on top of what the person chose: khaki for the police, navy for the train driver, black shoes */
+const SUIT = { pol: { 0: 21, 1: 0, 3: 21, 4: 2 }, train: { 0: 13, 1: 0, 3: 13, 4: 2 } };
+export function style(p, l, role) { const a = Object.assign(read(l), SUIT[role]), u = p.mesh.material.userData, set = (v, i, w) => { if (i) v.value.set(...new THREE.Color(HUES[i]).toArray(), w ?? 1); else v.value.set(0, 0, 0, 0); }; set(u.top, a[0]); set(u.low, a[3]); set(u.shoe, a[4]); set(u.hair, a[9]); u.pat.value.set(...new THREE.Color(HUES[a[2]] || (a[0] === 1 ? HUES[12] : HUES[1])).toArray(), a[1]); const on = a[5] || a[6] || a[7] || a[8] || a[10]; u.face.value = on ? face(a) : u.none; u.mean.value.set(...p.kit.h.mean); }
 /** The same for the shader: how the parts are told apart and coloured. See skinMat in people.js. */
 export const LOOK = {
   pars: `varying float vPt; uniform vec4 uTop, uLow, uShoe, uHair, uPat; uniform vec3 uMean; uniform sampler2D uFace;
