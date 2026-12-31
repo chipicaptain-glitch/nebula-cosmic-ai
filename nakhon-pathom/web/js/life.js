@@ -48,7 +48,7 @@ export function makeLife(G) {
   let clock = 0, duty = null, task = null, race = null, runner = null, fire = null, spray = 0, ended = null, mine = null, sayN = 0, invited = null, refused = '', call = null, dialled = -99; const buffs = {}, folk = [], litter = [], log = [], heard = new Map(), bubbles = new Map(), rivals = [];
   const D = () => net.data, has = (k, v) => String(D()[k] || '').split(',').includes(v), add = (k, v) => save({ [k]: [...new Set([...String(D()[k] || '').split(','), v])].filter(Boolean).join(',') });
   const level = id => Math.min(MAXLV, 1 + Math.floor((D().xp?.[id] || 0) / 5)), badge = () => { if (!D().no) save({ no: 1 + Math.floor(Math.random() * 99) }); return D().no; };
-  const riding = () => me.car && SPEC[me.car.kind].two ? me.car.kind === 'rider' ? 2 : 1 : 0, look = () => { const h = riding(); me.dressed = [D().worn || '', duty?.id || '', h].join('|'); dress(me.p, D().worn || '', duty?.id || '', badge(), h); style(me.p, D().look, duty?.id); };
+  const riding = () => me.car && SPEC[me.car.kind].two ? me.car.kind === 'rider' ? 2 : 1 : 0, look = () => { const h = riding(); const role = duty?.id || G.gang?.()?.crew() || ''; me.dressed = [D().worn || '', role, h].join('|'); dress(me.p, D().worn || '', role, badge(), h); style(me.p, D().look, duty?.id); };
   const pay = (n, why, id) => { const k = (id ? 1 + .1 * (level(id) - 1) : 1) * (buffs.pay > clock ? 1.2 : 1); G.earn(round5(n * k), why); };
 
   /* ---------- small things that come and go: a parcel, litter, a burning heap, water, flags ---------- */

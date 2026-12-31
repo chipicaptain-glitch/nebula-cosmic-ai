@@ -1,5 +1,6 @@
 // What people wear and carry: working vests, hats, a backpack, a balloon. Vests follow photographs of the real ones.
 import * as THREE from 'three';
+import { gang } from './gang.js';
 import { Parts, mat, faces } from './kit.js';
 import { KRU, badge, bag, sewn, cloth as patch } from './kru.js';
 
@@ -14,7 +15,7 @@ const CLOTH = {
 };
 const vests = new Map();
 export function vest(id, no = 7) {
-  const k = CLOTH[id]; if (!k) return null; const key = k.no ? id + no : id; if (vests.has(key)) return vests.get(key); const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle';
+  const q = String(id).startsWith('g~') && gang(id.slice(2)), k = q ? { c: q.c, yoke: '#17191e', band: null, back: q.n, ink: [1, 7, 8, 11, 18, 19, 20].includes(q.h) ? '#17191e' : '#ffffff', big: Math.min(96, 760 / [...q.n].length) } : CLOTH[id]; if (!k) return null; const key = k.no ? id + no : id; if (vests.has(key)) return vests.get(key); if (q) { const L = [...vests.keys()].filter(v => v.startsWith('g~')); if (L.length > 7) { vests.get(L[0]).dispose(); vests.delete(L[0]); } } const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle';
   for (const b of [0, 1]) { g.save(); g.translate(b * 512, 0); g.beginPath(); g.rect(0, 0, 512, 512); g.clip(); g.fillStyle = k.c; g.fillRect(0, 0, 512, 512); g.fillStyle = k.yoke; g.fillRect(0, 0, 512, 132); g.fillStyle = '#0002'; for (let i = 0; i < 26; i++) g.fillRect(i * 20, 132, 1.5, 380);
     const strip = (y, h = 26) => { if (!k.band) return; g.fillStyle = k.edge || k.c; g.fillRect(0, y - 9, 512, h + 18); g.fillStyle = k.band; g.fillRect(0, y, 512, h); }; strip(352); if (k.long) strip(196, 20); if (k.band) { g.fillStyle = k.band; for (const x of [118, 366]) g.fillRect(x, 0, 26, 352); }
     if (b) { g.fillStyle = k.c; if (k.firm) badge(g, 256, 196, 92); if (k.back) { g.fillStyle = k.ink; g.font = `600 ${k.no ? 46 : k.big || 64}px Kanit, sans-serif`; g.fillText(k.back, 256, k.firm ? 326 : k.no ? 166 : 276, 236); } if (k.no) { g.font = '600 150px Kanit, sans-serif'; g.fillText(no, 256, 272); } }
