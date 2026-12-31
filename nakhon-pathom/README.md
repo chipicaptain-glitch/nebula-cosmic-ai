@@ -32,6 +32,7 @@ Works on a phone. Drag to turn, pinch to zoom, slide the time from morning to ni
 | `web/js/club.js`, `halls.js` | names with a password, friends, the list of servers, admins; and the two menu pages for them |
 | `web/js/voice.js`, `mic-tap.js` | talking with whoever stands near |
 | `web/js/newyear.js` | the New Year event |
+| `web/js/party.js` | the feast on the north plaza: tunnel of light, giant goat, bell, stage, sky lanterns, drones, own fireworks and the eight missions |
 | `web/js/calls.js`, `storms.js` | what an admin can call down on the town, and what it does |
 | `web/js/powers.js` | flying and the other powers admins have for themselves |
 | `web/js/kru.js`, `statue.js` | the food company with its bag and riders, and the statue |
@@ -70,7 +71,7 @@ Walk, run, drive, work for coins, buy things, race, and play with friends in a t
 - **Kru Guide Im Aroi Co., Ltd. (`kru.js`):** the food rider works for a made-up company, with its own badge, box on the bike, backpack, vest and helmet; up to three of its riders are about in the town. **Kru Duepang (`statue.js`)** stands in a small park; both come from a cartoon by the owner of this game.
 - **Weather (`sky.js`):** sun, cloud, rain with wet streets, storm with lightning and thunder, fog, snow.
 - **Voice (`voice.js`):** off until switched on. Up to nine nearby players (five on phones), heard to 45 m and fainter with distance. Sound goes straight between players (WebRTC, one public STUN server, so the players' network addresses are visible to each other); where that fails it goes through the database at telephone quality, about 5 KB a second while somebody speaks. Nothing is recorded. Tested with two Chromium pages on one machine, not on real iPhones or iPads or across networks.
-- **New Year (`newyear.js`):** 25 December to 3 January, Thai time, or whenever an admin says. Numbers in lights, a countdown and a tree on the north plaza, one present a day with a party hat, twelve hidden boxes a day, fireworks every hour on the hour and for four minutes at midnight.
+- **New Year (`newyear.js`):** 25 December to 3 January, Thai time, or whenever an admin says. Numbers in lights, a countdown and a tree on the north plaza, one present a day with a party hat, twelve hidden boxes a day, fireworks every hour on the hour and for four minutes at midnight. `party.js` adds a tunnel of light, the goat of the year 2570, a bell, a stage with a band and sky lanterns; drones fly at :15 and :45 and right after the midnight fireworks. Everybody can light a firework, let a lantern go, dance and hold a sparkler, and those nearby see it: a short word (`ny~rocket~hue~key`) goes out in the live record's field `j`, the one the gang mode uses for blows, so nothing of this works while fighting. Eight missions a day pay 60 coins each; four give the 2027 glasses, all eight the goat band and 2,570 coins. Photographs get a frame. Check of the times and letters: `NPM=… node tools/check_party.mjs`.
 Phone: always sideways, even with rotation locked (the page turns itself; it stands upright while you type). Drag on the left to walk, on the right to look. Keyboard: WASD or arrows, Shift to run, Space to jump or brake, E to get in and out.
 
 It picks one of three ways to keep accounts, in this order:
