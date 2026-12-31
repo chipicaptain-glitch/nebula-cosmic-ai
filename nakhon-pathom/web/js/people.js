@@ -83,9 +83,14 @@ export class Person {
     q2.setFromRotationMatrix(base(at(f(4)).sub(at(f(1))), at(f(2)).sub(w))).invert(); const D = new THREE.Vector3(e * az, -.32 * ax, ax).applyQuaternion(Q), r = new THREE.Quaternion().setFromRotationMatrix(base(new THREE.Vector3(e * ax, 0, -az).applyQuaternion(Q), D)).multiply(q2); spin(H, r); H.updateMatrixWorld(true);
     const X = new THREE.Vector3().crossVectors(D, v2.set(0, -1, 0).applyQuaternion(Q)).normalize(), bend = (o, a) => { spin(o, q2.setFromAxisAngle(X, a)); o.updateMatrixWorld(true); }; for (const i of [1, 2, 3, 4]) { bend(f(i), .95); bend(f(i + '1'), 1.2); bend(f(i + '2'), .7); } bend(f(0), .55); bend(f('01'), .35);
   }
-  /** Close a hand into a fist, the wrist left as it is. */
-  fist(n) {
-    const f = i => this.by[`B_${n}_Finger${i}`], at = o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld); this.by[`B_${n}_Hand`].updateMatrixWorld(true); const X = at(f(4)).sub(at(f(1))).normalize(), k = at(f('31')); X.multiplyScalar(Math.sign(k.clone().sub(at(f(3))).cross(at(f('32')).sub(k)).dot(X)) || 1); const bend = (o, a) => { o.parent.getWorldQuaternion(q1); o.quaternion.premultiply(q1).premultiply(q2.setFromAxisAngle(X, a)).premultiply(q1.invert()); o.updateMatrixWorld(true); }; for (const i of [1, 2, 3, 4]) { bend(f(i), 1.25); bend(f(i + '1'), 1.5); bend(f(i + '2'), .9); } bend(f('01'), .6);
+  /** Two fingers up beside the face, palm to the front. */
+  victory() {
+    const at = o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld), H = this.by.B_L_Hand, f = i => this.by[`B_L_Finger${i}`], Q = this.root.getWorldQuaternion(new THREE.Quaternion()), base = (k, d) => { d.normalize(); k.addScaledVector(d, -k.dot(d)).normalize(); return m1.makeBasis(k, d, v3.crossVectors(k, d)); };
+    H.updateMatrixWorld(true); q2.setFromRotationMatrix(base(at(f(4)).sub(at(f(1))), at(f(2)).sub(at(H)))).invert(); const r = new THREE.Quaternion().setFromRotationMatrix(base(v1.set(1, 0, 0).applyQuaternion(Q).clone(), v2.set(-.12, 1, .1).applyQuaternion(Q).clone())).multiply(q2); H.parent.getWorldQuaternion(q1); H.quaternion.premultiply(q1).premultiply(r).premultiply(q1.invert()); H.updateMatrixWorld(true); this.fist('L', [3, 4]);
+  }
+  /** Close a hand into a fist, the wrist left as it is; or only some of its fingers. */
+  fist(n, L = [1, 2, 3, 4]) {
+    const f = i => this.by[`B_${n}_Finger${i}`], at = o => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld); this.by[`B_${n}_Hand`].updateMatrixWorld(true); const X = at(f(4)).sub(at(f(1))).normalize(), k = at(f('31')); X.multiplyScalar(Math.sign(k.clone().sub(at(f(3))).cross(at(f('32')).sub(k)).dot(X)) || 1); const bend = (o, a) => { o.parent.getWorldQuaternion(q1); o.quaternion.premultiply(q1).premultiply(q2.setFromAxisAngle(X, a)).premultiply(q1.invert()); o.updateMatrixWorld(true); }; for (const i of L) { bend(f(i), 1.25); bend(f(i + '1'), 1.5); bend(f(i + '2'), .9); } bend(f('01'), .6);
   }
   dispose() { this.root.removeFromParent(); this.mesh.skeleton.dispose(); this.mesh.material.dispose(); }
 }

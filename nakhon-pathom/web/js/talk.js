@@ -14,11 +14,13 @@ export function makeTalk(G, { LINES, chips }) {
   /** One more line in the corner; it fades by itself. */
   const show = (who, text, c = '') => { const p = el('p', { className: c }, el('b', { textContent: who }), ' ' + text); box.append(p); while (box.children.length > 5) box.firstChild.remove(); setTimeout(() => p.classList.add('old'), 14000); setTimeout(() => p.remove(), 15000); };
   const free = () => net.server || net.v3 === true, hushed = () => net.ban?.m > net.now();
+  /** May these words go out? t: the words made fit, why: what is wrong. to: a friend's id when it is a message to one person. */
+  const vet = (raw, to) => {
+    const ready = /^q\d+$/.test(raw), t = ready ? raw : tame(raw).slice(0, to ? 120 : 100), no = why => ({ t, why }); if (!t) return no(''); const now = performance.now(); while (sent.length && now - sent[0][0] > 15000) sent.shift();
+    if (hushed()) return no('แอดมินปิดแชทไว้ก่อน รอสักครู่'); if (!to && !ready && !free()) return no(net.live ? 'พิมพ์เองได้เมื่อเจ้าของเว็บวางกฎชุดใหม่ ตอนนี้ใช้ข้อความสำเร็จรูปก่อน' : 'ยังไม่ออนไลน์ พิมพ์คุยยังไม่ได้'); if (linked(t)) return no('ส่งลิงก์หรือเบอร์โทรในแชทไม่ได้'); if (sent.length > 5 || sent.length && now - sent[sent.length - 1][0] < 900) return no('พิมพ์รัวไป พักแป๊บนะ'); if (sent.length > 1 && sent.slice(-2).every(a => a[1] === t)) return no('ข้อความนี้เพิ่งส่งไป');
+    sent.push([now, t]); return no(''); };
   /** Send words or a ready-made line; gives back what is wrong, or nothing. */
-  const send = raw => {
-    const ready = /^q\d+$/.test(raw), t = ready ? raw : tame(raw).slice(0, 100); if (!t) return ''; const now = performance.now(); while (sent.length && now - sent[0][0] > 15000) sent.shift();
-    if (hushed()) return 'แอดมินปิดแชทไว้ก่อน รอสักครู่'; if (!ready && !free()) return net.live ? 'พิมพ์เองได้เมื่อเจ้าของเว็บวางกฎชุดใหม่ ตอนนี้ใช้ข้อความสำเร็จรูปก่อน' : 'ยังไม่ออนไลน์ พิมพ์คุยยังไม่ได้'; if (linked(t)) return 'ส่งลิงก์หรือเบอร์โทรในแชทไม่ได้'; if (sent.length > 5 || sent.length && now - sent[sent.length - 1][0] < 900) return 'พิมพ์รัวไป พักแป๊บนะ'; if (sent.length > 1 && sent.slice(-2).every(a => a[1] === t)) return 'ข้อความนี้เพิ่งส่งไป';
-    sent.push([now, t]); life().say(t); return ''; };
+  const send = raw => { const r = vet(raw); if (r.t && !r.why) life().say(r.t); return r.why; };
   const close = () => { open = false; form.hidden = true; inp.blur(); $('a-chat').setAttribute('aria-expanded', false); }, pop = () => { if (open) return close(); open = true; form.hidden = false; fill(); $('a-chat').setAttribute('aria-expanded', true); inp.disabled = !free(); inp.placeholder = free() ? 'พิมพ์คุยกับทุกคนที่นี่' : 'ตอนนี้ใช้ข้อความสำเร็จรูปด้านล่าง'; if (free()) inp.focus(); if (!warned && free()) { warned = true; toast('อย่าบอกชื่อจริง ที่อยู่ โรงเรียน หรือเบอร์โทรในแชทนะ', 4200); } };
   const set = t => { t = tame(t).slice(0, 24); if (linked(t)) return toast('ใส่ลิงก์หรือเบอร์โทรในสถานะไม่ได้'); net.save({ st: t }); toast(t ? 'สถานะบนหัว: ' + t : 'เอาสถานะออกแล้ว'); fill(); };
   const fill = () => { const s = net.data.st || ''; more.replaceChildren(el('span', { textContent: 'ส่งเลย' }), chips(LINES.map((t, i) => ['q' + i, t]), '', k => { const e = send(k); if (e) toast(e); close(); }, 'small'), el('span', { textContent: 'สถานะบนหัว' }), chips([['', 'ไม่ใส่'], ...STATES.map(t => [t, t]), ...s && !STATES.includes(s) ? [[s, s]] : [], ['+', 'ใช้คำที่พิมพ์']], s, k => { if (k !== '+') return set(k); if (!inp.value.trim()) { toast('พิมพ์สถานะในช่องด้านบนก่อน'); return fill(); } set(inp.value); inp.value = ''; }, 'small')); };
@@ -27,5 +29,5 @@ export function makeTalk(G, { LINES, chips }) {
   const doing = () => { const r = life().race, s = open && inp.value ? 'กำลังพิมพ์' : performance.now() - idle > 120000 ? 'ไม่อยู่หน้าจอ' : r ? 'กำลังแข่ง' : net.data.st || (life().duty || life().task ? 'กำลังทำงาน' : ''); return hushed() ? '' : s; };
   /** My own bubble and state, so I see what others see. */
   const heads = put => { const y = me.y + (me.car ? 2.5 : 2.05 * (G.powers()?.size || 1)), t = life().mine, s = doing(), on = G.playing() && !G.rooms()?.here; if (own.textContent !== t) own.textContent = t; if (state.textContent !== s) state.textContent = s; put(state, me.x, y, me.z, on && !!s && !open, 0); put(own, me.x, y, me.z, on && !!t, 0, s ? 24 : 0); };
-  return { show, send, pop, close, set, doing, heads, get open() { return open; } };
+  return { show, vet, send, pop, close, set, doing, heads, get open() { return open; } };
 }

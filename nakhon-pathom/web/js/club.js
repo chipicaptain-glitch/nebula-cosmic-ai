@@ -58,10 +58,13 @@ export function club(net, { db, D, au, auth, now, enter, again }) {
   /** What came with the third set of rules. */
   const later = uid => {
     on('pass/' + uid, L => { const was = new Set(net.pass); net.pass.clear(); for (const k of Object.keys(L || {})) net.pass.add(k); tell('pass', [...net.pass].filter(k => !was.has(k) && L[k].at > SAW)); net.change(); }, () => 0);
+    offs.push(db.onChildAdded(ref('dm/' + uid), s => { const v = s.val(); db.remove(s.ref).then(() => tell('mail', { f: String(v?.f || ''), n: tidy(v?.n) || 'เพื่อน', t: tidy2(v?.t, 120), at: num(v?.at, 0, 9e15) }), () => 0); }, () => 0));      // shortcut: whichever device is open first gets the message; keep a copy per device when people play on two
     on('apply/' + uid, v => { net.applied = v?.j || ''; tell('applied'); }, () => 0);
   };
   /** Ask the admins for a job, or take the question back. */
   net.apply = async (j, t = '') => { const me = real(); if (net.v3 !== true) fail('rules'); await (j ? db.set(ref('apply/' + me), { n: net.fair(net.data.name), j, t: String(t).slice(0, 80), x: net.data.xp?.[j === 'pol' ? 'cop' : j] || 0, at: at() }) : db.remove(ref('apply/' + me))); };
+  /** A message to one friend. */
+  net.write = async (id, t) => { const me = real(); if (net.v3 !== true) fail('rules'); await db.set(db.push(ref('dm/' + id)), { f: me, n: net.fair(net.data.name), t, at: at() }); };
   /** Where friends can find me. */
   const here = (p, in_) => { net.town_ = p; if (!net.v2 || !tuned) return; const me = ref('seat/' + tuned); if (!in_) { db.remove(me).catch(() => 0); return; } db.onDisconnect(me).remove().catch(() => 0); db.set(me, { p, at: at() }).catch(() => 0); db.set(ref('who/' + tuned), { n: net.fair(net.data.name), c: net.data.char || 'm1' }).catch(() => 0); claim(); };
 

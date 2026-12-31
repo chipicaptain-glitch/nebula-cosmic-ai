@@ -1,0 +1,6 @@
+// What a message thread keeps and counts:   NPM=/path/to/node_modules node tools/check_phone.mjs
+import assert from 'node:assert'; import { registerHooks } from 'node:module'; import { pathToFileURL } from 'node:url';
+const three = f => pathToFileURL(process.env.NPM + '/three/' + f).href; registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: three('build/three.module.js'), shortCircuit: true } : s.startsWith('three/addons/') ? { url: three('examples/jsm/' + s.slice(13)), shortCircuit: true } : next(s, c) }); globalThis.document ??= { baseURI: 'http://x/', getElementById: () => null }; globalThis.matchMedia ??= () => ({ matches: false }); globalThis.location ??= new URL('http://x/');
+const { file } = await import('../web/js/phone.js'), o = {};
+assert.equal(file(o, 'a', 'ฟ้า', false, ' ไป   ไหน ', 1), 'ไป ไหน'); file(o, 'a', 'ฟ้า', false, 'ตอบหน่อย', 2); assert.equal(o.a.u, 2); assert.equal(file(o, 'a', 'ฟ้า', false, 'www.x.com', 3), null); assert.equal(file(o, 'b', 'x', false, '  ', 3), null); assert(!o.b); assert.equal(o.a.u, 2);
+file(o, 'a', 'ฟ้าใส', true, 'กำลังไป', 4); assert.equal(o.a.u, 0); assert.equal(o.a.n, 'ฟ้าใส'); for (let i = 0; i < 60; i++) file(o, 'a', 'ฟ้าใส', false, 'ที่ ' + i, 5 + i, true); assert.equal(o.a.L.length, 40); assert.equal(o.a.L.at(-1)[1], 'ที่ 59'); assert.equal(o.a.u, 0); console.log('phone ok');
