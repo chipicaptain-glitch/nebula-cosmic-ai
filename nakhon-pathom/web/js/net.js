@@ -21,7 +21,7 @@ export const rooms = s => String(s || '').split(';').map(r => r.split('|')).filt
 const TOWN = 16, QUIET = 15000, STALE = 45000, nap = ms => new Promise(r => setTimeout(r, ms)), FINAL = /^(gone|ban|full)$/; export { TOWN };                                                 // players in one town; ms without news before somebody counts as gone
 
 export class Net {
-  constructor(change) { this.change = change; this.mode = 'guest'; this.user = null; this.providers = []; this.others = new Map(); this.data = read(); this.live = false; this.kept = false; this.rev = 0; this.every = 110; this.server = null; this.hope = false; this.want = null; this.tries = 0; this.why = ''; this.past = new Set(); this.pals = new Map(); this.asks = new Map(); this.pass = new Set(); this.apps = new Map(); this.staff = new Map(); this.admin = null; this.world = { w: 'sun', h: -1, y: 0 }; this.now = () => Date.now(); this.fair = n => n; this.fairOf = (id, n) => n; this.town = 0; }
+  constructor(change) { this.change = change; this.mode = 'guest'; this.user = null; this.providers = []; this.others = new Map(); this.data = read(); this.live = false; this.kept = false; this.rev = 0; this.every = 110; this.server = null; this.hope = false; this.want = null; this.tries = 0; this.why = ''; this.past = new Set(); this.pals = new Map(); this.asks = new Map(); this.ban = { t: 0, m: 0, c: 0, w: 0 }; this.pass = new Set(); this.apps = new Map(); this.staff = new Map(); this.admin = null; this.world = { w: 'sun', h: -1, y: 0 }; this.now = () => Date.now(); this.fair = n => n; this.fairOf = (id, n) => n; this.town = 0; }
   async start() {
     if (window.claude?.use) { this.claude(); return; }
     let c = null; try { c = (await import('../config.js')).default; } catch { }
