@@ -1,0 +1,10 @@
+// Draws every caption in the browser, so Thai vowels and tone marks sit right, and saves each with a clear background:  node words.js <project>
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), P = path.resolve(process.argv[2]), clip = JSON.parse(fs.readFileSync(P + '/clip.json')), u = Math.min(...clip.size) / 1080, tall = clip.size[1] > clip.size[0];
+const font = fs.readFileSync(clip.font ? path.join(P, clip.font) : path.join(__dirname, '../assets/fonts/Kanit-SemiBold.ttf')).toString('base64'), safe = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>').replace(/\*(.+?)\*/g, '<b>$1</b>');
+(async () => {
+  const b = await chromium.launch({ executablePath: process.env.CHROME || undefined }), p = await b.newPage({ viewport: { width: clip.size[0], height: clip.size[1] } }); fs.rmSync(P + '/words', { recursive: true, force: true }); fs.mkdirSync(P + '/words', { recursive: true });
+  await p.setContent(`<style>@font-face{font-family:F;src:url(data:font/ttf;base64,${font})} body{margin:0;background:transparent} span{display:inline-block;box-sizing:border-box;max-width:${clip.size[0]}px;padding:${40 * u}px ${48 * u}px;color:#fff;font:600 ${88 * u}px/1.3 F;text-align:center;text-shadow:0 ${3 * u}px ${20 * u}px #000c,0 ${2 * u}px ${5 * u}px #000b}
+    .title{font-size:${(tall ? 150 : 200) * u}px;color:${clip.gold || '#ffdf9a'}} .open{font-size:${(tall ? 72 : 88) * u}px} .open b{background:${clip.accent || '#c9540f'};border-radius:${20 * u}px;padding:${4 * u}px ${30 * u}px ${8 * u}px;text-shadow:none} .small{font-size:${58 * u}px} .credit{font-size:${24 * u}px;color:#e9e4d8}</style><div></div>`);
+  let n = 0; for (const [i, l] of clip.lines.entries()) { if (!l.cap) continue; await p.evaluate(([t, c]) => { document.querySelector('div').innerHTML = `<span class="${c}">${t}</span>`; }, [safe(l.cap), l.style || 'cap']); await p.evaluate(() => document.fonts.load('600 20px F', 'กขA').then(() => document.fonts.ready)); await p.locator('span').screenshot({ path: `${P}/words/${i}.png`, omitBackground: true }); n++; }
+  console.log(n, 'captions'); await b.close();
+})();
