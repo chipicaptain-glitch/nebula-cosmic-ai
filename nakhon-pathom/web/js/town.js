@@ -4,6 +4,7 @@ import { free } from './lite.js';
 import * as THREE from 'three';
 import { Parts, faces, mat, sway, U } from './kit.js';
 import { inst, rnd } from './city.js';
+import { town } from './areas.js';
 
 const W = [4.2, 5.5, 6, 8, 10, 11, 11];                              // carriageway width by road class: service … trunk
 const KIT = f => { const P = new Parts(); f(P); return P.geometry(); };
@@ -24,7 +25,7 @@ function settle(R) {
 export function decode(rows) {
   return settle(rows.map(r => {
     let p; if (r[2] & 4) { let x = r[3], y = r[4]; p = [[x / 10, y / 10, r[5] / 10]]; for (let i = 6; i < r.length; i += 3) p.push([(x += r[i]) / 10, (y += r[i + 1]) / 10, r[i + 2] / 10]); } else p = run(r, 3);
-    const own = !!(r[2] & 4) && p.some(q => Math.hypot(q[0] + 54.7, q[1] - 385.2) < 62); if (own) for (const q of p) q[2] = lerpY(q[1]);          // the bridge drawn by hand in landmarks.js
+    const own = town && !!(r[2] & 4) && p.some(q => Math.hypot(q[0] + 54.7, q[1] - 385.2) < 62); if (own) for (const q of p) q[2] = lerpY(q[1]);          // the bridge drawn by hand in landmarks.js
     const d = [0]; for (let i = 1; i < p.length; i++) d.push(d[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return { c: r[0], one: r[1], f: r[2], w: W[r[0]], p, d, L: d[d.length - 1], up: !!(r[2] & 4), own };
   }));
 }

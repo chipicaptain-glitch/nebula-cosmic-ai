@@ -5,13 +5,14 @@ import { Parts, faces, lathe, mat, thaiRoof } from './kit.js';
 import { precinct, CLEARED, YARD, ROWS } from './precinct.js';
 import { anuban, TAKEN, SHADE } from './anuban.js';
 import { halt } from './rail.js';
+import { here, town } from './areas.js';
 
 const D = Math.PI / 180, GL = '#1d2e38', LAMP = '#fff2c4', TILE = '#e3932b', OLIVE = '#9a8128', V2 = (x, y) => new THREE.Vector2(x, y), Box = (...a) => new THREE.BoxGeometry(...a);
 /* mapped boxes these models replace, by their first corner; the outlines still stop walkers and cars */
-export const HAND = new Set(['-12203,-14981', '-2233,5238', '16479,-448', '17060,-327', '2924,-2251', '-1747,-3163', '-6653,1536', '-5100,4650', '-5132,4172', '8716,-1676', '8788,-1048', '-15200,-2308', '-24855,3029']);
+export const HAND = new Set(here.hand || ['-12203,-14981', '-2233,5238', '16479,-448', '17060,-327', '2924,-2251', '-1747,-3163', '-6653,1536', '-5100,4650', '-5132,4172', '8716,-1676', '8788,-1048', '-15200,-2308', '-24855,3029']);
 
 /* houses swallowed by the old mound */
-export const GONE = new Set(['-20349,4610', '-6002,4816', '-5967,4676', '-6025,4861', '-5949,4923', ...CLEARED, ...TAKEN]);
+export const GONE = new Set(here.gone || ['-20349,4610', '-6002,4816', '-5967,4676', '-6025,4861', '-5949,4923', ...CLEARED, ...TAKEN]);
 const ROOM = [[-1270, -1580, 118], [-199, 514, 32], [-80, 521, 24], [1623, -62, 42], [1685, -57, 30], [297, -209, 24], [-155, -283, 46], [-662, 138, 26], [-527, 457, 21], [-533, 409, 22], [-603, 481, 24], [858, -159, 22], [857, -92, 28], [-1516, -264, 36], [-2508, 274, 38], [788, 10, 16], [1629, -20, 27], [-54.6, 386.5, 24], [1031, 29, 20]];
 /* pins of places inside the stupa's wall that the map had hung on the nearest shed */
 const AWAY = new Set(['-10,1234', '1011,568', '957,-1232', '-1505,-355', '10481,1206', '10867,659', '10244,677', '10284,678']);
@@ -20,7 +21,7 @@ export function clear(town, trees) { const free = (x, y, k = 1) => ROOM.every(([
   return [...trees.filter(t => free(t[0], t[1], .62) || D(t) < 24 && D(t) > 9 && Math.abs(((Math.atan2(t[1] - 481, t[0] + 603) * 57.296 + 48) % 360 + 540) % 360 - 180) > 22), ...wood, ...YARD, ...ROWS, ...SHADE]; }
 
 /** Lettering for every place, packed in one picture. */
-class Boards {
+export class Boards {
   constructor() { this.q = []; }
   put(P, text, w, h, x, y, z, o = {}) { for (const s of o.back ? [0, Math.PI] : [0]) this.q.push({ text, w, h, o, m: P.top.clone().multiply(new THREE.Matrix4().makeRotationY((o.ry || 0) + s).setPosition(x, y, z)).multiply(new THREE.Matrix4().makeTranslation(0, 0, o.off ?? .04)) }); return this; }
   mesh() {
@@ -58,7 +59,7 @@ const arcPanel = (P, xc, w, h, dip, dep, hole, c = TILE, n = 32) => { const q = 
 const mouth = (P, xc, w, dep, hole, hw, d, sx, sy, c = OLIVE, n = 24) => { const q = [], g = [], o = x => { const t = x / (w / 2); return [xc + x, hole(x), -dep * (1 - t * t)]; }, i = x => [xc + x * sx, hole(x) * sy, -dep - d]; for (let k = 0; k < n; k++) { const a = -hw + 2 * hw * k / n, b = a + 2 * hw / n, A = o(a), B = o(b), C = i(b), E = i(a), u = a * 1.4, v = b * 1.4; q.push([A, B, C, E, [[u, 0], [v, 0], [v, d], [u, d]]]); g.push([GL, [E[0], 0, E[2]], [C[0], 0, C[2]], C, E]); } P.add(sheet(q), c); P.add(faces(g)); for (const s of [-.55, -.2, .2, .55]) P.box(.12, hole(hw * s) * sy, .14, '#d9d4c4', xc + hw * s * sx, 0, -dep - d + .1); P.box(hw * sx * 1.5, .14, .14, '#d9d4c4', xc, 2.9, -dep - d + .1); };
 
 /** Height of the old brick mound at Wat Phra Ngam; trees use it too. */
-export const hill = (x, y) => { const d = Math.hypot(x + 603, y - 481), t = Math.max(0, Math.min(1, (23 - d) / 14.5)); return 10 * t * t * (3 - 2 * t) + (d < 21 && d > 9 ? .35 * Math.sin(x * .9) * Math.cos(y * .8) : 0); };
+export const hill = (x, y) => { if (!town) return 0; const d = Math.hypot(x + 603, y - 481), t = Math.max(0, Math.min(1, (23 - d) / 14.5)); return 10 * t * t * (3 - 2 * t) + (d < 21 && d > 9 ? .35 * Math.sin(x * .9) * Math.cos(y * .8) : 0); };
 
 export function landmarks() {
   const root = new THREE.Group(), S = new Boards(), walls = [], climb = new THREE.Group(), near = (h, e = .006) => { const c = new THREE.Color(h); return `distance(vColor.rgb, vec3(${[c.r, c.g, c.b].map(v => v.toFixed(5))})) < ${e}`; };

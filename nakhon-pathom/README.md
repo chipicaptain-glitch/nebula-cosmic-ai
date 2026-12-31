@@ -19,6 +19,14 @@ Works on a phone. Drag to turn, pinch to zoom, slide the time from morning to ni
 | `web/js/doors.js`, `rooms.js`, `inside.js` | a door for every building, going in and out, what is inside |
 | `web/js/food.js` | what is sold to eat and drink, holding it, eating it |
 | `web/js/fun.js` | jump ramps, turbo, drifting and the town events |
+| `web/js/gang.js` | gangs and the fight mode; nobody outside it can be touched |
+| `web/js/phone.js`, `talk.js` | the phone with messages, calls for help and the camera; typed chat and what everybody is doing |
+| `web/js/look.js`, `gear.js`, `tune.js` | clothes, hair and makeup; what is worn and carried; what can be changed on a car |
+| `web/js/quiz.js` | questions about Nakhon Pathom that an admin puts to everybody |
+| `web/js/rail.js` | the train and the job of driving it |
+| `web/js/areas.js`, `districts.js` | the maps besides the town: where each lies, how one travels, and what is modelled there from photographs |
+| `web/js/fish.js` | fishing |
+| `web/js/home.js`, `web/app.webmanifest` | the icon on the home screen, instead of an app to install |
 | `web/js/net.js`, `web/config.js` | accounts, saved progress, other players |
 | `web/js/signed.js` | where the browser remembers who is signed in; every page that signs in must use it |
 | `web/js/club.js`, `halls.js` | names with a password, friends, the list of servers, admins; and the two menu pages for them |
@@ -29,11 +37,14 @@ Works on a phone. Drag to turn, pinch to zoom, slide the time from morning to ni
 | `web/js/kru.js`, `statue.js` | the food company with its bag and riders, and the statue |
 | `firebase/make-rules.js` | writes `firebase/database.rules.json`; edit the rules here. `web/rules.html` copies them on a phone or tablet, for pasting into the Firebase console |
 | `tools/build_data.py`, `game_data.py` | turn the raw downloads into `web/data/` |
+| `tools/build_zone.py` | the same for a district: `web/data/lp/` (Lam Phaya, Bang Len) and `web/data/ku/` (Kamphaeng Saen) |
+| `tools/check_*.mjs` | quick checks without a screen or a database |
 | `tools/people_convert.js`, `people_textures.py` | turn Microsoft Rocketbox avatars into `web/people/` |
 | `tools/ui_pictures.js` | photographs the game's own models for the menus and writes `web/data/ui/`; run it again when a car, dish, hat or person changes (`NPM=/path/to/node_modules node tools/ui_pictures.js`) |
 
 `NPT_RAW=/path/to/raw PYTHONHASHSEED=1 python3 tools/build_data.py buildings trees roads extras ground:far ground:city ground:temple ground:palace clear`, then `python3 tools/tracks.py` (`clear` cuts houses back from the streets and out of each other: the two surveys do not agree, and 4,160 houses stood on a road)
 `NPT_RAW=/path/to/raw python3 tools/game_data.py`
+`NPT_RAW=/path/to/raw/of/the/districts python3 tools/build_zone.py lp` (or `ku`)
 The raw downloads are not included.
 
 ## The game
@@ -42,6 +53,8 @@ Walk, run, drive, work for coins, buy things, race, and play with friends in a t
 
 - **Jobs (`life.js`):** motorcycle taxi, food rider, parcel van, songthaew, ambulance, fire engine, police, town clean-up. Each lends its vehicle and uniform, tasks keep coming until you quit, and every five jobs raise the pay by 10% up to level 10.
 - **Inside every building (`doors.js`, `rooms.js`, `inside.js`):** each of the 30,210 mapped buildings has at least one door, 45,229 in all; a row of shophouses has one per unit. Most stand open and are walked through; temples, modelled landmarks and 371 doors with no space of their own behind them have a button instead, and their room is kept under the ground. A room is built when somebody comes near (six at most) and thrown away afterwards. The sign over the door decides what is inside (`KINDS`: about 30 sorts, from noodle shop to church), otherwise the kind of building does.
+- **Districts (`areas.js`, `districts.js`):** Lam Phaya in Bang Len (floating market, Wat Lam Phaya, hanging footbridge, fishing ponds) and Kamphaeng Saen (pink trumpet tree road, insect park, Phra Phirun pond, the university gate, evening street stalls). One map is open at a time, because a tablet cannot hold two: driving to the end of a main road, or the page *ไปที่*, saves and opens the page again over there with the same car on the same server. Positions travel in metres from the stupa, so everybody is on one map for `net.js`. Players in a district see each other only with the third set of database rules.
+- **Fishing (`fish.js`):** any bank or jetty in Bang Len except in front of the temple, where fish are protected. Pull when the float goes under, hold to reel, let go before the line turns red. Nine kinds from 0.2 to 90 kg, 24 coins on average. Friends do not see the rod.
 - **1,028 shops sell something:** food, coffee, groceries, medicine, clothes, gold. The menu follows the name on the sign where it says what is cooked. The shop page lists the nearest ones by kind.
 - **Food (`food.js`):** 20 things. What is bought is in the hand, eaten with a button or Q, standing, walking or on a chair in the shop, and does its good when it is finished. Up to eight more wait in the bag. Friends see it: it travels in the `w` field with the clothes.
 - **Stalls (`stalls.js`):** food and hat stalls in front of the stupa, a car yard on the main road. Food gives a few minutes of faster running, better pay and so on; clothes and cars stay with the account. You have to stand at the shop to buy.

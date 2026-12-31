@@ -1,7 +1,8 @@
 // What only an admin's own figure can do: fly, run very fast, be a giant or a mouse, go unseen, walk through walls, take any car.
 // Others see it through the fields every player already sends: `a` says fly or hide, `s` carries the size of somebody on foot. They are believed only from an id in the admins' list.
+import { town, clamp } from './areas.js';
 
-const lim = (v, a, b) => Math.min(b, Math.max(a, v)), near = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), RING = 62, ROOF = 170;
+const lim = (v, a, b) => Math.min(b, Math.max(a, v)), near = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), RING = town ? 62 : -99, ROOF = 170;
 export const BIG = 6.5, TINY = .28;
 /** Size as one number between -1 and 1, and back. */
 export const pack = k => k > 1 ? lim((k - 1) / 8, 0, 1) : lim((k - 1) / .9, -1, 0), unpack = s => s > 0 ? 1 + 8 * s : 1 + .9 * s;
@@ -26,7 +27,7 @@ export function makePowers(G, { storms }) {
   const fly = dt => {
     if (!has('fly')) { land(); return false; } const fx = Math.sin(view.yaw), fz = Math.cos(view.yaw), ix = -inp.x, iy = inp.y, m = Math.min(1, Math.hypot(ix, iy)), quick = inp.run || keys.has('ShiftLeft') || keys.has('ShiftRight'), top = (quick ? 42 : 15) * (on.has('fast') ? 1.7 : 1) * m, l = Math.hypot(ix, iy) || 1, gx = (fx * iy - fz * ix) / l, gz = (fz * iy + fx * ix) / l, lift = (inp.up || keys.has('Space') ? 1 : 0) - (inp.down || keys.has('KeyX') ? 1 : 0), e = Math.min(1, dt * 3.2);
     vx += (gx * top - vx) * e; vz += (gz * top - vz) * e; vy += (lift * (quick ? 22 : 10) - vy) * Math.min(1, dt * 4.5); const v = Math.hypot(vx, vz), n = Math.max(1, Math.ceil(v * dt / .5)); let y = Math.min(ROOF, me.y + vy * dt); const top_ = roof(me.x, me.z, me.y);
-    for (let i = 0; i < n; i++) { const x = me.x + vx * dt / n, z = me.z + vz * dt / n, h = on.has('walls') ? [x, z, 0] : world.push(x, z, .45, top_ ? Math.max(y, top_ + .06) : y); if (h[2]) { const q = vx * h[3] + vz * h[4]; if (q < 0) { vx -= q * h[3]; vz -= q * h[4]; } } me.x = lim(h[0], -2630, 4230); me.z = lim(h[1], -2280, 2380); }
+    for (let i = 0; i < n; i++) { const x = me.x + vx * dt / n, z = me.z + vz * dt / n, h = on.has('walls') ? [x, z, 0] : world.push(x, z, .45, top_ ? Math.max(y, top_ + .06) : y); if (h[2]) { const q = vx * h[3] + vz * h[4]; if (q < 0) { vx -= q * h[3]; vz -= q * h[4]; } } [me.x, me.z] = clamp(h[0], h[1]); }
     const r = Math.hypot(me.x, me.z); if (r < RING) { me.x *= RING / r; me.z *= RING / r; } const f = ground(me.x, me.z, Math.max(y, me.y)); if (y <= f + .02) { y = f; if (vy < 0 && lift < 0) { me.y = y; me.v = 0; land(); me.air = 0; me.vy = 0; G.pad(); sound.step(true); return false; } vy = Math.max(0, vy); }
     me.y = y; me.v = v; me.air = 0; me.vy = 0; const turn = v > 1.5 ? near(me.yaw, Math.atan2(vx, vz)) : 0; me.yaw += turn * Math.min(1, dt * 7); lean += (lim(v / 24, 0, 1) - lean) * Math.min(1, dt * 4); bank += (lim(-turn * .8, -.5, .5) * lean - bank) * Math.min(1, dt * 4);
     const p = me.p; p.play('idle'); p.tick(dt, .7); soar(p, me.x, me.y + (v < 2 ? Math.sin(performance.now() / 600) * .05 : 0), me.z, me.yaw, lean, bank, size); return true;

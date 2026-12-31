@@ -1,6 +1,7 @@
 // How much a device is asked to hold. Tablets and phones close a page that takes too much memory and load it again by themselves,
 // so touch devices get smaller pictures, and a page that was closed on us once comes back lighter instead of falling over again.
 import * as THREE from 'three';
+import { area, town, here } from './areas.js';
 
 const KEY = 'npt-run', PAGE = location.pathname.split('/').pop() || 'index.html', get = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, put = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch { /* private window */ } };
 export const touch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 1;          // an iPad with a trackpad says its pointer is fine
@@ -26,9 +27,9 @@ export const guard = (canvas, say) => canvas.addEventListener('webglcontextlost'
 const SIZE = { 'buildings.json': 1676, 'trees.csv': 292, 'roads.json': 413, 'town.json': 377, 'play.json': 9, 'tracks.json': 50 }, WEBP = [{ far: 655, city: 1379, city_mask: 290, temple: 543, temple_mask: 60, palace: 150, palace_mask: 25 }, { far: 265, city: 392, city_mask: 185, temple: 222, temple_mask: 52, palace: 53, palace_mask: 16 }];
 /** Fetches the town's files. step(part) gets how much has arrived, 0 to 1. */
 export function store(step, extra = []) {
-  const total = [...Object.keys(SIZE).filter(n => n !== 'tracks.json'), ...extra].reduce((a, n) => a + SIZE[n], 0) + Object.values(WEBP[level ? 1 : 0]).reduce((a, b) => a + b); let got = 0;
-  const grab = async n => { const r = await fetch('data/' + n); if (!r.ok) throw Error(n + ' ' + r.status); const rd = r.body.getReader(), c = []; for (;;) { const { done, value } = await rd.read(); if (done) break; c.push(value); got += value.length; step(got / 1024 / total); } return new Blob(c); };
-  const tex = async (n, max = 4096) => { const b = await grab((level ? 'lite/' : '') + n + '.webp'); if (level > 1) max = Math.min(max, n === 'city' || n === 'temple' ? 1536 : 768); let i = await createImageBitmap(b, { imageOrientation: 'flipY' }); if (i.width > max) { const w = i.width, h = i.height; i.close(); i = await createImageBitmap(b, { imageOrientation: 'flipY', resizeWidth: max, resizeHeight: Math.round(h * max / w), resizeQuality: 'high' }); } const t = new THREE.Texture(i); t.flipY = false; t.needsUpdate = true; return free(t); };
+  const total = here.files ? Object.values(here.files).reduce((a, b) => a + b) : [...Object.keys(SIZE).filter(n => n !== 'tracks.json'), ...extra].reduce((a, n) => a + SIZE[n], 0) + Object.values(WEBP[level ? 1 : 0]).reduce((a, b) => a + b); let got = 0;
+  const grab = async n => { const r = await fetch('data/' + (town ? '' : area + '/') + n); if (!r.ok) throw Error(n + ' ' + r.status); const rd = r.body.getReader(), c = []; for (;;) { const { done, value } = await rd.read(); if (done) break; c.push(value); got += value.length; step(got / 1024 / total); } return new Blob(c); };
+  const tex = async (n, max = 4096) => { const b = await grab((level && town ? 'lite/' : '') + n + '.webp'); if (level > 1) max = Math.min(max, n === 'city' || n === 'temple' ? 1536 : 768); let i = await createImageBitmap(b, { imageOrientation: 'flipY' }); if (i.width > max) { const w = i.width, h = i.height; i.close(); i = await createImageBitmap(b, { imageOrientation: 'flipY', resizeWidth: max, resizeHeight: Math.round(h * max / w), resizeQuality: 'high' }); } const t = new THREE.Texture(i); t.flipY = false; t.needsUpdate = true; return free(t); };
   return { grab, tex };
 }
 /** The picture itself is not needed once the graphics chip has its copy. */

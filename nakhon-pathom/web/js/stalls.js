@@ -4,14 +4,16 @@ import { free } from './lite.js';
 import * as THREE from 'three';
 import { Parts, mat, U } from './kit.js';
 import { MADE } from './gear.js';
+import { here } from './areas.js';
 
 /** name, x, z, facing (towards the customer), what it sells. at: where a customer stands. */
-export const SHOPS = {
+export const SHOPS = here.shops || {
   food: { name: 'แผงข้าวหลาม', x: -13.6, z: -158.2, yaw: -1.42, reach: 7 },
   wear: { name: 'แผงหมวกและของใช้', x: -4.2, z: -163.4, yaw: Math.PI + .1, reach: 7 },
   yard: { name: 'เต็นท์รถ', x: -218.6, z: 287.7, yaw: -2.983, reach: 24 },
 };
-for (const s of Object.values(SHOPS)) { const d = s.reach > 10 ? 13.6 : 2.6; s.at = [s.x + Math.sin(s.yaw) * d, s.z + Math.cos(s.yaw) * d, s.yaw + Math.PI]; }
+for (const s of Object.values(SHOPS)) { const d = here.shops ? 0 : s.reach > 10 ? 13.6 : 2.6; s.at = [s.x + Math.sin(s.yaw) * d, s.z + Math.cos(s.yaw) * d, s.yaw + Math.PI]; }
+
 
 const sign = (text, w, h, bg, fg, sub) => { const c = document.createElement('canvas'), k = 1024 / w; c.width = 1024; c.height = Math.round(h * k); const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; const H = c.height; g.font = `600 ${H * (sub ? .46 : .6)}px Kanit, Sarabun, sans-serif`; g.fillText(text, 512, H * (sub ? .37 : .54), 960); if (sub) { g.font = `600 ${H * .24}px Kanit, Sarabun, sans-serif`; g.fillText(sub, 512, H * .78, 960); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; free(t); return new THREE.Mesh(new THREE.PlaneGeometry(w, h), Object.assign(new THREE.MeshStandardMaterial({ map: t, roughness: .55, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: .12 }), { lamp: 1 })); };

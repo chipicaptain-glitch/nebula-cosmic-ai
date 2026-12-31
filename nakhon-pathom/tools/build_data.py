@@ -202,7 +202,6 @@ def roads():
     keep.sort(key=lambda k: k[0]); box = shapely.box(RECT[0] - 250, RECT[1], RECT[2] + 250, RECT[3])
     for g, r in zip(G, R):
         if r["subtype"] == "rail" and g.intersects(box): q = np.round(shapely.get_coordinates(shapely.simplify(shapely.get_parts(shapely.intersection(g, box))[0], .15)) * 10).astype(int); rail.append([*q[0].tolist(), *np.diff(q, axis=0).ravel().tolist()])
-    q = np.concatenate([shapely.get_coordinates(shapely.segmentize(g, 10)) for g, r in zip(G, R) if r["subtype"] == "rail"])
     with open(f"{OUT}/roads.json", "w") as f: f.write('{"roads":[\n' + ",\n".join(json.dumps(k, separators=(",", ":")) for k in keep) + '\n],"tracks":' + json.dumps(rail, separators=(",", ":")) + "}\n")
     print("roads", len(keep), [sum(k[0] == c for k in keep) for c in range(7)], "raised", sum(k[2] > 3 for k in keep), "tracks", len(rail), os.path.getsize(f"{OUT}/roads.json") // 1024, "KB")
 
@@ -213,7 +212,7 @@ BRAND = [("7-?eleven|เซเว่น", 1), ("amazon|อเมซอน", 2), 
 
 def clean(n):
     n = re.sub(r"[\U00010000-\U0010ffff\u2600-\u27bf\ufe0f]", "", re.split(r"\s[-–|:]\s|\(|,|/|\bby\b|สาขา", n)[0]).strip(" -.:|~*")
-    if len(n) > 24: n = n[:24].rsplit(" ", 1)[0] if " " in n[8:24] else n[:24]
+    if len(n) > 44: n = n[:44].rsplit(" ", 1)[0]          # signs shrink their letters to fit; Thai has no spaces to cut at, so only the longest names lose their end
     return n if len(n) > 1 else None
 
 
@@ -251,6 +250,7 @@ def extras():
         nm = r["names"]["primary"]; col = next((v for t, v in BRAND if re.search(t, nm, re.I)), 20 + int(rng.integers(0, 12)))
         signs.append([int(o[0] * 10), int(o[1] * 10), int(z * 10), int(np.degrees(np.arctan2(nr[1], nr[0]))), int(w * 10), col, n if len(signs) < 1500 or col < 14 else ""])
     for at, t, col in (((-1237, -1587), "เซ็นทรัล นครปฐม", 3), ((-809, -1182), "Lotus's", 10), ((1336, -780), "Big C", 11), ((1590, -643), "HomePro", 7)):
+        if not (RECT[0] < at[0] < RECT[2] and RECT[1] < at[1] < RECT[3]): continue
         p, h = F[int(T.nearest(shapely.Point(at)))][:2]; c = shapely.get_coordinates(p.exterior); c = c if shapely.is_ccw(p.exterior) else c[::-1]; big = [g for g, r in dr if r["class"] == "trunk"]; BT = shapely.STRtree(big); best = None
         for a, b in zip(c, c[1:]):
             d = b - a; l = np.hypot(*d); m = (a + b) / 2; v = shapely.get_coordinates(shapely.shortest_line(shapely.Point(m), big[BT.nearest(shapely.Point(m))]))[1] - m; nr = np.array([d[1], -d[0]]) / max(l, .1); s_ = min(l, 60) * (nr @ v / np.hypot(*v))
@@ -473,8 +473,8 @@ def ground(name):
 
 def clear():
     """Footprints and streets come from different surveys, so houses stand on the road, on the railway and inside each other. Cuts them back, or takes the hopeless ones away; signs follow their wall. Run after buildings, roads and extras (and before tools/tracks.py)."""
-    J = lambda n: json.load(open(f"{OUT}/{n}.json")); B, W_, E = J("buildings"), J("roads")["roads"], J("town"); js = os.path.join(OUT, "..", "js"); wide = [4.2, 5.5, 6, 8, 10, 11, 11]
-    hand = set(re.findall(r"'(-?\d+,-?\d+)'", "".join(open(os.path.join(js, f)).read() for f in ("landmarks.js", "precinct.js", "anuban.js", "city.js", "doors.js"))))      # modelled by hand, found by their first corner
+    J = lambda n: json.load(open(f"{OUT}/{n}.json")); B, W_, E = J("buildings"), J("roads")["roads"], J("town"); js = os.path.join(os.path.dirname(__file__), "..", "web", "js"); wide = [4.2, 5.5, 6, 8, 10, 11, 11]
+    hand = set(re.findall(r"'(-?\d+,-?\d+)'", "".join(open(os.path.join(js, f)).read() for f in ("landmarks.js", "precinct.js", "anuban.js", "city.js", "doors.js", "areas.js"))))      # modelled by hand, found by their first corner
     ring = lambda b: np.cumsum(np.array(b[4:]).reshape(-1, 2), axis=0) / 10; street = []
     for r in W_:
         k = 3 if r[2] & 4 else 2; q = np.array(r[3:]).reshape(-1, k); c = np.cumsum(q[:, :2], axis=0) / 10; z = q[:, 2] / 10 if k == 3 else np.zeros(len(c))

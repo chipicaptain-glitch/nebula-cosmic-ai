@@ -3,6 +3,7 @@ import { GONE } from './landmarks.js';
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import { PATCH } from './city.js';
+import { town } from './areas.js';
 
 const G = 16, key = (i, j) => i * 100003 + j, cells = (x0, x1, z0, z1, f) => { for (let i = Math.floor(x0 / G); i <= Math.floor(x1 / G); i++) for (let j = Math.floor(z0 / G); j <= Math.floor(z1 / G); j++) f(key(i, j)); };
 const put = (m, k, v) => { const a = m.get(k); a ? a.push(v) : m.set(k, [v]); }, NONE = [];
@@ -12,7 +13,7 @@ export class World {
     this.walls = new Map(); this.trunks = new Map(); this.streets = new Map(); this.net = net; this.masks = masks;
     for (const [no, b] of buildings.entries()) {                                 // the first `mapped` of them come from the map and have doors (doors.js)
       if (b[0] === 6) continue; let x = b[4], y = b[5]; const p = [x / 10, -y / 10]; for (let i = 6; i < b.length; i += 2) p.push((x += b[i]) / 10, -(y += b[i + 1]) / 10);
-      if (GONE.has(b[4] + ',' + b[5]) || b[0] === 0 && Math.abs(p[0] + 1520) < 9 && Math.abs(p[1] - 83) < 20) continue;
+      if (GONE.has(b[4] + ',' + b[5]) || town && b[0] === 0 && Math.abs(p[0] + 1520) < 9 && Math.abs(p[1] - 83) < 20) continue;
       let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, a = 0; const n = p.length; for (let i = 0; i < n; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]); a += p[i] * p[(i + 3) % n] - p[(i + 2) % n] * p[i + 1]; }
       const o = { p, h: b[1] / 10 + (b[2] ? 1.5 : 0), s: Math.sign(a), x0, x1, z0, z1, use: b[0], b: no < mapped ? b : null }; cells(x0 - 2, x1 + 2, z0 - 2, z1 + 2, k => put(this.walls, k, o));
     }
@@ -26,7 +27,7 @@ export class World {
   /** Nearest street point within reach, looking outwards. */
   find(x, z, min = 1, far = 260) { let best = null, bd = far; const seen = new Set(); for (let R = 0; R * G < far; R++) { const ci = Math.floor(x / G), cj = Math.floor(z / G); for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) { if (Math.max(Math.abs(i), Math.abs(j)) !== R) continue; for (const s of this.streets.get(key(ci + i, cj + j)) || NONE) { if (seen.has(s) || s.r.c < min) continue; seen.add(s); const dx = s.x1 - s.x0, dz = s.z1 - s.z0, t = Math.min(1, Math.max(0, ((x - s.x0) * dx + (z - s.z0) * dz) / (s.l * s.l))), px = s.x0 + dx * t, pz = s.z0 + dz * t, d = Math.hypot(x - px, z - pz); if (d < bd) { bd = d; best = { s, t, d, x: px, z: pz, yaw: Math.atan2(dx, dz) }; } } } if (best && bd < (R - 1) * G) break; } return best; }
   water(x, z) {
-    for (const n of ['temple', 'palace', 'city']) { const [x0, y0, x1, y1] = PATCH[n], y = -z, m = this.masks[n]; if (!m || x < x0 || x > x1 || y < y0 || y > y1) continue; return m.d[Math.min(m.h - 1, Math.floor((y - y0) / (y1 - y0) * m.h)) * m.w + Math.min(m.w - 1, Math.floor((x - x0) / (x1 - x0) * m.w))] > 128; } return false;
+    for (const n of town ? ['temple', 'palace', 'city'] : ['ground']) { const [x0, y0, x1, y1] = PATCH[n], y = -z, m = this.masks[n]; if (!m || x < x0 || x > x1 || y < y0 || y > y1) continue; return m.d[Math.min(m.h - 1, Math.floor((y - y0) / (y1 - y0) * m.h)) * m.w + Math.min(m.w - 1, Math.floor((x - x0) / (x1 - x0) * m.w))] > 128; } return false;
   }
   inside(x, z) { for (const b of this.near(this.walls, x, z)) { if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue; let c = false; const p = b.p, n = p.length; for (let i = 0, j = n - 2; i < n; j = i, i += 2) if (p[i + 1] > z !== p[j + 1] > z && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; if (c) return b; } return null; }
   /** Slide a circle out of walls and trunks. Returns [x, z, touched, normal x, normal z]. */
@@ -49,7 +50,7 @@ export class World {
     for (const s of this.solid) if (s.box.containsPoint(this.v.set(x, Math.max(y, 0) + .5, z))) { this.ray.origin.set(x, y + step, z); const h = s.bvh.raycastFirst(this.ray, THREE.DoubleSide); if (h && h.point.y > g) g = h.point.y; } return g;
   }
   /** Is there parapet, water or a wall that a walker cannot cross? */
-  blocked(x, z, y) { return y < .5 && this.water(x, z) && !this.street(x, z, 1.4); }
+  blocked(x, z, y) { return y < .75 && this.water(x, z) && !this.street(x, z, 1.4) && (y < .5 || this.floor(x, z, y) < .3); }
 
   /* ---------- directions ---------- */
   graph() {

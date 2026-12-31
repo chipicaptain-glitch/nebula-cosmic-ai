@@ -1,9 +1,10 @@
 // The ground, 30,540 mapped buildings and 20,784 mapped trees.
 import * as THREE from 'three';
 import { HAND, GONE, hill } from './landmarks.js';
+import { here, town } from './areas.js';
 import { Parts, mat, sway, thaiRoof, U } from './kit.js';
 
-export const PATCH = { far: [-8600, -5450, 7500, 5500], city: [-2650, -2400, 4250, 2300], temple: [-400, -400, 400, 400], palace: [-1960, -330, -1160, 300] };   // x0, y0, x1, y1 with y = north
+export const PATCH = here.patch ? { far: here.far, ground: here.patch } : { far: [-8600, -5450, 7500, 5500], city: [-2650, -2400, 4250, 2300], temple: [-400, -400, 400, 400], palace: [-1960, -330, -1160, 300] };   // x0, y0, x1, y1 with y = north
 export const rnd = s => { let a = s >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 const FAR = '#787558';
 export const refl = { tex: { value: null }, mat: { value: new THREE.Matrix4() }, on: { value: 0 } };       // the upside-down picture for the water
@@ -21,7 +22,7 @@ export function ground(name, map, mask, holes, aniso) {
       { float k = 1. - smoothstep(.2, 1.2, fwidth(vW.x) + fwidth(vW.z)); diffuseColor.rgb *= 1. + k * .16 * (vn(vW.xz * 2.1) + vn(vW.xz * 7.3) - 1.); }
       { float nd = 1. - smoothstep(12., 75., distance(cameraPosition, vW)); if (nd > .01) { vec2 p = vW.xz; float w = fwidth(p.x) + fwidth(p.y), k1 = 1. - smoothstep(.03, .10, w), k2 = 1. - smoothstep(.010, .035, w), k3 = 1. - smoothstep(.12, .5, w); mat2 rt = mat2(.8, .6, -.6, .8); vec3 c = diffuseColor.rgb; float gr = smoothstep(-.004, .03, c.g - c.r), a = vn(p * .42) * .65 + vn(rt * p * 1.9) * .35, m = vn(rt * p * 3.7 + 9.), b = mix(.5, vn(rt * p * 11.), k1), d = mix(.5, vn(rt * rt * p * 34.), k2), tuft = smoothstep(.47, .66, a + .16 * (m - .5) * k3 + .14 * (b - .5)) * (.35 + .65 * gr);
         vec3 soil = c * (.70 + .16 * m + .22 * b + .22 * d), turf = c * vec3(.66, .84, .46) * (.42 + .30 * m + .42 * b + .46 * d); diffuseColor.rgb = mix(c, mix(soil, turf, tuft), nd); } }
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.030, .062, .046), wt); ${edge}`,
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${town ? '.030, .062, .046' : '.066, .078, .045'}), wt); ${edge}`,
     rough: 'roughnessFactor = mix(roughnessFactor, .07, wt);',
     emit: 'totalEmissiveRadiance += (texture2D(map, vT).rgb * .9 + .06) * vec3(1., .66, .32) * gm.g * uNight * 1.9 * (1. - wt * .7);',
   });
@@ -29,6 +30,9 @@ export function ground(name, map, mask, holes, aniso) {
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       wr = vec2(0.); if (wt > .01) { vec2 q = vW.xz; float t = uTime, k = 1. - smoothstep(.5, 4., fwidth(q.x) + fwidth(q.y)); wr = (vec2(vn(q * .9 + t * .5) + .5 * vn(q * 2.3 - t * .8), vn(q.yx * .9 - t * .45) + .5 * vn(q.yx * 2.3 + t * .7)) - .75) * k; normal = normalize(normal + (viewMatrix * vec4(wr.x, 0., wr.y, 0.)).xyz * .10 * wt); }`)
       .replace('#include <opaque_fragment>', `if (wt > .01 && uROn > .5) { vec4 p = uRM * vec4(vW.x, 0., vW.z, 1.); vec2 u = p.xy / p.w * .5 + .5 + wr * vec2(.012, .035); vec4 r = texture2D(uRefl, u); float f = .14 + .86 * pow(1. - max(dot(normalize(vViewPosition), normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz)), 0.), 3.); outgoingLight = mix(outgoingLight, r.rgb * vec3(.84, .90, .84), r.a * f * wt * .92); }
+      #ifdef USE_FOG
+      if (wt > .01 && uROn < .5) { vec3 n = normalize(normal), e = normalize(vViewPosition); float f = .05 + .95 * pow(1. - max(dot(e, n), 0.), 4.); outgoingLight = mix(outgoingLight, fogColor * vec3(.44, .58, .60) * (.86 + .5 * (wr.x + wr.y)), f * wt * .74); }          // no upside-down picture here: the pale of the sky, by the angle one looks at it
+      #endif
       #include <opaque_fragment>`); };
   const o = new THREE.Mesh(g, m); o.receiveShadow = name !== 'far'; o.name = 'ground-' + name; o.renderOrder = -4; if (name === 'far') o.position.y = -.6; return o;
 }
@@ -123,7 +127,7 @@ export function buildings(rec, lite) {
     const v = (x, y, z, nx, ny, nz, c, a, u, w) => { SP.room(3); SN.room(4); SK.room(4); ST.room(2); SQ.room(2); let i = SP.n; SP.a[i] = x; SP.a[i + 1] = y; SP.a[i + 2] = z; SP.n += 3; i = SN.n; SN.a[i] = nx * 127; SN.a[i + 1] = ny * 127; SN.a[i + 2] = nz * 127; SN.a[i + 3] = 0; SN.n += 4; i = SK.n; SK.a[i] = c.r * 255; SK.a[i + 1] = c.g * 255; SK.a[i + 2] = c.b * 255; SK.a[i + 3] = a; SK.n += 4; i = ST.n; ST.a[i] = u; ST.a[i + 1] = w; ST.n += 2; i = SQ.n; SQ.a[i] = use; SQ.a[i + 1] = h; SQ.n += 2; return nv++; };
     for (const b of rec.slice(s, s + CH)) {
       const roof = b[2], p = []; use = b[0]; h = b[1] / 10; let x = b[4], y = b[5]; p.push([x / 10, y / 10]); for (let i = 6; i < b.length; i += 2) p.push([(x += b[i]) / 10, (y += b[i + 1]) / 10]);
-      if (HAND.has(b[4] + ',' + b[5]) || GONE.has(b[4] + ',' + b[5]) || use === 0 && Math.abs(p[0][0] + 1520) < 9 && Math.abs(p[0][1] + 83) < 20) continue; if (use === 1) { wat(wats, roofs, p, h); continue; }     // modelled by hand in landmarks.js, and two doubtful boxes inside the palace hall
+      if (HAND.has(b[4] + ',' + b[5]) || GONE.has(b[4] + ',' + b[5]) || town && use === 0 && Math.abs(p[0][0] + 1520) < 9 && Math.abs(p[0][1] + 83) < 20) continue; if (use === 1) { wat(wats, roofs, p, h); continue; }     // modelled by hand in landmarks.js, and two doubtful boxes inside the palace hall
       const look = LOOK[b.k];
       const n = p.length, a = Math.floor(R() * 255), any = WALL[Math.floor(R() * WALL.length)], wall = look ? look[0] : any, rc = col.set('#' + b[3]), rl = { r: rc.r, g: rc.g, b: rc.b }, near = Math.hypot(p[0][0], p[0][1]) < (lite ? 900 : 1900); let u = 0; const el = i => Math.hypot(p[(i + 1) % n][0] - p[i][0], p[(i + 1) % n][1] - p[i][1]), blank = use === 2 && n === 4 && Math.max(el(0), el(1)) > 9 ? (el(0) < el(1) ? 0 : 1) : -1;
       if (use === 6) { for (const [px, py] of p) extra.post.push([px * .985 + p[0][0] * .015, 0, -py, 0, h]); }
@@ -177,8 +181,8 @@ function wat(P, F, p, h) {
 /* ---------- trees ---------- */
 /** Tree shapes and leaf material, shared by the town and the game. */
 export function treeKit() {
-  const leaf = mat({ roughness: .9 }, { color: `{ vec3 vd = normalize(cameraPosition - vW); float far = distance(cameraPosition, vW), rim = abs(dot(vd, normalize(vNW))); if (far < 3.4) discard; if (far < 420. && diffuseColor.g > diffuseColor.r * 1.12) { vec2 lq = vec2(dot(vW, vec3(1.3, 2.1, .4)), dot(vW, vec3(-.5, 1.6, 1.5))) * 1.5; if (vn(lq) * .5 + vn(lq * 2.6) * .5 > .40 + rim * .85 + far * .0008) discard; }
-    float n = vn(vW.xz * 1.9 + vW.y * 1.3) * .6 + vn(vW.zx * 5.1 + vW.y * 4.) * .4, k = 1. - smoothstep(.1, 1.5, fwidth(vW.x) + fwidth(vW.z)); float k2 = 1. - smoothstep(.05, .5, fwidth(vW.x) + fwidth(vW.z)), n2 = vn(vec2(vW.x * 3.1 + vW.y * 2.3, vW.z * 3.1 - vW.y * 1.9)); diffuseColor.rgb *= mix(1., .30 + 1.4 * n, .35 + .65 * k); diffuseColor.rgb *= mix(1., .45 + 1.1 * n2, k2); diffuseColor.rgb *= .50 + .66 * smoothstep(-.6, .9, vNW.y); }`, emit: 'totalEmissiveRadiance += diffuseColor.rgb * vec3(.10, .12, .16) * uNight * .5;' });
+  const leaf = mat({ roughness: .9 }, { color: `if (diffuseColor.r > diffuseColor.g * 1.2 && diffuseColor.r < .2) diffuseColor.rgb = vec3(.15, .12, .1); else { bool petal = diffuseColor.r > diffuseColor.g * 1.2; vec3 bloom = diffuseColor.rgb * .8; vec3 vd = normalize(cameraPosition - vW); float far = distance(cameraPosition, vW), rim = abs(dot(vd, normalize(vNW))); if (far < 3.4) discard; if (far < 420. && (diffuseColor.g > diffuseColor.r * 1.12 || diffuseColor.r > .4 && diffuseColor.r > diffuseColor.g * 1.2)) { vec2 lq = vec2(dot(vW, vec3(1.3, 2.1, .4)), dot(vW, vec3(-.5, 1.6, 1.5))) * 1.5; if (vn(lq) * .5 + vn(lq * 2.6) * .5 > .40 + rim * .85 + far * .0008) discard; }
+    float n = vn(vW.xz * 1.9 + vW.y * 1.3) * .6 + vn(vW.zx * 5.1 + vW.y * 4.) * .4, k = 1. - smoothstep(.1, 1.5, fwidth(vW.x) + fwidth(vW.z)); float k2 = 1. - smoothstep(.05, .5, fwidth(vW.x) + fwidth(vW.z)), n2 = vn(vec2(vW.x * 3.1 + vW.y * 2.3, vW.z * 3.1 - vW.y * 1.9)); diffuseColor.rgb *= mix(1., .30 + 1.4 * n, .35 + .65 * k); diffuseColor.rgb *= mix(1., .45 + 1.1 * n2, k2); diffuseColor.rgb *= .50 + .66 * smoothstep(-.6, .9, vNW.y); if (petal) diffuseColor.rgb = mix(bloom, diffuseColor.rgb, .5); }`, emit: 'totalEmissiveRadiance += diffuseColor.rgb * vec3(.10, .12, .16) * uNight * .5; if (diffuseColor.r > .16 && diffuseColor.r > diffuseColor.g * 1.3) totalEmissiveRadiance += diffuseColor.rgb * vec3(.34, .3, .36) * (1. - uNight * .8);' });          // petals let the light through
   const blob = (P, r, x, y, z, d, c) => { const g = new THREE.IcosahedronGeometry(1, d), q = g.attributes.position; for (let i = 0; i < q.count; i++) { const k = 1 + .2 * Math.sin(q.getX(i) * 7 + y * 9) * Math.cos(q.getZ(i) * 6 + x * 5); q.setXYZ(i, q.getX(i) * k, q.getY(i) * k, q.getZ(i) * k); } const n = q.clone(); for (let i = 0; i < n.count; i++) { const l = Math.hypot(n.getX(i), n.getY(i), n.getZ(i)); n.setXYZ(i, n.getX(i) / l, n.getY(i) / l, n.getZ(i) / l); } g.setAttribute('normal', n); P.add(g, c, x, y, z, 0, x * 3, 0, r, r * .8, r); };
   const full = [0, 1].map(k => { const P = new Parts(); P.cyl(.045, .028, .45, '#6a5a48', 0, 0, 0, 5); const L = k ? [[.27, .02, .74, .02], [.22, .24, .58, .08], [.2, -.2, .6, .12], [.21, .04, .55, -.23], [.17, -.12, .47, -.12], [.16, .1, .46, .22]] : [[.25, -.06, .76, 0], [.23, .16, .66, .12], [.2, -.24, .57, -.04], [.2, -.02, .52, .24], [.19, .14, .5, -.19], [.15, -.14, .8, .14]]; L.forEach(([r, x, y, z], i) => blob(P, r, x, y, z, 1, ['#ffffff', '#eef4e2', '#e2ecd2', '#d8e4c6', '#cfdcbc', '#f4f8ea'][i])); return P.geometry(); });
   const lite = (() => { const P = new Parts(); [[.27, .04, .70, .02], [.23, .20, .56, .10], [.22, -.19, .55, -.06], [.20, .02, .50, -.22]].forEach(([r, x, y, z], i) => blob(P, r, x, y, z, 0, ['#ffffff', '#e2ecd2', '#d6e2c4', '#eef4e2'][i])); P.cyl(.05, .04, .4, '#6a5a48', 0, 0, 0, 3); return P.geometry(); })();

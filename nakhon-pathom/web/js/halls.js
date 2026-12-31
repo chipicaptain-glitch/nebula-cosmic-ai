@@ -7,6 +7,7 @@ import { LIST } from './powers.js';
 import { WEAR } from './gear.js';
 import { ASK, SECS, PAY, QUICK } from './quiz.js';
 import { tame } from './talk.js';
+import { inside, whose } from './areas.js';
 
 const WRONG = { rules: 'เจ้าของเว็บต้องวางกฎ Firebase ชุดใหม่ก่อน ถึงจะใช้ส่วนนี้ได้', gone: 'ไม่พบเซิร์ฟนี้ ตรวจรหัสอีกครั้ง', ban: 'เจ้าของเซิร์ฟไม่ให้เข้าเซิร์ฟนี้', full: 'เซิร์ฟเต็มแล้ว ลองเซิร์ฟอื่นหรือรอสักครู่', out: 'แอดมินให้พักออนไลน์อยู่ ยังเข้าเซิร์ฟไม่ได้', 'need/account': 'ต้องมีบัญชีก่อนถึงเพิ่มเพื่อนได้', 'name/short': 'ชื่อสั้นไป ใส่ 2 ตัวขึ้นไป', 'friend/self': 'นี่ชื่อเราเอง', sum: 'ใส่จำนวนเหรียญก่อน', 'friend/already': 'เป็นเพื่อนกันอยู่แล้ว', 'friend/none': 'ไม่พบชื่อนี้ เพื่อนต้องสมัครบัญชีด้วยชื่อนี้ก่อน' };
 const lim = (v, a, b) => Math.min(b, Math.max(a, v)), r1 = v => Math.round(v * 10) / 10;
@@ -22,7 +23,7 @@ export function makeHalls(G, { press_, chips, face, onfoot, JOBS, LINES, SITE })
   const pick = (L, on, f, c = '') => { const d = seg(); d.className += ' ' + c; for (const [i, t, k] of L) { const b = press_(el('button', { onclick: () => { for (const o of d.children) press_(o, o === b); f(k); } }, ...i ? [ic(i)] : [], el('span', { textContent: t })), on === k); d.append(b); } return d; };
   const spot = () => net.server?.code || (net.town ? 't' + net.town : ''), place = c => isTown(c) ? 'เมืองรวม ' + c.slice(1) : known?.open.find(o => o.code === c)?.n || visited(net.data.srv).find(r => r[0] === c)?.[1] || 'เซิร์ฟส่วนตัว';
   /** Stand beside somebody who is in the same streets. */
-  const beside = id => { const o = net.others.get(id); if (!o || !onfoot()) return false; const h = world.push(o.x + 1.6, o.z + 1.2, .4, o.y); G.stand(h[0], h[1], Math.atan2(o.x - h[0], o.z - h[1])); shut(); return true; };
+  const beside = id => { const o = net.others.get(id); if (!o) return false; if (!inside(o.x, o.z)) { const a = whose(o.x, o.z); if (!a) return false; G.travel(a, [o.x, o.z]); return true; } if (!onfoot()) return false; const h = world.push(o.x + 1.6, o.z + 1.2, .4, o.y); G.stand(h[0], h[1], Math.atan2(o.x - h[0], o.z - h[1])); shut(); return true; };
   const visit = async (id, p) => { if (net.others.has(id)) return beside(id); if (p && p !== spot()) await net.go(p); for (let i = 0; i < 24 && !net.others.has(id); i++) await new Promise(r => setTimeout(r, 250)); if (!beside(id)) throw Error('gone'); };
   const look = async () => { if (busy || !net.places || net.mode !== 'firebase' || !net.live) return; busy = true; try { known = await net.places(); asked = performance.now(); } catch (e) { console.warn('list:', e.message); } busy = false; if (tab === 'sv' && !document.activeElement?.matches?.('#body input') && ![...document.querySelectorAll('#body input')].some(i => i.value.trim())) again('pals'); };
   setInterval(() => { if (G.sheet() === 'pals' && tab === 'sv' && performance.now() - asked > 9000) look(); const id = G.sheet(); if ((id === 'pals' && tab === 'in' || id === 'boss' && (desk === 'who' || desk === 'jobs')) && !document.querySelector('#body [data-sure], #body input:focus')) { const now = [...net.others].map(([k, o]) => k + o.n + o.r + o.mi + !!o.k).join() + net.apps.size; if (now !== seen || id === 'pals' && ++beat % 3 === 0) { seen = now; again(id); } } }, 1500);

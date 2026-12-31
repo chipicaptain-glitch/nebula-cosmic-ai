@@ -1,0 +1,26 @@
+// The world is more than one map: the town, and districts as far from it as they really are. One map is open at a time, because a tablet cannot hold two:
+// going to another one saves, opens the page again over there and carries on, with the same car on the same server.
+// Every map counts metres from its own middle; `at` is where that middle lies from the great stupa, metres east and south. Only net.js and club.js speak in metres from the stupa.
+const KEY = 'npt-area', TRIP = 'npt-trip', AWAY = 9e4, get = k => { try { return sessionStorage.getItem(k) || ''; } catch { return ''; } }, put = (k, v) => { try { v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); } catch { /* private window: the address carries it */ } };
+/** box: how far one can walk, x0 z0 x1 z1. map: what the big map shows. start: where one arrives, x z yaw. exits: the big roads out, x z and where they lead. sites: open squares where coins are thrown. files: kilobytes, for the loading bar. hand: mapped boxes that districts.js models itself; gone: boxes in the way of those models. Both by their first corner. bare: circles without mapped trees, map metres. shops: stalls that sell, as in stalls.js, with the people behind them. */
+export const AREAS = {
+  town: { name: 'เมืองนครปฐม', does: 'องค์พระ ตลาด ร้านค้า งานประจำ และสนามแข่ง', at: [0, 0], box: [-2630, -2280, 4230, 2380], map: [-2650, -2300, 4250, 2400], exits: [[-2560, -120, 'ku'], [1091, -2210, 'lp']], sites: [] },
+  lp: { name: 'ลำพญา บางเลน', does: 'ตลาดน้ำริมท่าจีน วัดลำพญา และบ่อตกปลา', at: [15600, -15400], box: [-836, -900, 1070, 797], patch: [-856, -817, 1090, 920], start: [-62, 6, 2.9], hand: [], gone: ['-801,-740', '-1354,-224', '-825,221', '-861,260', '-534,142', '-1588,-170'], bare: [[-114, -48, 16], [-140, -30, 14], [-90, -62, 14], [-77, 26, 12], [-51, 0, 16], [257, -417, 5], [335, -348, 5]], shops: { food: { name: 'ร้านในตลาดน้ำวัดลำพญา', x: -116.9, y: .53, z: 49.6, yaw: -.574, reach: 19, keep: [[-9.4, -6.3], [7.6, -6.3], [2.2, 5.1], [-14.8, 5.1], [22.6, -6.3]] } }, exits: [[1010, 38, 'town'], [-33, -840, 'town'], [916, 740, 'town']], sites: [['ลานวัดลำพญา', -62, 2]], files: { 'buildings.json': 40, 'trees.csv': 17, 'roads.json': 21, 'town.json': 5, 'play.json': 2, far: 263, ground: 146, ground_mask: 20 } },
+  ku: { name: 'กำแพงแสน', does: 'ถนนชมพูพันธุ์ทิพย์ อุทยานแมลง และมหาวิทยาลัยเกษตรศาสตร์', at: [-8600, -22500], box: [-1607, -1907, 1380, 1648], patch: [-1627, -1668, 1400, 1927], start: [992, 131, 2.9], hand: [], gone: ['-13509,17321', '-13878,17249', '9730,-1424', '9517,-828'], bare: [[-1336, 1746, 23], [-1342, 1706, 9], [-1330, 1716, 9], [1003, -116, 6], [985, -112, 10], [868, -106, 8]], exits: [[906, 1590, 'town']], sites: [['หน้าสระพระพิรุณ', -640, -20]], files: { 'buildings.json': 95, 'trees.csv': 130, 'roads.json': 78, 'town.json': 28, 'play.json': 2, far: 306, ground: 374, ground_mask: 60 } },
+};
+for (const a of Object.values(AREAS)) if (a.patch) { const [x0, y0, x1, y1] = a.patch, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; a.map = [x0, -y1, x1, -y0]; a.far = [cx - 5800, cy - 5800, cx + 5800, cy + 5800]; }
+
+const asked = () => new URLSearchParams(globalThis.location?.search).get('area'), game = !globalThis.document || !!document.getElementById('mini'), pick = game && [get(KEY), asked()].find(k => Object.hasOwn(AREAS, k || ''));          // the viewer and the race page share these files and always show the town
+export const area = pick || 'town', here = AREAS[area], town = area === 'town', box = here.box;
+/** Metres from the great stupa's middle. Nobody in a district is anywhere near it. */
+export const core = (x, z) => town ? Math.hypot(x, z) : AWAY;
+export const inside = (x, z, b = box) => x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3], clamp = (x, z) => [Math.min(box[2], Math.max(box[0], x)), Math.min(box[3], Math.max(box[1], z))];
+/** Between the metres of this map and those from the stupa, which everybody shares. */
+export const abroad = o => town ? o : { ...o, x: o.x + here.at[0], z: o.z + here.at[1] }, home = o => town || !o ? o : { ...o, x: o.x - here.at[0], z: o.z - here.at[1] };
+/** Which district a place on this map's numbers lies in, and how far one is from another by the crow. */
+export const whose = (x, z) => { x += here.at[0]; z += here.at[1]; return Object.keys(AREAS).find(k => { const a = AREAS[k]; return inside(x - a.at[0], z - a.at[1], a.box); }); }, apart = id => Math.hypot(AREAS[id].at[0] - here.at[0], AREAS[id].at[1] - here.at[1]);
+
+/** The trip that brought us here, once: { car: [kind, colour], sv: server, to: [x, z] } or null. One older than three minutes was broken off. */
+export const trip = (() => { let t = null; try { t = JSON.parse(get(TRIP) || 'null'); } catch { } put(TRIP, ''); return t && t.a === area && Date.now() - t.t < 18e4 ? t : null; })();
+/** Leave for another district. to: a point on this map's numbers, when somebody waits there. */
+export const travel = (id, o = {}) => { const [x, z] = o.to || [], to = o.to && [x + here.at[0] - AREAS[id].at[0], z + here.at[1] - AREAS[id].at[1]]; put(KEY, id); put(TRIP, JSON.stringify({ ...o, to, a: id, t: Date.now() })); if (get(KEY) === id) location.reload(); else { const u = new URL(location.href); u.searchParams.set('area', id); location.href = u; } };

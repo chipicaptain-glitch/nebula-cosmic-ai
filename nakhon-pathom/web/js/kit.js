@@ -40,7 +40,7 @@ export class Parts {
   box(w, h, d, color, x = 0, y = 0, z = 0, ry = 0) { return this.add(new THREE.BoxGeometry(w, h, d), color, x, y + h / 2, z, 0, ry); }   // y = bottom
   cyl(r0, r1, h, color, x = 0, y = 0, z = 0, n = 12) { return this.add(new THREE.CylinderGeometry(r1, r0, h, n), color, x, y + h / 2, z); }
   lathe(pts, color, n = 24, x = 0, y = 0, z = 0) { return this.add(lathe(pts, n), color, x, y, z); }
-  geometry() { return mergeGeometries(this.g, false); }
+  geometry() { if (!this.g.length) this.add(new THREE.PlaneGeometry(0, 0), '#000000', 0, -9); return mergeGeometries(this.g, false); }          // a district may have no temple or no bridge at all
   mesh(mat, shadow = true) { const m = new THREE.Mesh(weld(this.geometry()), mat); m.castShadow = m.receiveShadow = shadow; this.g = []; return m; }
 }
 

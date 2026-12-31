@@ -1,5 +1,6 @@
 // Disasters and town-wide spells. An admin sends only a name, a place and a time; every player's game works the same thing out from those, so all see the same funnel and the same falling stone.
 // Everything is a function of `t`, the seconds since it began, and late comers join in the middle. The great stupa is left alone: nothing falls, spins or shakes there.
+import { town, clamp } from './areas.js';
 import * as THREE from 'three';
 import { U, mat, Parts } from './kit.js';
 import { Puffs } from './fx.js';
@@ -7,7 +8,7 @@ import { CALLS, WARN, called } from './calls.js';
 
 const TAU = Math.PI * 2, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), lim = (v, a, b) => Math.min(b, Math.max(a, v)), ease = (a, b, x) => { x = lim((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const dice = (a, b, c = 0, d = 0) => { let h = Math.imul(a | 0, 73856093) ^ Math.imul(b | 0, 19349663) ^ Math.imul(c | 0, 83492791) ^ Math.imul(d | 0, 2654435761 | 0); h = Math.imul(h ^ h >>> 15, 2246822519); h = Math.imul(h ^ h >>> 13, 3266489917); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
-const SAFE = 165, clock_ = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const SAFE = town ? 165 : -99, clock_ = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
 export function makeStorms(G, { sky, banner }) {
   const { scene, cam, world, fleet, cars, crowd, net, me, view, sound, small } = G, life = () => G.life(), rooms = () => G.rooms(), $ = id => document.getElementById(id), chip = $('storm'); chip.setAttribute('aria-live', 'off');
@@ -105,7 +106,7 @@ export function makeStorms(G, { sky, banner }) {
   const start = () => { on = true; const { d, k } = cur; if (d.hour && U.night.value < .6) { dusk = G.hour(); G.lit(d.hour); } if (k === 'quake') sound.hit(60, .6, .8, 1.2); };
   const tick = (dt, playing) => {
     now += dt; if (made) { dust.tick(dt); glow.tick(dt); debris(dt); let n = 0; for (const c of scars.L) { if ((c.t += dt) > 22) continue; scars.K.setX(n, 1 - c.t / 22); scars.setMatrixAt(n++, M.compose(A.set(c.x, c.y, c.z), Q.setFromAxisAngle(UP, c.r), S.setScalar(c.s))); } scars.count = n; scars.visible = n > 0; if (n) { scars.instanceMatrix.needsUpdate = true; scars.K.needsUpdate = true; } for (const q of bolts) { q.t += dt; q.visible = q.t < .42; q.material.opacity = Math.max(0, 1 - q.t / .42); } }
-    if (toss) { if (!me.air || me.fly || me.car) toss = null; else { const h = world.push(me.x + toss.vx * dt, me.z + toss.vz * dt, .3, me.y + .05); me.x = lim(h[0], -2630, 4230); me.z = lim(h[1], -2280, 2380); toss.vx *= Math.exp(-dt * .25); toss.vz *= Math.exp(-dt * .25); } } o.sx = o.sy = o.sz = o.roll = 0; if (!cur && last && mine(last.p)) { const k = last.k || called(last.t); if ((net.now() - last.at) / 1000 < WARN + CALLS[k].len - 1) hear(last); else last = null; } if (!cur) return;
+    if (toss) { if (!me.air || me.fly || me.car) toss = null; else { const h = world.push(me.x + toss.vx * dt, me.z + toss.vz * dt, .3, me.y + .05); [me.x, me.z] = clamp(h[0], h[1]); toss.vx *= Math.exp(-dt * .25); toss.vz *= Math.exp(-dt * .25); } } o.sx = o.sy = o.sz = o.roll = 0; if (!cur && last && mine(last.p)) { const k = last.k || called(last.t); if ((net.now() - last.at) / 1000 < WARN + CALLS[k].len - 1) hear(last); else last = null; } if (!cur) return;
     if (!mine(cur.p)) return end(false); age += dt; if (!G.shot) { const real = (net.now() - cur.at) / 1000; if (Math.abs(real - age) > 1.5) age = real; } const t = age - WARN, L = cur.d.len; if (chip.hidden) { chip.hidden = false; chip.classList.toggle('bad', !!cur.d.bad); } const say = t < 0 ? `${cur.d.t} อีก ${Math.ceil(-t)} วิ` : `${cur.d.t} ${clock_(L - t)}`; if (chip.textContent !== say) chip.textContent = say;
     if (t < 0) { const s = Math.ceil(-t); if (s !== tick_) { tick_ = s; if (cur.d.bad && playing) { sound.beep(740, .16, .09); setTimeout(() => sound.beep(560, .2, .09), 180); } } return; } if (!on) start(); if (t >= L) return end(true); if (playing) stay += dt; RUN[cur.k](t, dt, L); };
   return { tick, hear, end: v => { last = null; end(v); }, o, lens: v => { lens = v; if (made) dust.h.value = glow.h.value = v; }, deep: (x, z, y) => Math.max(0, o.level - y), dots: () => cur && on && o.at ? [[o.at[0], o.at[1], 13, '#7a3df0', 1]] : [], get cur() { return cur; }, get age() { return age; }, set age(v) { age = v; }, make, parts: () => ({ dust, glow, bits, water, funnel, spin, rocks, tails, scars, bolts }) };
