@@ -34,7 +34,7 @@ async function shoot(b, base, name) {
       if (A.kind === 'do' && k === A.a) await A.r[0](page, step);
     }
     const skip = stills && k % 10; await step(1, !skip); for (const [n, g] of await page.evaluate('__heard.splice(0)')) heard.push([k / FPS, n, g]);
-    if (skip) continue; const s = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 93 }); fs.writeFileSync(`${out}/${String(k).padStart(4, '0')}.jpg`, Buffer.from(s.data, 'base64'));
+    if (skip) continue; const s = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 93, clip: { x: 0, y: 0, width: VIEW[0], height: VIEW[1], scale: DPR } }); fs.writeFileSync(`${out}/${String(k).padStart(4, '0')}.jpg`, Buffer.from(s.data, 'base64'));
   }
   fs.writeFileSync(`${P}/frames/${name}.json`, JSON.stringify(heard)); console.log(`${name}: ${N} frames, sounds: ${[...new Set(heard.map(h => h[1]))].join(' ') || 'none'}`); await c.close();
 }

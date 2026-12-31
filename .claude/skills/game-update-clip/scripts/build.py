@@ -28,6 +28,7 @@ def problems():
         if c.get("image"): continue
         have, need = len([f for f in os.listdir(folder(i)) if f.endswith(".jpg")]) if os.path.isdir(folder(i)) else 0, first(i) + round((ends[i] - c["at"]) * FPS)
         if have < need: bad.append(f"cut {i} ({c.get('shot') or c.get('video')}) has {have} frames and needs {need}: film it longer, start it earlier, or cut sooner")
+        if have and c.get("shot") and Image.open(f"{folder(i)}/0000.jpg").width < X - 4: bad.append(f"shot {c['shot']} was filmed smaller than {X}x{Y} and would look soft: film it again")
     boxes = []
     for i, l in enumerate(LINES):
         if not l.get("cap"): continue
