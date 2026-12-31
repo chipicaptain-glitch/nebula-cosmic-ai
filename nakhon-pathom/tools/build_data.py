@@ -6,7 +6,7 @@ Raw inputs live in $NPT_RAW (see README for where each one comes from):
   h0..h3.npy  Google Open Buildings 2.5D Temporal, building height, 0.5 m grid
 
 Everything is in metres around the stupa: x = east, y = north.
-usage: build_data.py [buildings|trees|roads|extras|ground:<name>] ...
+usage: build_data.py [buildings|trees|roads|extras|clear|ground:<name>] ...
 """
 import json, os, re, sys
 import cv2
@@ -471,7 +471,75 @@ def ground(name):
     print(name, (W, H), "m/px", round(s, 3), os.path.getsize(f"{OUT}/{name}.webp") // 1024, "KB")
 
 
+def clear():
+    """Footprints and streets come from different surveys, so houses stand on the road and inside each other. Cuts them back, or takes the hopeless ones away; signs follow their wall. Run after buildings, roads and extras (and before tools/tracks.py)."""
+    J = lambda n: json.load(open(f"{OUT}/{n}.json")); B, W_, E = J("buildings"), J("roads")["roads"], J("town"); js = os.path.join(OUT, "..", "js"); wide = [4.2, 5.5, 6, 8, 10, 11, 11]
+    hand = set(re.findall(r"'(-?\d+,-?\d+)'", "".join(open(os.path.join(js, f)).read() for f in ("landmarks.js", "precinct.js", "anuban.js", "city.js", "doors.js"))))      # modelled by hand, found by their first corner
+    ring = lambda b: np.cumsum(np.array(b[4:]).reshape(-1, 2), axis=0) / 10; street = []
+    for r in W_:
+        k = 3 if r[2] & 4 else 2; q = np.array(r[3:]).reshape(-1, k); c = np.cumsum(q[:, :2], axis=0) / 10; z = q[:, 2] / 10 if k == 3 else np.zeros(len(c))
+        for i in range(1, len(c)):
+            if max(z[i - 1], z[i]) < 2.4 and np.hypot(*(c[i] - c[i - 1])) > .05: street.append(shapely.LineString(c[i - 1:i + 1]).buffer(wide[r[0]] / 2 + .6))
+    ST = shapely.STRtree(street); P = [shapely.make_valid(shapely.Polygon(ring(b))) for b in B]; P0 = list(P); fixed = [b[0] == 6 or f"{b[4]},{b[5]}" in hand for b in B]; gone, square = set(), [len(b) == 12 for b in B]
+    def cut(i, bad):
+        """What is left of building i outside `bad`: a four-cornered house keeps four corners, so it keeps its pitched roof."""
+        p = P[i]; full = P0[i].area
+        if square[i]:
+            c = shapely.get_coordinates(p.exterior)[:-1]; e = c[1] - c[0] if np.hypot(*(c[1] - c[0])) > np.hypot(*(c[2] - c[1])) else c[2] - c[1]; u = e / np.hypot(*e); v = np.array([-u[1], u[0]]); q = p
+            for _ in range(4):
+                x = shapely.intersection(q, bad)
+                if x.area < .05: break
+                best = None
+                for a in (u, -u, v, -v):
+                    b = np.array([-a[1], a[0]]); d = (shapely.get_coordinates(x) @ a).min() - .02; m = a * d; far = 400; half = shapely.Polygon([m + b * far, m - b * far, m - b * far - a * far, m + b * far - a * far]); k = shapely.intersection(q, half)
+                    if k.geom_type == "Polygon" and len(k.exterior.coords) == 5 and (best is None or k.area > best.area): best = k
+                if best is None: break
+                q = best
+            s_ = shapely.get_coordinates(q.exterior)
+            if shapely.intersection(q, bad).area < .05 and q.area > max(18, .5 * full) and min(np.hypot(*(s_[1] - s_[0])), np.hypot(*(s_[2] - s_[1]))) > 3.2: return q
+        q = shapely.difference(p, bad).buffer(-.9, join_style="mitre").buffer(.9, join_style="mitre"); L = [k for k in shapely.get_parts(q) if k.geom_type == "Polygon"]
+        if not L: return None
+        q = shapely.simplify(shapely.Polygon(max(L, key=lambda k: k.area).exterior), .25); return q if q.is_valid and q.area > max(18, .3 * full) else None
+    st = dict(road=0, wall=0, gone=0)
+    for i in range(len(B)):
+        if fixed[i]: continue
+        hit = ST.query(P[i], predicate="intersects")
+        if not len(hit): continue
+        bad = shapely.union_all([street[k] for k in hit])
+        if shapely.intersection(P[i], bad).area < .4: continue
+        q = cut(i, bad)
+        if q is None: gone.add(i); st["gone"] += 1
+        else: P[i] = q; square[i] = square[i] and len(q.exterior.coords) == 5; st["road"] += 1
+    BT = shapely.STRtree(P0)                                                                            # P0 covers P: nothing ever grows
+    for i in sorted(range(len(B)), key=lambda i: P[i].area):                                            # the smaller of two gives way
+        if fixed[i] or i in gone: continue
+        L = [k for k in BT.query(P[i], predicate="intersects") if k != i and k not in gone and B[k][0] != 6 and shapely.intersection(P[i], P[k]).area > .6 and (P[k].area, k) > (P[i].area, i)]
+        if not L: continue
+        q = cut(i, shapely.union_all([P[k] for k in L]))
+        if q is None: gone.add(i); st["gone"] += 1
+        else: P[i] = q; square[i] = square[i] and len(q.exterior.coords) == 5; st["wall"] += 1
+    keep, S_ = [], []
+    for i, b in enumerate(B):
+        if i in gone: continue
+        if P[i] is not P0[i]: c = shapely.get_coordinates(P[i].exterior)[:-1]; c = c if shapely.is_ccw(P[i].exterior) else c[::-1]; z = np.round(c * 10).astype(int); b = [b[0], b[1], b[2] if square[i] else 0, b[3], *z[0].tolist(), *np.diff(z, axis=0).ravel().tolist()]
+        keep.append(b)
+    for s_ in E["signs"]:
+        a = np.radians(s_[3]); n = np.array([np.cos(a), np.sin(a)]); o = np.array(s_[:2]) / 10; k = [k for k in BT.query(shapely.Point(o - n * .8), predicate="intersects")]; k = k[0] if k else None
+        if k is None or P[k] is P0[k] and k not in gone: S_.append(s_); continue
+        if k in gone: continue
+        c = shapely.get_coordinates(P[k].exterior); c = c if shapely.is_ccw(P[k].exterior) else c[::-1]; best = None
+        for A, C in zip(c, c[1:]):
+            d = C - A; l = np.hypot(*d); d = d / max(l, .01); nr = np.array([d[1], -d[0]]); w = min(s_[4] / 10, l - .3)
+            if w < 1.6 or nr @ n < .7: continue
+            m = A + d * np.clip((o - A) @ d, w / 2 + .1, max(l - w / 2 - .1, w / 2 + .1)) + nr * .16; e = np.hypot(*(m - o))
+            if best is None or e < best[0]: best = (e, m, nr, w)
+        if best: S_.append([*np.round(best[1] * 10).astype(int).tolist(), s_[2], int(np.degrees(np.arctan2(best[2][1], best[2][0]))), int(best[3] * 10), *s_[5:]])
+    print(st, "signs", len(E["signs"]), "->", len(S_)); E["signs"] = S_
+    with open(f"{OUT}/buildings.json", "w") as f: f.write("[\n" + ",\n".join(json.dumps(r, separators=(",", ":")) for r in keep) + "\n]\n")
+    with open(f"{OUT}/town.json", "w") as f: f.write("{\n" + ",\n".join(f'"{k}":' + json.dumps(v, separators=(",", ":"), ensure_ascii=False) for k, v in E.items()) + "\n}\n")
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for a in sys.argv[1:]:
-        ground(a[7:]) if a.startswith("ground:") else {"buildings": buildings, "trees": trees, "roads": roads, "extras": extras}[a]()
+        ground(a[7:]) if a.startswith("ground:") else {"buildings": buildings, "trees": trees, "roads": roads, "extras": extras, "clear": clear}[a]()

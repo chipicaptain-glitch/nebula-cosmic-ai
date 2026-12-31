@@ -1,6 +1,6 @@
 # Nakhon Pathom, a walkable 3D town
 
-A web page with the town around Phra Pathom Chedi as it is now: 30,540 buildings, 9,117 stretches of road, railway tracks, canals and shop names from the December 2026 map, plus a hand-modelled stupa, Sanam Chan Palace, the railway station and Phra Prathon.
+A web page with the town around Phra Pathom Chedi as it is now: 30,332 buildings, 9,117 stretches of road, railway tracks, canals and shop names from the December 2026 map, plus a hand-modelled stupa, Sanam Chan Palace, the railway station and Phra Prathon.
 Works on a phone. Drag to turn, pinch to zoom, slide the time from morning to night, switch on the festival lights.
 
     cd web && python3 -m http.server 8000      # then open http://localhost:8000
@@ -32,7 +32,7 @@ Works on a phone. Drag to turn, pinch to zoom, slide the time from morning to ni
 | `tools/people_convert.js`, `people_textures.py` | turn Microsoft Rocketbox avatars into `web/people/` |
 | `tools/ui_pictures.js` | photographs the game's own models for the menus and writes `web/data/ui/`; run it again when a car, dish, hat or person changes (`NPM=/path/to/node_modules node tools/ui_pictures.js`) |
 
-`NPT_RAW=/path/to/raw PYTHONHASHSEED=1 python3 tools/build_data.py buildings trees roads extras ground:far ground:city ground:temple ground:palace`
+`NPT_RAW=/path/to/raw PYTHONHASHSEED=1 python3 tools/build_data.py buildings trees roads extras ground:far ground:city ground:temple ground:palace clear`, then `python3 tools/tracks.py` (`clear` cuts houses back from the streets and out of each other: the two surveys do not agree, and 4,160 houses stood on a road)
 `NPT_RAW=/path/to/raw python3 tools/game_data.py`
 The raw downloads are not included.
 
@@ -41,8 +41,8 @@ The raw downloads are not included.
 Walk, run, drive, work for coins, buy things, race, and play with friends in a town of your own. 48 real places to check in at.
 
 - **Jobs (`life.js`):** motorcycle taxi, food rider, parcel van, songthaew, ambulance, fire engine, police, town clean-up. Each lends its vehicle and uniform, tasks keep coming until you quit, and every five jobs raise the pay by 10% up to level 10.
-- **Inside every building (`doors.js`, `rooms.js`, `inside.js`):** each of the 30,418 mapped buildings has at least one door, 46,239 in all; a row of shophouses has one per unit. Most stand open and are walked through; temples, modelled landmarks and 13 buildings hemmed in on all sides have a button instead, and their room is kept under the ground. A room is built when somebody comes near (six at most) and thrown away afterwards. The sign over the door decides what is inside (`KINDS`: about 30 sorts, from noodle shop to church), otherwise the kind of building does.
-- **1,033 shops sell something:** food, coffee, groceries, medicine, clothes, gold. The menu follows the name on the sign where it says what is cooked. The shop page lists the nearest ones by kind.
+- **Inside every building (`doors.js`, `rooms.js`, `inside.js`):** each of the 30,210 mapped buildings has at least one door, 45,229 in all; a row of shophouses has one per unit. Most stand open and are walked through; temples, modelled landmarks and 371 doors with no space of their own behind them have a button instead, and their room is kept under the ground. A room is built when somebody comes near (six at most) and thrown away afterwards. The sign over the door decides what is inside (`KINDS`: about 30 sorts, from noodle shop to church), otherwise the kind of building does.
+- **1,028 shops sell something:** food, coffee, groceries, medicine, clothes, gold. The menu follows the name on the sign where it says what is cooked. The shop page lists the nearest ones by kind.
 - **Food (`food.js`):** 20 things. What is bought is in the hand, eaten with a button or Q, standing, walking or on a chair in the shop, and does its good when it is finished. Up to eight more wait in the bag. Friends see it: it travels in the `w` field with the clothes.
 - **Stalls (`stalls.js`):** food and hat stalls in front of the stupa, a car yard on the main road. Food gives a few minutes of faster running, better pay and so on; clothes and cars stay with the account. You have to stand at the shop to buy.
 - **Competitions:** a lap round the stupa block, across town to Sanam Chandra, motorcycles to Wat Phai Lom, a foot race, golden flags. Alone against three town racers, or invite the people online (20 seconds to join, then only people race).

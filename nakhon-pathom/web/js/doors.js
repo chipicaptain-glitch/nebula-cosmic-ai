@@ -42,6 +42,21 @@ const inside = (p, x, z) => { let c = false; for (let i = 0, n = p.length, j = n
 /** How big a room may be: half width to either side, depth, and the opening [half width, height]. */
 const ROOM = { [HOUSE]: [4.6, 9, .5, 2.12], [TEMPLE]: [6, 14, .8, 2.6], [ROW]: [1.86, 11, 1.72, 2.68], [BLOCK]: [5.4, 10, 1.1, 2.4], [SHED]: [9, 20, 1.9, 3.2], [MALL]: [11, 20, 1.9, 2.7] };
 
+/**
+ * Two doors of one building must not lead into the same space, or the furniture of one room stands in the other.
+ * Of every way to move one wall (or, side by side, the wall between them) take the one that costs the least floor.
+ */
+function apart(L) {
+  const seen = (o, d) => { const ax = -d.nz, az = d.nx, P = [[o.x0, 0], [o.x1, 0], [o.x0, o.d], [o.x1, o.d]].map(([x, z]) => { const X = o.x - o.nz * x - o.nx * z - d.x, Z = o.z + o.nx * x - o.nz * z - d.z; return [X * ax + Z * az, -X * d.nx - Z * d.nz]; }), xs = P.map(p => p[0]), zs = P.map(p => p[1]); return [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]; };
+  const hit = (d, q) => q[0] < d.x1 - .05 && q[1] > d.x0 + .05 && q[2] < d.d - .05 && q[3] > .05, G = .14;
+  for (let j = 1; j < L.length; j++) for (let i = 0; i < j; i++) {
+    const a = L[i], b = L[j]; if (Math.hypot(a.x - b.x, a.z - b.z) > 40) continue; const qa = seen(b, a), qb = seen(a, b); if (!hit(a, qa) || !hit(b, qb)) continue; const W = [];
+    for (const [d, q] of [[a, qa], [b, qb]]) { const w = d.hw + .1, k = d.x1 - d.x0; if (q[0] - G > w) W.push([(d.x1 - q[0] + G) * d.d, () => { d.x1 = q[0] - G; }]); if (q[1] + G < -w) W.push([(q[1] + G - d.x0) * d.d, () => { d.x0 = q[1] + G; }]); if (q[2] - G > 1.9) W.push([(d.d - q[2] + G) * k, () => { d.d = q[2] - G; }]); }
+    if (a.nx * b.nx + a.nz * b.nz > .999) { const t = (b.x - a.x) * -a.nz + (b.z - a.z) * a.nx, s = Math.sign(t), l = Math.abs(t); if (l > a.hw + b.hw + .4) { const m = (l + a.hw - b.hw) / 2 - G / 2, n = l - m - G; W.push([(a.x1 - a.x0) * a.d + (b.x1 - b.x0) * b.d - (m + (s > 0 ? -a.x0 : a.x1)) * a.d - (n + (s > 0 ? b.x1 : -b.x0)) * b.d, () => { if (s > 0) { a.x1 = Math.min(a.x1, m); b.x0 = Math.max(b.x0, -n); } else { a.x0 = Math.max(a.x0, -m); b.x1 = Math.min(b.x1, n); } }]); } }
+    if (W.length) W.sort((p, q) => p[0] - q[0])[0][1](); else { const d = a.name && !b.name || !!a.name === !!b.name ? b : a; Object.assign(d, { poor: true, x0: -1.7, x1: 1.7, d: 4.5 }); L.splice(L.indexOf(d), 1); j--; i = -1; }
+  }
+}
+
 export class Doors {
   /** walls: what World made of the buildings, each with b (the map record) where it came from the map. signs: town.json. shut: keys of buildings modelled by hand. */
   constructor(world, signs, hand) {
@@ -81,6 +96,7 @@ export class Doors {
     }
     if (!out.length) { const e = E.reduce((m, q) => q.l > m.l ? q : m), x = e.x0 + e.dx * e.l / 2, z = e.z0 + e.dz * e.l / 2; out.push({ b, x, z, nx: e.nx, nz: e.nz, yaw: Math.atan2(-e.nx, -e.nz), hw: .5, hh: 2.1, x0: -1.7, x1: 1.7, d: 4.5, use, look, hand, u: e.u, seed: hash(x, z), name: '', kind: '', poor: true, id: x.toFixed(1) + ',' + z.toFixed(1) }); }          // too narrow or closed in for a real room: the button leads into a small one
     for (const d of out) if (d.d < 1.9) Object.assign(d, { poor: true, x0: -1.7, x1: 1.7, d: 4.5 });      // no depth to stand in: a closed room as well
+    apart(out.filter(d => !(d.hand || d.poor || use === TEMPLE)));
     const own = KNOWN[b.b[4] + ',' + b.b[5]]; if (own) for (const d of out) [d.kind, d.name] = own;
     return out;
   }
