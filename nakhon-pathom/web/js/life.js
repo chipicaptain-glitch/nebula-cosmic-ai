@@ -11,6 +11,7 @@ import { KRU } from './kru.js';
 import { SHOPS } from './stalls.js';
 import { TURN } from './temple.js';
 import { within } from './precinct.js';
+import { tame } from './talk.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), dist = (a, b, c, d) => Math.hypot(a - c, b - d), any = L => L[Math.floor(Math.random() * L.length)], round5 = v => Math.round(v / 5) * 5, clockText = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 /** at: the real place where the shift starts. ride: the vehicle lent for free. */
@@ -20,7 +21,7 @@ export const JOBS = {
   post: { name: 'คนส่งพัสดุ', at: 'โลตัส นครปฐม', ride: 'van', col: 0, does: 'ส่งสามจุดต่อรอบ' },
   song: { name: 'คนขับสองแถว', at: 'ตลาดนครปฐม', ride: 'songthaew', col: 4, does: 'วิ่งรับคนสี่ป้าย ยิ่งคนเยอะยิ่งได้มาก' },
   aid: { name: 'กู้ชีพ', at: 'โรงพยาบาลนครปฐม', ride: 'ambu', col: 0, siren: 1, does: 'รับผู้ป่วยส่งโรงพยาบาลให้ทันเวลา' },
-  fire: { name: 'ดับเพลิง', at: 'สถานีดับเพลิงเทศบาลนครนครปฐม', ride: 'fire', col: 3, siren: 1, does: 'ขับไปที่ไฟไหม้กองขยะ แล้วฉีดน้ำให้ดับ' },
+  fire: { name: 'ดับเพลิง', need: 1, at: 'สถานีดับเพลิงเทศบาลนครนครปฐม', ride: 'fire', col: 3, siren: 1, does: 'ขับไปที่ไฟไหม้กองขยะ แล้วฉีดน้ำให้ดับ' },
   cop: { name: 'ตำรวจ', at: 'สถานีตำรวจภูธรเมืองนครปฐม', ride: 'cop', col: 2, siren: 1, does: 'ตามประกบรถที่หนีด่านจนยอมจอด' },
   clean: { name: 'คนรักษ์เมือง', at: 'องค์พระปฐมเจดีย์', ride: null, does: 'เดินเก็บขยะรอบองค์พระ ไม่ต้องใช้รถ' },
 };
@@ -99,7 +100,7 @@ export function makeLife(G) {
   const lent = () => { for (const c of [...me.own]) if (c.lent) { if (me.car === c) G.leave(true); me.own.splice(me.own.indexOf(c), 1); fleet.remove(c); } };
   const quit = quiet => { if (!duty) return; drop(); duty = null; lent(); sound.siren?.(false); look(); if (!quiet) toast('เลิกงานแล้ว'); };
   const van = () => { const J = JOBS[duty.id]; if (!J.ride) return; if (me.car && !G.leave()) return; lent(); const c = G.call(J.ride, J.col, { lent: true, quiet: true }); if (c) G.enter(c); };
-  const hire = id => { if (race) return toast('แข่งให้จบก่อนนะ'); if (me.car && !G.leave()) return; if (duty) quit(true); drop(); duty = { id, wait: 3 }; const J = JOBS[id]; G.warp(spot(J.at), true); van(); look(); G.shut(); toast(`เริ่มงาน${J.name} ที่${J.at}`, 3400); sound.chime(); };
+  const hire = id => { if (race) return toast('แข่งให้จบก่อนนะ'); if (JOBS[id].need && !net.passed(id)) return toast('งานนี้ต้องสมัครก่อน'); if (me.car && !G.leave()) return; if (duty) quit(true); drop(); duty = { id, wait: 3 }; const J = JOBS[id]; G.warp(spot(J.at), true); van(); look(); G.shut(); toast(`เริ่มงาน${J.name} ที่${J.at}`, 3400); sound.chime(); };
   const offers = () => { const L = spots.filter(s => s[1] !== 'temple' && Math.hypot(s[4], s[5]) > 130), here = L.map(s => [dist(s[4], -s[5], me.x, me.z), s]).filter(a => a[0] > 60).sort((a, b) => a[0] - b[0]).slice(0, 9), o = []; for (let i = 0; i < 40 && o.length < 3; i++) { const a = any(here)[1], b = any(L), d = dist(a[4], a[5], b[4], b[5]); if (d < 350 || d > 3200 || o.some(q => q.a === a || q.b === b)) continue; o.push({ a, b, d, kind: Math.random() < .6 ? 'guest' : 'box', pay: round5(base(d)) }); } return o; };
   const take = o => { drop(); begin({ kind: o.kind, who: o.kind === 'guest' ? 1 : 0, stops: [[o.a, o.kind === 'guest' ? 'ไปรับผู้โดยสารที่' : 'ไปรับพัสดุที่'], [o.b, 'ไปส่งที่']], pay: o.pay }); G.shut(); };
 
@@ -109,7 +110,7 @@ export function makeLife(G) {
   const lane = i => [1.9, -1.9, 1.4, -1.4][i % 4], key3 = () => Math.random().toString(36).slice(2, 5).padEnd(3, 'x');
   /** host: null for a race of my own, or {key, left} when joining somebody's. wait: seconds before the start. */
   const enterRace = (id, wait = 3.6, host = null) => {
-    if (me.car && !G.leave()) return; if (duty) quit(true); drop(); endRace(); const e = EVENTS[id]; race = { id, e, key: host?.key || key3(), host: !host, wait: host ? host.left : wait, open: !!host || wait > 5, t: 0, state: 'w', gate: 0, prog: 0, sit: host ? 1 + Math.floor(Math.random() * 3) : 0 }; invited = null; G.shut(); $('hud').classList.add('racing'); $('hint').hidden = true;
+    if (EVENTS[id].ride && G.towed()) return; if (me.car && !G.leave()) return; if (duty) quit(true); drop(); endRace(); const e = EVENTS[id]; race = { id, e, key: host?.key || key3(), host: !host, wait: host ? host.left : wait, open: !!host || wait > 5, t: 0, state: 'w', gate: 0, prog: 0, sit: host ? 1 + Math.floor(Math.random() * 3) : 0 }; invited = null; G.shut(); $('hud').classList.add('racing'); $('hint').hidden = true;
     if (id === 'flag') { const L = []; for (let i = 0; i < 600 && L.length < 8; i++) { const u = (Math.random() - .5) * 150, v = -124 - Math.random() * 44, c = Math.cos(TURN), n = Math.sin(TURN), x = u * c + v * n, z = v * c - u * n; if (world.push(x, z, .7)[2] || world.water(x, z) || world.floor(x, z, .3) > .3 || L.some(q => dist(q[0], q[1], x, z) < 20)) continue; L.push([x, z]); } race.flags = L; race.got = 0; L.forEach(([x, z], i) => { flags[i].position.set(x, world.floor(x, z, .3), z); flags[i].rotation.y = i; flags[i].visible = true; }); G.stand(-148 * Math.sin(TURN), -148 * Math.cos(TURN), TURN + Math.PI); look(); return; }
     const C = race.path = course(id), n = race.gates = Math.max(2, Math.round(C.L / (e.ride ? 150 : 60))), o = C.at(e.ride ? 4 + race.sit * 6 : 1 + race.sit, lane(race.sit)); cars.off = true;
     if (e.ride) { const c = G.place(e.ride === 'sedan' && has('own', 'gt') ? 'gt' : e.ride, 6, o.x, o.z, o.yaw, { lent: true }); G.enter(c); view.yaw = o.yaw; } else { G.stand(o.x, o.z, o.yaw); } const f = C.at(C.L - 1); arch.position.set(f.x, 0, f.z); arch.rotation.y = f.yaw; arch.scale.x = e.ride ? 1 : .5; arch.visible = true; G.cut();
@@ -145,8 +146,10 @@ export function makeLife(G) {
   const buyCar = (k, col) => { if (!spend(CARS[k])) return false; add('own', k); G.call(k, col); toast('ซื้อ' + SPEC[k].name + 'แล้ว เรียกได้ทุกที่จากปุ่มรถ', 4200); sound.chime(); return true; };
 
   /* ---------- talk ---------- */
-  const say = t => { t = String(t).replace(/\s+/g, ' ').trim().slice(0, 60); if (!t) return; mine = { t, n: sayN = (sayN + 1) % 999, till: clock + 9 }; log.push([D().name || 'ฉัน', /^q\d+$/.test(t) ? SAY[t.slice(1)] : t]); if (log.length > 14) log.shift(); G.fresh('pals'); };
-  const hear = (id, s) => { if (!s.m) return; if (heard.get(id) === s.m) return; heard.set(id, s.m); const t = s.m.replace(/^\d+ /, ''), q = /^q(\d+)$/.exec(t), text = q ? SAY[q[1]] : net.server ? t : ''; if (!text) return; bubbles.set(id, { text, till: clock + 8 }); log.push([s.n, text]); if (log.length > 14) log.shift(); G.fresh('pals'); sound.hit(1500, 6, .05, .08); };
+  const note = (n, t, c) => { log.push([n, t]); if (log.length > 14) log.shift(); if (c !== 'me') G.talk()?.show(n, t, c); G.fresh('pals'); }, words = t => { const q = /^q(\d+)$/.exec(t); return q ? SAY[q[1]] || '' : t; };
+  /** Goes through talk.js first, which checks it. */
+  const say = t => { mine = { t, n: sayN = sayN % 998 + 1, till: clock + 9 }; note(D().name || 'ฉัน', words(t), 'me'); };
+  const hear = (id, s) => { if (!s.m) return; if (heard.get(id) === s.m) return; heard.set(id, s.m); const t = s.m.replace(/^\d+ /, ''), text = /^q\d+$/.test(t) ? words(t) : net.server || net.v3 ? tame(t) : ''; if (!text || G.voice()?.deaf.has(id)) return; bubbles.set(id, { text, till: clock + 8 }); const boss = net.staff.get(id); note(boss ? 'แอดมิน ' + boss.n : net.fairOf(id, s.n), text, boss ? 'boss' : ''); sound.hit(1500, 6, .05, .08); };
 
   /* ---------- every frame ---------- */
   const tick = dt => {
@@ -159,7 +162,7 @@ export function makeLife(G) {
   if (D().own === undefined) { save({ own: 'bike' }); G.earn(300, '', true); G.gift = true; }
 
   return {
-    tick, smooth, look, hire, quit, van, take, offers, drop, enterRace, endRace, say, eat, relish, buy, wearIt, buyCar, owns, level, at, bubbles, log, JOBS, EVENTS, course, next, get duty() { return duty; }, get task() { return task; }, get race() { return race; }, get ended() { return ended; }, set ended(v) { ended = v; }, get fire() { return fire; }, get runner() { return runner; }, litter, rivals, has,
+    tick, smooth, look, hire, note, get mine() { return mine ? words(mine.t) : ''; }, quit, van, take, offers, drop, enterRace, endRace, say, eat, relish, buy, wearIt, buyCar, owns, level, at, bubbles, log, JOBS, EVENTS, course, next, get duty() { return duty; }, get task() { return task; }, get race() { return race; }, get ended() { return ended; }, set ended(v) { ended = v; }, get fire() { return fire; }, get runner() { return runner; }, litter, rivals, has,
     bump: n => { if (task && n > 2.6 && clock - (task.hit || -9) > .8) { task.hit = clock; task.hits++; if (task.id === 'food' && task.i) toast('อาหารหกแล้ว ขับเบาๆ นะ'); } },
     /** What the line on screen says. */
     line: () => { if (race) return null; if (!task) return duty ? JOBS[duty.id].name + ' รองานต่อไป' : null; const left = task.lim && !task.late ? Math.max(0, task.lim - (clock - task.at)) : 0; if (task.stops) { const [s, verb] = task.stops[task.i]; return verb + s[0] + ' ' + km(dist(s[4], -s[5], me.x, me.z)) + (left ? ' เหลือ ' + clockText(left) : ''); } if (task.bits) return `เก็บขยะ ${task.bits - litter.length}/${task.bits}`; if (task.hot) { const d = dist(fire.x, fire.z, me.x, me.z); return d > 26 ? 'ไปดับไฟ ' + km(d) : `ไฟเหลือ ${Math.ceil(fire.hp * 100)}%`; } if (task.chase) return runner.held > .02 ? `ประกบไว้ ${Math.round(runner.held * 100)}%` : 'ตามรถหนีด่าน ' + km(dist(runner.car.x, runner.car.z, me.x, me.z)); return null; },
@@ -167,6 +170,6 @@ export function makeLife(G) {
     /** The one thing to do right here, for the green button. */
     use: () => { if (race) return race.state === 'g' && race.lost > 2.5 ? ['กลับเข้าเส้นทาง', back] : null; if (task?.hot && fire && dist(fire.x, fire.z, me.x, me.z) < 26 && wheels()) return ['ฉีดน้ำ', null]; const s = at(); if (s && G.sheet() !== 'shop') return [s === 'yard' ? 'ดูรถ' : 'ซื้อของ', () => G.open('shop', s)]; return null; },
     /** What others need to know about me. */
-    tell: () => { const o = { r: duty?.id || '', w: [D().worn, G.mouth()].filter(Boolean).join(','), no: badge() }; if (race && (race.open || race.host)) o.e = `${race.id}~${race.key}~${race.state}~${race.state === 'w' ? (race.open ? Math.max(0, race.wait).toFixed(1) : 0) : race.state === 'g' ? Math.round(race.prog) : race.fin}`; if (mine) o.m = mine.n + ' ' + mine.t; if (net.mode === 'claude' && net.server) o.sv = net.server.code; return o; },
+    tell: () => { const o = { r: duty?.id || '', w: [D().worn, G.mouth()].filter(Boolean).join(','), no: badge() }; if (race && (race.open || race.host)) o.e = `${race.id}~${race.key}~${race.state}~${race.state === 'w' ? (race.open ? Math.max(0, race.wait).toFixed(1) : 0) : race.state === 'g' ? Math.round(race.prog) : race.fin}`; if (mine) o.m = mine.n + ' ' + mine.t; { const b = G.talk().doing(); if (b) o.b = b; if (G.quiz().score) o.qz = G.quiz().score; } if (net.mode === 'claude' && net.server) o.sv = net.server.code; return o; },
   };
 }
